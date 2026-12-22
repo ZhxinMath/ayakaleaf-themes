@@ -26,11 +26,20 @@ server {
 
     client_max_body_size 200M;
 
-    # 自定义 18 套皮肤静态资源（从本仓库 themes/ 目录复制到 /etc/nginx/custom-themes/）
+    # 自定义皮肤静态资源（从本仓库 themes/ 目录复制到 /etc/nginx/custom-themes/）
     location ^~ /__theme/ {
         alias /etc/nginx/custom-themes/;
         charset utf-8;
         add_header Cache-Control "no-cache";
+    }
+
+    # Overlay 二开修改过的可视化模式前端 chunk（启用 ETag 协商校验，避免浏览器一年期强缓存卡旧包）
+    location ~ ^/js/9719- {
+        proxy_pass http://127.0.0.1:18088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_hide_header Cache-Control;
+        add_header Cache-Control "no-cache" always;
     }
 
     # Git-Bridge 与 MCP 端点使用 Overleaf 自带的 OAuth / Git Token 鉴权
