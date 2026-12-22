@@ -386,15 +386,29 @@ html[data-xin-skin] .ide-react-main {
   background-color: var(--xs-bg) !important;
 }
 
-/* 竖向分隔条：消除透明露白缝，改为 1px 细线 + 悬停才显露折叠 < 按钮 */
+/* 竖向分隔条：视觉保持 1px 细线无白缝，同时通过透明 ::before 扩大到 11px 易拖拽热区 */
 html[data-xin-skin] .horizontal-resize-handle {
+  position: relative !important;
   width: 1px !important;
   min-width: 1px !important;
   background-color: var(--xs-border) !important;
   box-shadow: none !important;
   overflow: visible !important;
+  z-index: 25 !important;
+  cursor: col-resize !important;
 }
-html[data-xin-skin] .horizontal-resize-handle:hover {
+html[data-xin-skin] .horizontal-resize-handle::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: -5px !important;
+  right: -5px !important;
+  background: transparent !important;
+  cursor: col-resize !important;
+}
+html[data-xin-skin] .horizontal-resize-handle:hover,
+html[data-xin-skin] .horizontal-resize-handle[data-resize-handle-active] {
   background-color: var(--xs-accent) !important;
   box-shadow: 0 0 0 1px var(--xs-accent) !important;
 }
@@ -410,12 +424,31 @@ html[data-xin-skin] .horizontal-resize-handle .custom-toggler:hover {
   opacity: 0.92 !important;
 }
 
-/* 横向分隔条（文件树与文件大纲之间）：去掉灰色胶囊块，改为 1px 细线 */
+/* 横向分隔条（文件树与文件大纲之间）：视觉 1px 细线 + 11px 隐形上下拖拽热区 */
 html[data-xin-skin] .vertical-resize-handle {
+  position: relative !important;
   height: 1px !important;
   min-height: 1px !important;
   background-color: var(--xs-border) !important;
   box-shadow: none !important;
+  overflow: visible !important;
+  z-index: 25 !important;
+  cursor: row-resize !important;
+}
+html[data-xin-skin] .vertical-resize-handle::before {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  top: -5px !important;
+  bottom: -5px !important;
+  background: transparent !important;
+  cursor: row-resize !important;
+}
+html[data-xin-skin] .vertical-resize-handle:hover,
+html[data-xin-skin] .vertical-resize-handle[data-resize-handle-active] {
+  background-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 1px var(--xs-accent) !important;
 }
 html[data-xin-skin] .vertical-resize-handle > * {
   opacity: 0 !important;
