@@ -6,7 +6,8 @@
     autoPdf: 'xin_ol_auto_pdf',
     autoDayNight: 'xin_ol_auto_dn',
     lastLight: 'xin_ol_last_light',
-    lastDark: 'xin_ol_last_dark'
+    lastDark: 'xin_ol_last_dark',
+    veClean: 'xin_ol_ve_clean'
   };
 
   // Scientific Eye-Care Palette Table (22 calibrated themes: anti-halation, low-glare, APCA-balanced)
@@ -59,7 +60,8 @@
       pdf,
       compact: localStorage.getItem(KEYS.compact) === 'true',
       autoPdf,
-      autoDayNight
+      autoDayNight,
+      veClean: localStorage.getItem(KEYS.veClean) !== 'false'
     };
   }
   function syncBodyTheme(mode) {
@@ -105,6 +107,7 @@
     }
     if (st.pdf && st.pdf !== 'paper') root.setAttribute('data-xin-pdf', st.pdf); else root.removeAttribute('data-xin-pdf');
     if (st.compact) root.setAttribute('data-xin-compact', 'true'); else root.removeAttribute('data-xin-compact');
+    if (st.veClean) root.setAttribute('data-xin-ve-clean', 'true'); else root.removeAttribute('data-xin-ve-clean');
   }
   applyState(getState());
 
@@ -158,6 +161,10 @@
       <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
         <span>紧凑顶栏模式</span>
         <input id="xs-compact" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>可视化纯净轻卡片</span>
+        <input id="xs-veclean" type="checkbox" style="cursor:pointer;" />
       </div>`;
 
         function dockButton(btn, panelEl) {
@@ -193,6 +200,8 @@
       panel.querySelector('#xs-compact').checked = st.compact;
       panel.querySelector('#xs-autopdf').checked = st.autoPdf;
       panel.querySelector('#xs-autodn').checked = st.autoDayNight;
+      const veEl = panel.querySelector('#xs-veclean');
+      if (veEl) veEl.checked = st.veClean;
     }
     fab.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); syncActive(); });
     panel.querySelector('#xs-close').addEventListener('click', () => panel.classList.remove('open'));
@@ -223,6 +232,14 @@
       applyState(getState()); syncActive();
     });
     panel.querySelector('#xs-compact').addEventListener('change', (e) => { localStorage.setItem(KEYS.compact, e.target.checked ? 'true' : 'false'); applyState(getState()); });
+    const veCleanInput = panel.querySelector('#xs-veclean');
+    if (veCleanInput) {
+      veCleanInput.addEventListener('change', (e) => {
+        localStorage.setItem(KEYS.veClean, e.target.checked ? 'true' : 'false');
+        applyState(getState());
+        window.dispatchEvent(new Event('xin-ve-refresh'));
+      });
+    }
     if (darkMedia && darkMedia.addEventListener) {
       darkMedia.addEventListener('change', () => {
         if (localStorage.getItem(KEYS.autoDayNight) === 'true') {
@@ -234,6 +251,126 @@
     mountZenFullscreen();
     mountFigureLightbox();
     mountAdminI18n();
+    mountVisualEditorEnhancer();
+  }
+
+  function mountVisualEditorEnhancer() {
+    if (window.__xinVeMounted || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    window.__xinVeMounted = true;
+
+    const LAYOUT_MACRO_RE = /^\\(FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|allowdisplaybreaks(\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*$/;
+    const VE_CLASSES = [
+      'xin-ve-comment', 'xin-ve-macro',
+      'xin-ve-thm-start', 'xin-ve-thm-body', 'xin-ve-thm-end',
+      'xin-ve-proof-start', 'xin-ve-proof-body', 'xin-ve-proof-end'
+    ];
+
+    function setLineClass(line, target) {
+      for (let i = 0; i < VE_CLASSES.length; i++) {
+        const cls = VE_CLASSES[i];
+        const want = cls === target;
+        if (line.classList.contains(cls) !== want) line.classList.toggle(cls, want);
+      }
+    }
+
+    let rafId = 0;
+    function scheduleScan() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        scan();
+      });
+    }
+
+    function scan() {
+      const enabled = document.documentElement.getAttribute('data-xin-ve-clean') === 'true';
+      const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
+      if (!content) return;
+      const lines = content.children;
+      if (!enabled) {
+        for (let i = 0; i < lines.length; i++) {
+          if (lines[i].classList && lines[i].classList.contains('cm-line')) setLineClass(lines[i], null);
+        }
+        return;
+      }
+
+      const stack = [];
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line.classList || !line.classList.contains('cm-line')) continue;
+
+        const beginEl = line.querySelector('.ol-cm-begin');
+        const endEl = line.querySelector('.ol-cm-end');
+
+        if (beginEl) {
+          if (beginEl.classList.contains('ol-cm-begin-proof')) {
+            stack.push('proof');
+            setLineClass(line, 'xin-ve-proof-start');
+          } else if (
+            beginEl.classList.contains('ol-cm-begin-theorem') ||
+            beginEl.classList.contains('ol-cm-begin-abstract')
+          ) {
+            stack.push('thm');
+            setLineClass(line, 'xin-ve-thm-start');
+          } else {
+            stack.push('other');
+            setLineClass(line, null);
+          }
+          continue;
+        }
+
+        if (endEl) {
+          const popped = stack.pop();
+          if (popped === 'proof') setLineClass(line, 'xin-ve-proof-end');
+          else if (popped === 'thm') setLineClass(line, 'xin-ve-thm-end');
+          else setLineClass(line, null);
+          continue;
+        }
+
+        const top = stack[stack.length - 1];
+        if (top === 'proof') {
+          setLineClass(line, 'xin-ve-proof-body');
+          continue;
+        }
+        if (top === 'thm' || /\bol-cm-environment-theorem-/.test(line.className)) {
+          setLineClass(line, 'xin-ve-thm-body');
+          continue;
+        }
+
+        // Outside theorem/proof: detect comment-only lines and standalone layout macros
+        const txt = (line.textContent || '').trim();
+        if (txt && txt.charCodeAt(0) === 37 /* % */ && !line.querySelector('.ol-cm-math, .ol-cm-graphics')) {
+          setLineClass(line, 'xin-ve-comment');
+        } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
+          setLineClass(line, 'xin-ve-macro');
+        } else {
+          setLineClass(line, null);
+        }
+      }
+    }
+
+    let observedContent = null;
+    const contentObserver = new MutationObserver(scheduleScan);
+    function ensureObserved() {
+      const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
+      if (content && content !== observedContent) {
+        contentObserver.disconnect();
+        observedContent = content;
+        contentObserver.observe(content, { childList: true });
+        scheduleScan();
+      } else if (!content && observedContent) {
+        contentObserver.disconnect();
+        observedContent = null;
+      }
+    }
+
+    const rootObserver = new MutationObserver(ensureObserved);
+    rootObserver.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('xin-ve-refresh', scheduleScan);
+    document.addEventListener('keyup', scheduleScan, true);
+    document.addEventListener('mouseup', scheduleScan, true);
+    ensureObserved();
+    setTimeout(scheduleScan, 600);
   }
 
   function mountAdminI18n() {
