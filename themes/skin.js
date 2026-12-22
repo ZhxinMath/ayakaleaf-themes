@@ -142,7 +142,8 @@
     }
     fab.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); syncActive(); });
     panel.querySelector('#xs-close').addEventListener('click', () => panel.classList.remove('open'));
-    document.addEventListener('click', (e) => { if (!panel.contains(e.target) && e.target !== fab) panel.classList.remove('open'); });
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', (e) => { if (!panel.contains(e.target) && !fab.contains(e.target)) panel.classList.remove('open'); });
     panel.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => {
       const prev = localStorage.getItem(KEYS.skin), next = b.dataset.skin;
       localStorage.setItem(KEYS.skin, next);

@@ -314,8 +314,9 @@
       updateBanner();
       loadList();
     };
+    drawer.addEventListener('click', (e) => e.stopPropagation());
     document.addEventListener('click', (e) => {
-      if (!drawer.contains(e.target) && e.target !== fab) drawer.classList.remove('open');
+      if (!drawer.contains(e.target) && !fab.contains(e.target)) drawer.classList.remove('open');
     });
     window.addEventListener('xin-ai-history-refresh', () => {
       if (drawer.classList.contains('open')) loadList();
