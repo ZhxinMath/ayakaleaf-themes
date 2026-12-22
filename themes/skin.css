@@ -1945,13 +1945,15 @@ html[data-xin-skin] #settings-page-root a.text-danger:hover {
   background-color: rgba(192, 57, 43, 0.14) !important;
   border-color: #c0392b !important;
 }
-/* 所有链接统一为主题色（告别刺眼默认浏览器蓝） */
-html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger) {
+/* 所有链接与链接型按钮（含「添加另外一个令牌」）统一为主题色，告别默认浏览器蓝 */
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger),
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger) {
   color: var(--xs-accent) !important;
   text-decoration: none !important;
   font-weight: 500 !important;
 }
-html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger):hover {
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger):hover,
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger):hover {
   text-decoration: underline !important;
 }
 
@@ -1977,6 +1979,7 @@ html[data-xin-skin] #settings-page-root table td {
   border-bottom: 1px solid var(--xs-border) !important;
   padding: 9px 12px !important;
   vertical-align: middle !important;
+  white-space: nowrap !important;
 }
 
 /* 页脚与右下角「皮肤」悬浮按钮防遮挡 */
