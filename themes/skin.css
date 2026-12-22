@@ -2906,11 +2906,20 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
   padding-bottom: 5px !important;
   border-top-right-radius: 8px !important;
 }
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"].cm-line {
+  font-weight: 600 !important;
+  color: var(--xs-accent) !important;
+}
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] {
   padding-top: 2px !important;
   padding-bottom: 10px !important;
   margin-bottom: 14px !important;
   border-bottom-right-radius: 8px !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"].cm-line:not(.cm-activeLine):not(:hover) {
+  opacity: 0.42 !important;
+  font-size: 11px !important;
+  line-height: 1.4 !important;
 }
 
 /* 3. Proof 次级柔卡片（浅灰细左竖线 + 右下角 QED 方框，与 Theorem 拉开层级） */
@@ -2959,7 +2968,7 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
   display: none !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(> .ol-cm-icon-brace:only-child),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-icon-brace):not(:has(.ol-cm-monospace)),
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:empty {
   display: none !important;
 }

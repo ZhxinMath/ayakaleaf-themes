@@ -268,7 +268,7 @@
     }
 
     function cleanText(el) {
-      return (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+      return (el.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00A0]/g, ' ').trim();
     }
 
     let rafId = 0;
@@ -387,7 +387,7 @@
       if (content && content !== observedContent) {
         contentObserver.disconnect();
         observedContent = content;
-        contentObserver.observe(content, { childList: true });
+        contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
         scheduleScan();
       } else if (!content && observedContent) {
         contentObserver.disconnect();
