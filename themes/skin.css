@@ -617,3 +617,21 @@ html[data-xin-mode="light"] .cm-scroller:hover::-webkit-scrollbar-thumb {
 html[data-xin-mode="dark"] .cm-scroller:hover::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.22) !important;
 }
+/* === 23. 修复深色皮肤下文件树选中项文字与底色撞色不可见的问题 === */
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity,
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity:hover {
+  background-color: var(--xs-accent-soft) !important;
+  box-shadow: inset 2px 0 0 var(--xs-accent) !important;
+}
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity .entity-name,
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity .entity-name *,
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity button {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity .entity-icon,
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity .material-symbols,
+html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
+  color: #ffffff !important;
+  opacity: 0.92 !important;
+}
