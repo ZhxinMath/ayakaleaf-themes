@@ -537,6 +537,25 @@
         max-height: 120px; overflow-y: auto;
       }
       .xin-user-ctx-snippet.open { display: block; }
+      .xin-steps-toggle {
+        display: flex; align-items: center; justify-content: space-between; gap: 6px;
+        width: 100%; padding: 6px 10px; border: none;
+        background: var(--xs-side, #f3efe6); color: var(--xs-muted, #6b6358);
+        font-family: inherit; font-size: 11.5px; font-weight: 500;
+        cursor: pointer; text-align: left;
+        border-bottom: 1px solid var(--xs-border, #e2dcd0);
+        transition: color 0.15s ease, background-color 0.15s ease;
+      }
+      .xin-steps-toggle:hover {
+        color: var(--xs-accent, #2d6a4f);
+        background: var(--xs-accent-soft, rgba(45,106,79,0.08));
+      }
+      .xin-steps-collapsed > .xin-steps-toggle {
+        border-bottom: none !important;
+      }
+      .xin-steps-collapsed > :not(.xin-steps-toggle) {
+        display: none !important;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -671,6 +690,16 @@
       return (turnEl.innerText || '').trim();
     }
 
+    function updateStepsToggleLabel(stepsBox, toggle) {
+      const zh = isZhLocale();
+      const count = Array.from(stepsBox.children).filter(el => !el.classList.contains('xin-steps-toggle')).length;
+      const collapsed = stepsBox.classList.contains('xin-steps-collapsed');
+      const left = zh ? `思考与检索过程（${count} 步）` : `Reasoning & tools (${count} steps)`;
+      const right = collapsed ? (zh ? '展开 ▾' : 'Expand ▾') : (zh ? '折叠 ▴' : 'Collapse ▴');
+      const nextHtml = `<span>${left}</span><span style="flex-shrink:0;opacity:.85;">${right}</span>`;
+      if (toggle.innerHTML !== nextHtml) toggle.innerHTML = nextHtml;
+    }
+
     function injectAiCopyButtons() {
       const panel = document.querySelector('[data-assistant-panel]');
       if (!panel) return;
@@ -709,7 +738,36 @@
           return;
         }
 
-        // 2. AssistantMessage: inject copy button
+        // 2. AssistantMessage: add collapsible toggle on reasoning/tool steps cards
+        turnEl.querySelectorAll('.rounded.overflow-hidden').forEach(stepsBox => {
+          // Skip SourceLinks cards inside a ToolCard (nested)
+          if (stepsBox.parentElement && stepsBox.parentElement.closest('.rounded.overflow-hidden')) return;
+          const stepRows = Array.from(stepsBox.children).filter(el => !el.classList.contains('xin-steps-toggle'));
+          if (stepRows.length === 0) return;
+          const isRunning = !!stepsBox.querySelector('.spinner-border') || (stepsBox.textContent || '').includes('思考中');
+          let toggle = stepsBox.querySelector(':scope > .xin-steps-toggle');
+          if (!toggle) {
+            toggle = document.createElement('button');
+            toggle.type = 'button';
+            toggle.className = 'xin-steps-toggle';
+            toggle.addEventListener('click', (e) => {
+              e.stopPropagation();
+              stepsBox.dataset.xinUserToggled = '1';
+              stepsBox.classList.toggle('xin-steps-collapsed');
+              updateStepsToggleLabel(stepsBox, toggle);
+            });
+            stepsBox.insertBefore(toggle, stepsBox.firstChild);
+          }
+          // Auto-collapse multi-step thinking cards once reply prose exists and not running (never auto-hide edit proposals)
+          const hasProseNow = !!turnEl.querySelector('[style*="overflow-wrap"], p, pre, ul, ol');
+          const hasEditProposal = !!stepsBox.querySelector('[data-tool-call="propose_edit"]');
+          if (!stepsBox.dataset.xinUserToggled && !isRunning && !hasEditProposal && hasProseNow && stepRows.length >= 2) {
+            stepsBox.classList.add('xin-steps-collapsed');
+          }
+          updateStepsToggleLabel(stepsBox, toggle);
+        });
+
+        // 3. AssistantMessage: inject copy button
         const hasProse = turnEl.querySelector('[style*="overflow-wrap"], p, pre, ul, ol');
         if (!hasProse) return;
         if (turnEl.querySelector('.xin-ai-msg-actions')) return;
