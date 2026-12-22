@@ -1089,9 +1089,6 @@ html[data-xin-zen] [data-panel-id="assistant-right-panel"],
 html[data-xin-zen] .ide-redesign-inner > :not([data-panel-id="ide-redesign-editor-and-pdf-panel"]),
 html[data-xin-zen] .editor-tabs-container,
 html[data-xin-zen] .editor-tabs-row,
-html[data-xin-zen] .ol-cm-toolbar,
-html[data-xin-zen] .toolbar-editor,
-html[data-xin-zen] .cm-panels-top,
 html[data-xin-zen] .review-mode-switcher {
   display: none !important;
 }
@@ -2953,13 +2950,17 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:h
 }
 
 /* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */
-/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：平时彻底收起为 0px（消除白条），悬停标签栏或展开菜单时平滑显现 */
+/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：常态与 Zen 模式统一静默折叠，悬停标签栏/顶边平滑显现，移开 450ms 后收起 */
 html[data-xin-skin] .ide-redesign-editor-content,
 html[data-xin-skin] .cm-panels,
 html[data-xin-skin] .cm-panels-top {
   background-color: var(--xs-bg) !important;
 }
-html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
+html[data-xin-skin][data-xin-zen] .cm-panels-top {
+  min-height: 12px !important;
+  border-bottom: none !important;
+}
+html[data-xin-skin] .ol-cm-toolbar {
   max-height: 0 !important;
   min-height: 0 !important;
   padding-top: 0 !important;
@@ -2971,12 +2972,13 @@ html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
   overflow: hidden !important;
   transition: max-height 0.22s ease 0.45s, min-height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, padding 0.22s ease 0.45s, border-color 0.2s ease 0.45s !important;
 }
-html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:hover,
-html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:focus-within,
-html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:has([aria-expanded="true"]),
-html[data-xin-skin]:not([data-xin-zen]) .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar,
-html[data-xin-skin]:not([data-xin-zen]) .editor-tabs-container:hover + * .ol-cm-toolbar,
-html[data-xin-skin]:not([data-xin-zen]) :has(> .editor-tabs-container:hover) .ol-cm-toolbar {
+html[data-xin-skin] .ol-cm-toolbar:hover,
+html[data-xin-skin] .ol-cm-toolbar:focus-within,
+html[data-xin-skin] .ol-cm-toolbar:has([aria-expanded="true"]),
+html[data-xin-skin] .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar,
+html[data-xin-skin] .editor-tabs-container:hover + * .ol-cm-toolbar,
+html[data-xin-skin] :has(> .editor-tabs-container:hover) .ol-cm-toolbar,
+html[data-xin-skin][data-xin-zen] .cm-panels-top:hover .ol-cm-toolbar {
   max-height: 44px !important;
   min-height: 36px !important;
   padding-top: 3px !important;
