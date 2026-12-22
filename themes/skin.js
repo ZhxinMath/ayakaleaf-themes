@@ -312,6 +312,20 @@
       const len = children.length;
       if (!len) return;
 
+      // Detect active cursor line(s) via Selection API (Visual Mode does not add .cm-activeLine to .cm-line)
+      const activeLines = new Set();
+      const sel = document.getSelection && document.getSelection();
+      if (sel && sel.rangeCount > 0 && sel.anchorNode && content.contains(sel.anchorNode)) {
+        const aBase = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+        const aLine = aBase && aBase.closest ? aBase.closest('.cm-content > .cm-line') : null;
+        if (aLine) activeLines.add(aLine);
+        if (sel.focusNode && content.contains(sel.focusNode)) {
+          const fBase = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
+          const fLine = fBase && fBase.closest ? fBase.closest('.cm-content > .cm-line') : null;
+          if (fLine) activeLines.add(fLine);
+        }
+      }
+
       // Pure read-only pass over .cm-content.children (NEVER mutates CodeMirror DOM -> zero flicker, never stripped by CM6 setAttrs!)
       const thmRanges = [];   // { start: number|null, end: number|null, a: number, b: number }
       const proofRanges = []; // { start: number|null, end: number|null, a: number, b: number }
@@ -321,16 +335,26 @@
       const rawEnds = [];
 
       const stack = []; // { kind: 'thm'|'proof'|'other', idx: 1-based }
+      let seenBoundary = false;
 
       for (let i = 0; i < len; i++) {
         const el = children[i];
         const idx = i + 1; // 1-based for CSS :nth-child
         if (!el.classList) continue;
+        const isActive = activeLines.has(el);
+
+        if (
+          el.classList.contains('ol-cm-environment-edge') ||
+          el.querySelector('.ol-cm-command-section, .ol-cm-command-subsection')
+        ) {
+          seenBoundary = true;
+        }
 
         const beginEl = el.classList.contains('ol-cm-begin') ? el : el.querySelector('.ol-cm-begin');
         const endEl = el.classList.contains('ol-cm-end') ? el : el.querySelector('.ol-cm-end');
 
         if (beginEl) {
+          seenBoundary = true;
           if (beginEl.classList.contains('ol-cm-begin-proof')) {
             stack.push({ kind: 'proof', idx });
           } else if (
@@ -349,8 +373,8 @@
             const top = stack.pop();
             if (top.kind === 'proof') proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
             else if (top.kind === 'thm') thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
-          } else {
-            // Unmatched .ol-cm-end at top of virtualized viewport (begin scrolled off-screen above child #1)
+          } else if (!seenBoundary) {
+            // Unmatched .ol-cm-end at very top of virtualized viewport (begin scrolled off-screen above child #1)
             let isThm = false;
             for (let k = 0; k < i; k++) {
               if (/\bol-cm-environment-theorem-/.test(children[k].className || '')) {
@@ -361,6 +385,7 @@
             if (isThm) thmRanges.push({ start: null, end: idx, a: 1, b: idx });
             else proofRanges.push({ start: null, end: idx, a: 1, b: idx });
           }
+          seenBoundary = true;
           continue;
         }
 
@@ -370,52 +395,60 @@
 
         const mProofBegin = RAW_PROOF_BEGIN_RE.exec(txt);
         if (mProofBegin) {
+          seenBoundary = true;
           stack.push({ kind: 'proof', idx, rawStart: true });
-          const opt = (mProofBegin[2] || '').trim();
-          rawHeaders.push({
-            idx,
-            title: opt ? `Proof (${opt})` : 'Proof',
-            italic: true,
-            hasMath: !!el.querySelector('.ol-cm-math')
-          });
+          if (!isActive) {
+            const opt = (mProofBegin[2] || '').trim();
+            rawHeaders.push({
+              idx,
+              title: opt ? `Proof (${opt})` : 'Proof',
+              italic: true,
+              hasMath: !!el.querySelector('.ol-cm-math')
+            });
+          }
           continue;
         }
         if (RAW_PROOF_END_RE.test(txt)) {
-          rawEnds.push(idx);
+          if (!isActive) rawEnds.push(idx);
           if (stack.length > 0 && stack[stack.length - 1].kind === 'proof') {
             const top = stack.pop();
             proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
-          } else if (stack.length === 0) {
+          } else if (stack.length === 0 && !seenBoundary) {
             proofRanges.push({ start: null, end: idx, a: 1, b: idx });
           }
+          seenBoundary = true;
           continue;
         }
         const mThmBegin = RAW_THM_BEGIN_RE.exec(txt);
         if (mThmBegin) {
+          seenBoundary = true;
           stack.push({ kind: 'thm', idx, rawStart: true });
-          const baseKey = (mThmBegin[1] || '').toLowerCase();
-          const baseName = ENV_DISPLAY_NAMES[baseKey] || (baseKey.charAt(0).toUpperCase() + baseKey.slice(1));
-          const opt = (mThmBegin[3] || '').trim();
-          rawHeaders.push({
-            idx,
-            title: opt ? `${baseName} (${opt})` : baseName,
-            italic: false,
-            hasMath: !!el.querySelector('.ol-cm-math')
-          });
-          continue;
-        }
-        if (RAW_THM_END_RE.test(txt)) {
-          rawEnds.push(idx);
-          if (stack.length > 0 && stack[stack.length - 1].kind === 'thm') {
-            const top = stack.pop();
-            thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
-          } else if (stack.length === 0) {
-            thmRanges.push({ start: null, end: idx, a: 1, b: idx });
+          if (!isActive) {
+            const baseKey = (mThmBegin[1] || '').toLowerCase();
+            const baseName = ENV_DISPLAY_NAMES[baseKey] || (baseKey.charAt(0).toUpperCase() + baseKey.slice(1));
+            const opt = (mThmBegin[3] || '').trim();
+            rawHeaders.push({
+              idx,
+              title: opt ? `${baseName} (${opt})` : baseName,
+              italic: false,
+              hasMath: !!el.querySelector('.ol-cm-math')
+            });
           }
           continue;
         }
+        if (RAW_THM_END_RE.test(txt)) {
+          if (!isActive) rawEnds.push(idx);
+          if (stack.length > 0 && stack[stack.length - 1].kind === 'thm') {
+            const top = stack.pop();
+            thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+          } else if (stack.length === 0 && !seenBoundary) {
+            thmRanges.push({ start: null, end: idx, a: 1, b: idx });
+          }
+          seenBoundary = true;
+          continue;
+        }
 
-        if (stack.length === 0) {
+        if (stack.length === 0 && !isActive) {
           if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
             comments.push(idx);
           } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
@@ -425,10 +458,19 @@
       }
 
       // Close any unclosed environment whose .ol-cm-end is virtualized below the viewport
+      // (stop before any figure/table/section if an environment begin had an unmatched end)
       while (stack.length > 0) {
         const open = stack.pop();
-        if (open.kind === 'proof') proofRanges.push({ start: open.idx, end: null, a: open.idx, b: len });
-        else if (open.kind === 'thm') thmRanges.push({ start: open.idx, end: null, a: open.idx, b: len });
+        let endIdx = len;
+        for (let k = open.idx; k < len; k++) {
+          const c = children[k];
+          if (c && c.classList && (c.classList.contains('ol-cm-environment-edge') || c.querySelector('.ol-cm-command-section, .ol-cm-command-subsection'))) {
+            endIdx = k;
+            break;
+          }
+        }
+        if (open.kind === 'proof') proofRanges.push({ start: open.idx, end: null, a: open.idx, b: endIdx });
+        else if (open.kind === 'thm') thmRanges.push({ start: open.idx, end: null, a: open.idx, b: endIdx });
       }
 
       const rules = [];
@@ -541,6 +583,7 @@
 
     const rootObserver = new MutationObserver(ensureObserved);
     rootObserver.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('selectionchange', scheduleScan);
     window.addEventListener('xin-ve-refresh', scheduleScan);
     ensureObserved();
     setTimeout(scheduleScan, 500);
