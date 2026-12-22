@@ -3023,6 +3023,99 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:h
   margin-bottom: 4px !important;
 }
 
+/* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */
+/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：平时收起为 6px 隐形触发带，悬停标签栏或顶部边缘/展开菜单时平滑显现 */
+html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
+  max-height: 6px !important;
+  min-height: 6px !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom-color: transparent !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  transition: max-height 0.18s ease, min-height 0.18s ease, opacity 0.16s ease, padding 0.18s ease, border-color 0.18s ease !important;
+}
+html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:hover,
+html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:focus-within,
+html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:has([aria-expanded="true"]),
+html[data-xin-skin]:not([data-xin-zen]) .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar,
+html[data-xin-skin]:not([data-xin-zen]) .editor-tabs-container:hover + * .ol-cm-toolbar,
+html[data-xin-skin]:not([data-xin-zen]) :has(> .editor-tabs-container:hover) .ol-cm-toolbar {
+  max-height: 44px !important;
+  min-height: 36px !important;
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  border-bottom-color: var(--xs-border) !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+}
+
+/* 2. SyncTeX 双向跳转交换键（.synctex-controls）：平时隐藏，鼠标靠近中缝或悬停时显现 */
+html[data-xin-skin] .synctex-controls {
+  opacity: 0 !important;
+  transition: opacity 0.18s ease !important;
+}
+html[data-xin-skin] .synctex-controls::before {
+  content: "";
+  position: absolute;
+  inset: -14px -18px;
+  background: transparent;
+}
+html[data-xin-skin] .synctex-controls:hover,
+html[data-xin-skin] .synctex-controls:focus-within {
+  opacity: 1 !important;
+}
+
+/* 3. 文件树滚动条：平时完全隐藏（含 Windows 上下箭头），悬停文件树时才显示细滚动条 */
+html[data-xin-skin] .file-tree,
+html[data-xin-skin] .file-tree-inner,
+html[data-xin-skin] .file-tree-outline-panel-group,
+html[data-xin-skin] .file-tree-outline-panel-group [class*="scroll"],
+html[data-xin-skin] .file-tree-outline-panel-group > div,
+html[data-xin-skin] .file-tree > div,
+html[data-xin-skin] ul.file-tree-list {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .file-tree:hover,
+html[data-xin-skin] .file-tree-inner:hover,
+html[data-xin-skin] .file-tree-outline-panel-group:hover .file-tree,
+html[data-xin-skin] .file-tree-outline-panel-group:hover .file-tree-inner,
+html[data-xin-skin] .file-tree-outline-panel-group:hover > div {
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-mode="dark"] .file-tree:hover,
+html[data-xin-mode="dark"] .file-tree-inner:hover,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover .file-tree,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover .file-tree-inner,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover > div {
+  scrollbar-color: rgba(255, 255, 255, 0.20) transparent !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar-button,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar-thumb,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+}
+html[data-xin-mode="light"] .file-tree:hover::-webkit-scrollbar-thumb,
+html[data-xin-mode="light"] .file-tree:hover *::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-mode="dark"] .file-tree:hover::-webkit-scrollbar-thumb,
+html[data-xin-mode="dark"] .file-tree:hover *::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.20) !important;
+}
+
 
 
 
