@@ -187,21 +187,41 @@
         function dockButton(btn, panelEl) {
       const tryDock = () => {
         const bar = document.querySelector('.ide-redesign-toolbar');
-        if (!bar) return false;
-        let box = bar.querySelector('.xin-topbar-tools');
-        if (!box) {
-          box = document.createElement('div');
-          box.className = 'xin-topbar-tools';
-          const rightGroup = bar.lastElementChild;
-          if (rightGroup && rightGroup !== bar.firstElementChild) {
-            rightGroup.insertBefore(box, rightGroup.firstChild);
-          } else {
-            bar.appendChild(box);
+        if (bar) {
+          let box = bar.querySelector('.xin-topbar-tools');
+          if (!box) {
+            box = document.createElement('div');
+            box.className = 'xin-topbar-tools';
+            const rightGroup = bar.lastElementChild;
+            if (rightGroup && rightGroup !== bar.firstElementChild) {
+              rightGroup.insertBefore(box, rightGroup.firstChild);
+            } else {
+              bar.appendChild(box);
+            }
           }
+          box.appendChild(btn);
+          panelEl.classList.add('docked-top');
+          return true;
         }
-        box.appendChild(btn);
-        panelEl.classList.add('docked-top');
-        return true;
+        // Outer pages (/project, /user/settings, /admin): dock cleanly into top navbar so FAB never covers form inputs/footer
+        const outerNav = document.querySelector('.navbar-main .navbar-container, .navbar-main .container-fluid, .navbar-main .container, header.navbar');
+        if (outerNav) {
+          let box = outerNav.querySelector('.xin-topbar-tools');
+          if (!box) {
+            box = document.createElement('div');
+            box.className = 'xin-topbar-tools xin-outer-nav-tools';
+            const toggler = outerNav.querySelector('.navbar-toggler, button[aria-expanded]');
+            if (toggler && toggler.parentElement === outerNav) {
+              outerNav.insertBefore(box, toggler);
+            } else {
+              outerNav.appendChild(box);
+            }
+          }
+          box.appendChild(btn);
+          panelEl.classList.add('docked-top');
+          return true;
+        }
+        return false;
       };
       if (!tryDock()) {
         document.body.appendChild(btn);
@@ -2177,6 +2197,14 @@
         }
       });
 
+      // Tag panel-close ("close" icon) buttons inside rail headers so touch single-pane mode can hide them safely
+      document.querySelectorAll('#ide-rail-tabs-tabpane-file-tree button, [data-assistant-panel] button').forEach((b) => {
+        const sym = b.querySelector('.material-symbols, .material-icons');
+        if (sym && (sym.textContent || '').trim() === 'close') {
+          b.setAttribute('data-xin-rail-close', '1');
+        }
+      });
+
       // Inject "一键收起全部文件夹 / 展开章节" button into File Tree header actions
       const ftRoot = tree.closest('.ide-react-file-tree-panel, .file-tree-outline-panel-group, .file-tree')?.parentElement || document;
       const newFileBtn = ftRoot.querySelector(
@@ -2406,13 +2434,14 @@
 
       const txtEl = pill.querySelector('.xnp-txt');
 
+      const compactPhone = window.innerWidth < 520;
       if (offline || olReconnectingBanner || wsLost) {
         wasDisconnected = true;
         clearTimeout(recoverTimer);
         pill.hidden = false;
         pill.dataset.mode = 'offline';
         pill.className = 'xin-net-pill offline';
-        txtEl.textContent = zh ? '弱网重连中 · 本地输入暂存中' : 'Reconnecting · Edits buffered';
+        txtEl.textContent = zh ? (compactPhone ? '重连中' : '弱网重连中 · 本地输入暂存中') : (compactPhone ? 'Offline' : 'Reconnecting · Edits buffered');
         return;
       }
 
@@ -2421,7 +2450,7 @@
         pill.hidden = false;
         pill.dataset.mode = 'online';
         pill.className = 'xin-net-pill online';
-        txtEl.textContent = zh ? '连接已恢复 · 已同步' : 'Reconnected · Synced';
+        txtEl.textContent = zh ? (compactPhone ? '已同步' : '连接已恢复 · 已同步') : 'Synced';
         clearTimeout(recoverTimer);
         recoverTimer = setTimeout(evaluateNetStatus, 2400);
         return;
@@ -2431,7 +2460,7 @@
         pill.hidden = false;
         pill.dataset.mode = 'saver';
         pill.className = 'xin-net-pill weak';
-        txtEl.textContent = zh ? '弱网省流已开' : 'Data Saver ON';
+        txtEl.textContent = zh ? (compactPhone ? '省流中' : '弱网省流已开') : (compactPhone ? 'Saver' : 'Data Saver ON');
         return;
       }
 
@@ -2439,7 +2468,7 @@
         pill.hidden = false;
         pill.dataset.mode = 'weak';
         pill.className = 'xin-net-pill weak';
-        txtEl.textContent = zh ? '检测到弱网 · 点此开省流' : 'Weak Net · Enable Saver';
+        txtEl.textContent = zh ? (compactPhone ? '弱网·省流' : '检测到弱网 · 点此开省流') : 'Weak Net';
         return;
       }
 
@@ -2602,8 +2631,9 @@
 
     function updateViewportDock() {
       const vv = window.visualViewport;
-      const isTouch = (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth < 1024;
-      const isMobileNarrow = window.innerWidth < 768;
+      const isTouch = (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth <= 1024;
+      const isTouchSinglePane = window.innerWidth <= 900;
+      const isTabletPortrait = window.innerWidth >= 768 && window.innerWidth <= 900;
       let kbOffset = 0;
       let softKbVisible = false;
       if (vv) {
@@ -2612,8 +2642,10 @@
       }
       if (softKbVisible) {
         bar.style.bottom = `${kbOffset}px`;
-      } else if (isMobileNarrow && !document.documentElement.hasAttribute('data-xin-zen')) {
-        bar.style.bottom = 'calc(52px + env(safe-area-inset-bottom, 0px))';
+      } else if (isTouchSinglePane && !document.documentElement.hasAttribute('data-xin-zen')) {
+        bar.style.bottom = isTabletPortrait
+          ? 'calc(68px + env(safe-area-inset-bottom, 0px))'
+          : 'calc(52px + env(safe-area-inset-bottom, 0px))';
       } else {
         bar.style.bottom = '';
       }
@@ -2689,6 +2721,10 @@
         <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.6l7.2-7.2-2.6-2.6L3 10.4V13z"/></svg>
         <span>${zh ? '编辑器' : 'Editor'}</span>
       </button>
+      <button type="button" class="xmt-btn xmt-split-only" data-mtab="split">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg>
+        <span>${zh ? '双栏' : 'Split'}</span>
+      </button>
       <button type="button" class="xmt-btn" data-mtab="pdf">
         <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><line x1="5.5" y1="6" x2="10.5" y2="6"/><line x1="5.5" y1="9.2" x2="10.5" y2="9.2"/></svg>
         <span>${zh ? 'PDF 预览' : 'PDF'}</span>
@@ -2702,39 +2738,69 @@
 
     let currentTab = 'editor';
 
+    function activateRadixTab(btn) {
+      if (!btn) return;
+      try {
+        btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }));
+        btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+        btn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+        btn.click();
+      } catch (_) {
+        if (typeof btn.click === 'function') btn.click();
+      }
+    }
+
+    function scrollActiveEditorTabIntoView() {
+      setTimeout(() => {
+        const sel = document.querySelector('.editor-tabs-container .editor-file-tab.tab-selected, .editor-tabs-container [aria-selected="true"]');
+        if (sel && typeof sel.scrollIntoView === 'function') {
+          try { sel.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {}
+        }
+      }, 80);
+    }
+
     function ensureRailPanelOpen(kind) {
       if (kind === 'files') {
         const ftBtn = document.querySelector(
-          '#ide-rail-tabs-tab-file-tree, [id*="rail-tabs-tab-file-tree"], button[aria-controls*="file-tree"], .rail-tabs button[aria-label*="文件"], .rail-tabs button[aria-label*="File" i], .ide-react-rail [role="tab"]:first-child'
+          '#ide-rail-tabs-tab-file-tree, [id*="rail-tabs-tab-file-tree"], button[aria-controls*="file-tree"], nav[aria-label="侧边栏"] [role="tab"]:first-child, .ide-react-rail [role="tab"]:first-child'
         );
-        if (ftBtn && ftBtn.getAttribute('aria-selected') !== 'true') {
-          ftBtn.click();
-        } else if (!document.querySelector('ul.file-tree-list') && ftBtn) {
-          ftBtn.click();
+        const ftPane = document.querySelector('#ide-rail-tabs-tabpane-file-tree, ul.file-tree-list');
+        const isSelected = ftBtn && ftBtn.getAttribute('aria-selected') === 'true';
+        const isCollapsed = !ftPane || ftPane.offsetWidth === 0 || ftPane.offsetHeight === 0;
+        if (ftBtn && (!isSelected || isCollapsed)) {
+          activateRadixTab(ftBtn);
         }
       } else if (kind === 'ai') {
+        // If AI was docked to bottom on desktop, restore it to rail for clean full-screen mobile/tablet AI view
+        if (document.documentElement.getAttribute('data-xin-ai-dock') === 'bottom') {
+          const dockBtn = document.getElementById('xin-ai-dock-bottom-btn');
+          if (dockBtn) dockBtn.click();
+        }
         const aiBtn = document.querySelector(
-          '#ide-rail-tabs-tab-workbench, [id*="rail-tabs-tab-workbench"], button[aria-controls*="workbench"], button[aria-label="AI 助手"], button[aria-label="AI assistant"], .rail-tabs [role="tab"]:last-child'
+          '#ide-rail-tabs-tab-workbench, [id*="rail-tabs-tab-workbench"], button[aria-controls*="workbench"], button[aria-label="AI 助手"], button[aria-label="AI assistant"], nav[aria-label="侧边栏"] [role="tab"]:last-child'
         );
         const aiPanel = document.querySelector('[data-assistant-panel]');
         const isSelected = aiBtn && aiBtn.getAttribute('aria-selected') === 'true';
         const isVisible = aiPanel && aiPanel.offsetWidth > 0 && aiPanel.offsetHeight > 0;
         if (aiBtn && (!isSelected || !isVisible)) {
-          aiBtn.click();
+          activateRadixTab(aiBtn);
         }
       }
     }
 
     function setMobileTab(tab) {
+      if (tab === 'split' && window.innerWidth < 768) tab = 'editor';
       currentTab = tab;
       document.documentElement.setAttribute('data-xin-mtab', tab);
       tabbar.querySelectorAll('.xmt-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
       if (tab === 'files' || tab === 'ai') ensureRailPanelOpen(tab);
-      if (tab !== 'editor' && document.documentElement.hasAttribute('data-xin-kb-open')) {
+      if (tab === 'editor' || tab === 'split') scrollActiveEditorTabIntoView();
+      if (tab !== 'editor' && tab !== 'split' && document.documentElement.hasAttribute('data-xin-kb-open')) {
         const hideBtn = document.querySelector('#xin-latex-kb-bar .xlk-hide');
         if (hideBtn) hideBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       }
-      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+      // Dispatch staggered resize events so CodeMirror & PDF.js recalculate full-pane width cleanly
+      [30, 160, 380].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
     }
 
     tabbar.querySelectorAll('.xmt-btn').forEach((btn) => {
@@ -2751,22 +2817,36 @@
       setTimeout(() => setMobileTab('editor'), 120);
     }, true);
 
+    let lastWidthBucket = '';
     function syncViewportMode() {
       const w = window.innerWidth;
       const root = document.documentElement;
-      if (w < 768) {
+      const bucket = w < 768 ? 'phone' : (w <= 900 ? 'ipad-portrait' : (w <= 1180 ? 'ipad-landscape' : 'desktop'));
+      if (w <= 900) {
         root.setAttribute('data-xin-mobile', '1');
+        if (w >= 768) {
+          root.setAttribute('data-xin-tablet-portrait', '1');
+        } else {
+          root.removeAttribute('data-xin-tablet-portrait');
+          if (currentTab === 'split') currentTab = 'editor';
+        }
         root.removeAttribute('data-xin-tablet');
-        if (!root.getAttribute('data-xin-mtab')) setMobileTab(currentTab);
-      } else if (w <= 1024) {
+        if (!root.getAttribute('data-xin-mtab') || lastWidthBucket !== bucket) {
+          setMobileTab(currentTab);
+        }
+      } else if (w <= 1180) {
         root.removeAttribute('data-xin-mobile');
+        root.removeAttribute('data-xin-tablet-portrait');
         root.removeAttribute('data-xin-mtab');
         root.setAttribute('data-xin-tablet', '1');
+        scrollActiveEditorTabIntoView();
       } else {
         root.removeAttribute('data-xin-mobile');
+        root.removeAttribute('data-xin-tablet-portrait');
         root.removeAttribute('data-xin-mtab');
         root.removeAttribute('data-xin-tablet');
       }
+      lastWidthBucket = bucket;
     }
 
     window.addEventListener('resize', syncViewportMode);

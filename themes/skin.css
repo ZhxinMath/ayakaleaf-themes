@@ -779,6 +779,10 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
   border-color: var(--xs-accent) !important;
   opacity: 1 !important;
 }
+.xin-outer-nav-tools {
+  margin-left: auto !important;
+  margin-right: 8px !important;
+}
 #xin-skin-panel.docked-top {
   top: 42px !important;
   bottom: auto !important;
@@ -3568,6 +3572,7 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   display: flex;
   align-items: center;
   gap: 6px;
+  padding-right: 8px;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -3662,34 +3667,104 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   }
 }
 
-/* iPad 竖屏与中等平板宽度（768px ~ 1024px）：使用 100dvh 防止软键盘顶飞顶栏，收紧顶栏间距 */
-@media (max-width: 1024px) {
+/* iPad 横屏与中等平板（900.02px ~ 1280px）：保证左侧文件树不挤成窄缝，使用 100dvh 稳定视口 */
+@media (max-width: 1280px) {
   html, body, .ide-redesign-main {
     height: 100dvh !important;
     max-height: 100dvh !important;
-    overflow: hidden !important;
   }
+}
+@media (min-width: 900.02px) and (max-width: 1280px) {
   .ide-redesign-toolbar {
     padding-left: 8px !important;
     padding-right: 8px !important;
-    overflow-x: auto !important;
-    scrollbar-width: none !important;
+  }
+  /* 防止 iPad 横屏下左侧文件树或 AI 侧栏被压缩至 200px 以内导致「文件树」标题截断为「文..」 */
+  .ide-redesign-inner > :first-child:has(ul.file-tree-list),
+  .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
+  [data-panel-id*="rail"]:has(ul.file-tree-list),
+  [data-panel-id*="side"]:has(ul.file-tree-list),
+  #ide-rail-tabs-tabpane-file-tree {
+    min-width: 236px !important;
+  }
+  /* 收紧文件树标题栏操作图标间距，确保「文件树」三字与 5 个操作按钮在平板横屏下从容并排 */
+  #ide-rail-tabs-tabpane-file-tree button {
+    padding-left: 3px !important;
+    padding-right: 3px !important;
+  }
+  /* 平板横屏下弱化右上角悬浮「编辑/审阅」气泡，避免遮挡首行公式与文字，悬停/聚焦时恢复显色 */
+  html[data-xin-skin]:not([data-xin-zen]) .review-mode-switcher {
+    opacity: 0.15 !important;
+    transform: scale(0.88) !important;
+    transform-origin: top right !important;
+    transition: opacity 0.16s ease !important;
+  }
+  html[data-xin-skin]:not([data-xin-zen]) .review-mode-switcher:hover {
+    opacity: 1 !important;
+  }
+  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度 */
+  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed .cm-content.cm-content {
+    padding-left: 18px !important;
+    padding-right: 18px !important;
   }
 }
 
-/* 4. 手机窄屏（< 768px）单栏全屏 + 底部四合一导航栏（目录 | 编辑器 | PDF 预览 | AI 助手） */
+/* 外部页面（/project 项目列表 & /user/settings 账户设置）在平板与手机上的响应式优化 */
+html[data-xin-skin] table.project-dash-table thead th,
+html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
+  white-space: nowrap !important;
+}
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .project-ds-nav-main {
+    padding-top: 12px !important;
+  }
+  html[data-xin-skin] #settings-page-root {
+    padding: 16px 14px 40px !important;
+  }
+  html[data-xin-skin] #settings-page-root form {
+    height: auto !important;
+    margin-bottom: 18px !important;
+    padding: 16px 16px !important;
+  }
+  html[data-xin-skin] #settings-page-root h2,
+  html[data-xin-skin] #settings-page-root h3 {
+    margin-top: 8px !important;
+  }
+}
+
+/* 4. 手机窄屏（< 768px）与 iPad 竖屏（768px ~ 900px）触控专属工作台布局 */
 #xin-mobile-tabbar {
   display: none;
 }
 
-@media (max-width: 767.98px) {
-  /* 防止 iOS Safari 点击 <16px 输入框时强制放大页面导致排版错位 */
+@media (max-width: 900px) {
+  /* 防止 iOS / iPadOS Safari 点击 <16px 输入框时强制放大页面导致排版错位 */
   @supports (-webkit-touch-callout: none) {
     input, textarea, select {
       font-size: 16px !important;
     }
   }
 
+  /* 在手机与 iPad 竖屏上默认常驻精简格式化工具条（无需鼠标悬停） */
+  html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
+    max-height: 40px !important;
+    min-height: 34px !important;
+    padding-top: 2px !important;
+    padding-bottom: 2px !important;
+    border-bottom-width: 1px !important;
+    border-bottom-color: var(--xs-border) !important;
+    opacity: 1 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+  }
+
+  /* 隐藏编辑器右上角会遮挡首行正文的「编辑/审阅」悬浮气泡 */
+  html[data-xin-mobile="1"] .review-mode-switcher {
+    display: none !important;
+  }
+
+  /* 底部触控视图切换栏：手机端贴底通栏，iPad 竖屏（>=768px）升级为居中悬浮 iPadOS Dock 胶囊并解锁「双栏」 */
   html[data-xin-mobile="1"]:not([data-xin-zen]) #xin-mobile-tabbar {
     position: fixed;
     left: 0;
@@ -3705,6 +3780,29 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     justify-content: space-around;
     box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.06);
   }
+  #xin-mobile-tabbar .xmt-split-only {
+    display: none !important;
+  }
+  @media (min-width: 768px) and (max-width: 900px) {
+    html[data-xin-mobile="1"]:not([data-xin-zen]) #xin-mobile-tabbar {
+      left: 50% !important;
+      right: auto !important;
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px)) !important;
+      transform: translateX(-50%) !important;
+      width: min(520px, calc(100vw - 32px)) !important;
+      height: 50px !important;
+      padding: 0 8px !important;
+      border: 1px solid var(--xs-border) !important;
+      border-radius: 15px !important;
+      background-color: color-mix(in srgb, var(--xs-bar) 92%, transparent) !important;
+      backdrop-filter: blur(12px) !important;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.10) !important;
+    }
+    #xin-mobile-tabbar .xmt-split-only {
+      display: inline-flex !important;
+    }
+  }
+
   /* 仅在真实操作系统虚拟软键盘弹起时自动收起底部导航栏；手动点 ∑ 时符号条悬浮在四栏上方 */
   html[data-xin-mobile="1"][data-xin-kb-soft="true"] #xin-mobile-tabbar {
     display: none !important;
@@ -3714,56 +3812,11 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     padding-bottom: 4px !important;
   }
 
-  /* 手机窄屏下隐藏标签栏右侧 Zen 按钮（本身即为全屏单栏），让 ∑ 按钮贴右不遮挡文件名 */
-  html[data-xin-mobile="1"] #xin-tabs-zen-btn {
-    display: none !important;
-  }
-  html[data-xin-mobile="1"] #xin-tabs-mathbar-btn {
-    right: 4px !important;
-    margin-right: 4px !important;
-  }
-
-  /* 手机窄屏编辑器正文与可视化轻卡片全宽自适应（隐藏行号栏 + 消除固定边距与右侧裁切） */
-  html[data-xin-mobile="1"] .cm-gutters {
-    display: none !important;
-  }
-  html[data-xin-mobile="1"] .cm-editor,
-  html[data-xin-mobile="1"] .cm-scroller {
-    width: 100% !important;
-    max-width: 100vw !important;
-    overflow-x: hidden !important;
-  }
-  html[data-xin-mobile="1"] .cm-content,
-  html[data-xin-mobile="1"] .cm-editor.ol-cm-parsed .cm-content.cm-content {
-    width: 100% !important;
-    min-width: 0 !important;
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 14px 12px 84px !important;
-    box-sizing: border-box !important;
-    white-space: pre-wrap !important;
-    word-break: break-word !important;
-    overflow-wrap: anywhere !important;
-  }
-  html[data-xin-mobile="1"] .cm-line {
-    max-width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  html[data-xin-mobile="1"] .ol-cm-display-math,
-  html[data-xin-mobile="1"] .cm-line:has(mjx-container[display="true"]) {
-    max-width: 100% !important;
-    overflow-x: auto !important;
-  }
-  html[data-xin-mobile="1"] .ol-cm-figure-preview img,
-  html[data-xin-mobile="1"] .ol-cm-figure-preview canvas {
-    max-width: 100% !important;
-    height: auto !important;
-  }
-
   #xin-mobile-tabbar .xmt-btn {
     flex: 1;
-    height: 48px;
+    height: 44px;
     border: none;
+    border-radius: 10px;
     background: transparent;
     color: var(--xs-muted);
     font-family: var(--xin-sans);
@@ -3790,34 +3843,165 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     color: var(--xs-accent);
     font-weight: 600;
   }
-
-  /* 给主工作区底部留出底部四栏高度 */
-  html[data-xin-mobile="1"]:not([data-xin-zen]):not([data-xin-kb-soft="true"]) .ide-redesign-body {
-    height: calc(100dvh - 42px - 52px - env(safe-area-inset-bottom, 0px)) !important;
-    max-height: calc(100dvh - 42px - 52px - env(safe-area-inset-bottom, 0px)) !important;
+  @media (min-width: 768px) and (max-width: 900px) {
+    #xin-mobile-tabbar .xmt-btn.active {
+      background-color: var(--xs-accent-soft);
+    }
   }
 
-  /* 隐藏手机端窄屏多栏分隔条、中缝 SyncTeX 浮标、左侧 40px 竖向图标轨道与桌面端六项文字菜单栏 */
+  /* 给主工作区底部留出底部导航栏高度 */
+  html[data-xin-mobile="1"]:not([data-xin-tablet-portrait]):not([data-xin-zen]):not([data-xin-kb-soft="true"]) .ide-redesign-body {
+    height: calc(100dvh - 40px - 52px - env(safe-area-inset-bottom, 0px)) !important;
+    max-height: calc(100dvh - 40px - 52px - env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  /* 顶栏降噪：改为弹性两端对齐（打破原生对称三列 Grid 在右侧按钮增多时挤压中间项目名的缺陷） */
+  html[data-xin-mobile="1"] .ide-redesign-toolbar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+  }
+  html[data-xin-mobile="1"] .ide-redesign-toolbar [role="menubar"],
+  html[data-xin-mobile="1"] .ide-redesign-toolbar button[aria-label*="布局"],
+  html[data-xin-mobile="1"] .ide-redesign-toolbar button[aria-label*="Layout" i] {
+    display: none !important;
+  }
+  @media (max-width: 520px) {
+    html[data-xin-mobile="1"] .ide-redesign-toolbar {
+      padding-left: 4px !important;
+      padding-right: 6px !important;
+      gap: 3px !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > * {
+      min-width: 0 !important;
+      flex-shrink: 1 !important;
+    }
+    /* 保护中间项目标题（如 Flow v）最小可读宽度，并隐藏窄屏无用的桌面三栏布局切换器 */
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > :nth-child(2) {
+      min-width: 64px !important;
+      flex-shrink: 0 !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > :last-child > .dropdown {
+      display: none !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar button {
+      padding-left: 6px !important;
+      padding-right: 6px !important;
+    }
+    html[data-xin-mobile="1"] #xin-net-pill {
+      padding: 0 7px !important;
+      margin-right: 3px !important;
+      font-size: 11px !important;
+    }
+  }
+
+  /* 隐藏多栏分隔条、SyncTeX 中缝浮标、左侧 40px 竖向图标栏（nav[aria-label="侧边栏"]）以及容易误点导致空白页的面板关闭/停靠按钮 */
   html[data-xin-mobile="1"] .horizontal-resize-handle,
   html[data-xin-mobile="1"] .synctex-controls,
   html[data-xin-mobile="1"] .rail-tabs,
   html[data-xin-mobile="1"] .ide-rail-tabs,
   html[data-xin-mobile="1"] #ide-rail-tabs,
   html[data-xin-mobile="1"] .ide-react-rail-tabs,
-  html[data-xin-mobile="1"] .ide-react-rail > [role="tablist"],
-  html[data-xin-mobile="1"] .ide-redesign-toolbar [role="menubar"] {
+  html[data-xin-mobile="1"] nav[aria-label="侧边栏"],
+  html[data-xin-mobile="1"] nav[aria-label*="Sidebar" i],
+  html[data-xin-mobile="1"] nav:has([id^="ide-rail-tabs-tab-"]),
+  html[data-xin-mobile="1"] #xin-ai-dock-bottom-btn,
+  html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="向右"],
+  html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="Move" i],
+  html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="关闭"],
+  html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="Close" i],
+  html[data-xin-mobile="1"] [data-xin-rail-close="1"],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="关闭"],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="Close" i],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="隐藏"],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="Hide" i],
+  html[data-xin-mobile="1"] .rail-panel-header button[aria-label="关闭"],
+  html[data-xin-mobile="1"] .rail-panel-header button[aria-label="Close" i] {
     display: none !important;
   }
-  html[data-xin-mobile="1"] .editor-tabs-container > .editor-tabs-row,
-  html[data-xin-mobile="1"] .editor-tabs-container > [role="tablist"] {
-    flex: 1 1 0% !important;
+
+  /* 编辑器顶部文件标签栏：严格限制 100% 宽度可横向滚动，并将右侧 ∑ 按钮固定在屏幕右缘永不丢失 */
+  html[data-xin-mobile="1"] #xin-tabs-zen-btn {
+    display: none !important;
+  }
+  html[data-xin-mobile="1"] .ide-redesign-editor-container {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  html[data-xin-mobile="1"] .editor-tabs-container {
+    width: 100% !important;
+    max-width: 100% !important;
     min-width: 0 !important;
     overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  html[data-xin-mobile="1"] .editor-tabs-container::-webkit-scrollbar {
+    display: none !important;
   }
   html[data-xin-mobile="1"] #xin-tabs-mathbar-btn {
-    position: static !important;
-    flex: 0 0 28px !important;
-    margin: 0 6px 0 4px !important;
+    position: sticky !important;
+    right: 0 !important;
+    z-index: 8 !important;
+    flex: 0 0 30px !important;
+    width: 30px !important;
+    height: 28px !important;
+    margin: 0 0 0 auto !important;
+    border-radius: 6px !important;
+    background-color: var(--xs-bar) !important;
+    box-shadow: -10px 0 12px var(--xs-bar) !important;
+  }
+
+  /* 编辑器正文与可视化轻卡片全宽自适应 + 超宽行间数学公式自动矢量等比缩入屏内不裁切 */
+  html[data-xin-mobile="1"] .cm-gutters {
+    display: none !important;
+  }
+  html[data-xin-mobile="1"] .cm-editor,
+  html[data-xin-mobile="1"] .cm-scroller {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+  html[data-xin-mobile="1"] .cm-content,
+  html[data-xin-mobile="1"] .cm-editor.ol-cm-parsed .cm-content.cm-content {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 14px 13px 90px !important;
+    box-sizing: border-box !important;
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+  }
+  @media (min-width: 768px) and (max-width: 900px) {
+    html[data-xin-mobile="1"][data-xin-mtab="editor"] .cm-content,
+    html[data-xin-mobile="1"][data-xin-mtab="editor"] .cm-editor.ol-cm-parsed .cm-content.cm-content {
+      padding: 24px 36px 104px !important;
+    }
+  }
+  html[data-xin-mobile="1"] .cm-line {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  html[data-xin-mobile="1"] .cm-editor mjx-container {
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
+  }
+  html[data-xin-mobile="1"] .cm-editor mjx-container > svg {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+  html[data-xin-mobile="1"] .ol-cm-figure-preview img,
+  html[data-xin-mobile="1"] .ol-cm-figure-preview canvas {
+    max-width: 100% !important;
+    height: auto !important;
   }
 
   /* Tab A: 编辑器单栏全屏 */
@@ -3828,15 +4012,42 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
     display: none !important;
   }
+  html[data-xin-mobile="1"][data-xin-mtab="editor"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-panel"] {
     display: flex !important;
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
   }
 
-  /* Tab B: PDF 预览单栏全屏 */
+  /* Tab A2 (iPad 竖屏专属): 编辑器 + PDF 50/50 无侧栏清爽双栏对照 */
+  html[data-xin-mobile="1"][data-xin-mtab="split"] .ide-react-rail,
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="rail-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="assistant-right-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="split"] .ide-redesign-inner > :not([data-panel-id="ide-redesign-editor-and-pdf-panel"]) {
+    display: none !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] {
+    display: flex !important;
+    flex: 1 1 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="ide-redesign-editor-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="ide-redesign-pdf-panel"] {
+    display: flex !important;
+    flex: 1 1 50% !important;
+    width: 50% !important;
+    max-width: 50% !important;
+    min-width: 0 !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="split"] [data-panel-id="ide-redesign-pdf-panel"] {
+    border-left: 1px solid var(--xs-border) !important;
+  }
+
+  /* Tab B: PDF 预览单栏 100% 全宽（消除内部固定 flex-basis 造成的右侧空白条） */
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="rail-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="assistant-right-panel"],
@@ -3844,35 +4055,59 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"] {
     display: none !important;
   }
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
-  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-pdf-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-pdf-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-pdf-panel"] > *,
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf.full-size,
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf-viewer,
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdfjs-viewer {
     display: flex !important;
+    flex-direction: column !important;
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf-toolbar {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 auto !important;
   }
 
-  /* Tab C: 目录（文件树）单栏全屏 */
+  /* Tab C: 目录（文件树）单栏 100% 全宽（显式隐藏 AI 面板，彻底消除右侧 62px 留白与串页） */
   html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
-  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="assistant-right-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="assistant-right-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="files"] #ide-rail-tabs-tabpane-workbench,
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-assistant-panel] {
     display: none !important;
   }
+  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner,
+  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > :has(.file-tree),
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-react-rail,
-  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="rail-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="rail-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="rail-panel"] > *,
+  html[data-xin-mobile="1"][data-xin-mtab="files"] #ide-rail-tabs-tabpane-file-tree,
+  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-react-file-tree-panel {
     display: flex !important;
+    flex-direction: column !important;
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
   }
 
-  /* Tab D: AI 助手单栏全屏 */
-  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] {
+  /* Tab D: AI 助手单栏 100% 全宽 */
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] #ide-rail-tabs-tabpane-file-tree {
     display: none !important;
   }
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner > :has([data-assistant-panel]),
   html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="rail-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="rail-panel"] > *,
   html[data-xin-mobile="1"][data-xin-mtab="ai"] #ide-rail-tabs-tabpane-workbench,
   html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-assistant-panel] {
     display: flex !important;
@@ -3880,24 +4115,44 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     flex: 1 1 100% !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-width: 0 !important;
     height: 100% !important;
   }
-  html[data-xin-mobile="1"][data-xin-mtab="ai"] #ide-rail-tabs-tabpane-file-tree {
-    display: none !important;
-  }
 
-  /* 手机端悬浮预览卡片与皮肤面板自适应全宽 */
+  /* 悬浮预览卡片与皮肤面板居中对称且限高可滚 */
   #xin-hover-peek {
-    left: 10px !important;
-    right: 10px !important;
-    width: calc(100vw - 20px) !important;
-    max-height: 50dvh !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: 560px !important;
+    max-height: 48dvh !important;
   }
-  #xin-skin-panel {
-    width: calc(100vw - 20px) !important;
-    max-width: 360px !important;
-    right: 10px !important;
+}
+
+@media (max-width: 767.98px) {
+  html[data-xin-skin] #xin-skin-panel,
+  html[data-xin-skin] #xin-skin-panel.docked-top,
+  #xin-skin-panel.docked-top {
+    left: 12px !important;
+    right: 12px !important;
+    top: 44px !important;
+    bottom: auto !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
   }
+}
+
+/* 5. Zen 专注全屏高优先级收尾覆盖（确保标签栏、格式化工具条与移动端底栏在 Zen 下 100% 隐藏） */
+html[data-xin-skin][data-xin-zen] .editor-tabs-container,
+html[data-xin-skin][data-xin-zen] .editor-tabs-row,
+html[data-xin-skin][data-xin-zen] .ol-cm-toolbar,
+html[data-xin-skin][data-xin-zen] .cm-panels-top,
+html[data-xin-skin][data-xin-zen] .review-mode-switcher,
+html[data-xin-zen] #xin-mobile-tabbar {
+  display: none !important;
 }
 
 
