@@ -1572,6 +1572,191 @@ html[data-xin-skin] [role="menu"] kbd {
   pointer-events: none !important;
 }
 
+/* === 30. 设置弹窗极简学术美学重构（Apple / Linear 质感，全 18 套皮肤联动） === */
+html[data-xin-skin] .modal-content {
+  border-radius: 14px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .modal-header {
+  height: 50px !important;
+  padding: 0 18px !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .modal-header .modal-title {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  letter-spacing: 0.01em !important;
+}
+/* 去掉弹窗右上角关闭按钮刺眼的蓝色焦点框，改为极简 28x28 柔和高亮按钮 */
+html[data-xin-skin] .modal-header button[aria-label*="关闭"],
+html[data-xin-skin] .modal-header button[aria-label*="Close" i],
+html[data-xin-skin] .modal-header .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+html[data-xin-skin] .modal-header button[aria-label*="关闭"]:hover,
+html[data-xin-skin] .modal-header button[aria-label*="Close" i]:hover,
+html[data-xin-skin] .modal-header .btn-close:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .modal-header button:focus,
+html[data-xin-skin] .modal-header button:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+  border-color: var(--xs-border) !important;
+}
+
+/* 设置弹窗主内容双栏布局 */
+html[data-xin-skin] .ide-settings-modal-body {
+  padding: 0 !important;
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] .ide-settings-tab-nav {
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+  padding: 12px 10px !important;
+  gap: 3px !important;
+}
+html[data-xin-skin] .ide-settings-tab-link {
+  border-radius: 8px !important;
+  padding: 8px 11px !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--xs-muted) !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .ide-settings-tab-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 2.5px 0 0 var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active .ide-settings-tab-link-icon,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] .ide-settings-tab-link-icon {
+  color: var(--xs-accent) !important;
+}
+
+/* 右侧设置项列表：清爽行分隔 + 优雅排版 + 细滚动条 */
+html[data-xin-skin] .ide-settings-tab-content {
+  padding: 16px 24px 24px !important;
+  background-color: var(--xs-bg) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar {
+  width: 6px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  border-radius: 9999px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-skin] .ide-settings-section-title {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] .ide-setting {
+  padding: 13px 4px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+html[data-xin-skin] .ide-setting:last-child {
+  border-bottom: none !important;
+}
+html[data-xin-skin] .ide-setting-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--xs-text) !important;
+  margin-bottom: 2px !important;
+}
+html[data-xin-skin] .ide-setting-description {
+  font-size: 12px !important;
+  color: var(--xs-muted) !important;
+  line-height: 1.5 !important;
+}
+
+/* 开关（Toggle Switch）：开启态统一使用当前皮肤主题色，关闭态清晰可见不融进背景 */
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"] {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"]:checked,
+html[data-xin-skin] .ide-settings-modal-body [role="switch"][aria-checked="true"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"]:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input:focus {
+  box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
+}
+
+/* 下拉框（Select）统一样式 */
+html[data-xin-skin] .ide-settings-modal-body select,
+html[data-xin-skin] .ide-settings-modal-body .form-select,
+html[data-xin-skin] .ide-settings-modal-body .ide-dropdown-setting {
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12.5px !important;
+  padding: 5px 28px 5px 10px !important;
+  min-width: 140px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body select:focus,
+html[data-xin-skin] .ide-settings-modal-body .form-select:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
+  outline: none !important;
+}
+
+
 
 
 
