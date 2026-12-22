@@ -248,178 +248,259 @@
     window.__xinVeMounted = true;
 
     const LAYOUT_MACRO_RE = /^\\(FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|allowdisplaybreaks(\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*$/;
-    const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture)\*?\}/i;
-    const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture)\*?\}/i;
+    const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}/i;
+    const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}/i;
     const RAW_PROOF_BEGIN_RE = /^\\begin\{proof\*?\}/i;
     const RAW_PROOF_END_RE = /^\\end\{proof\*?\}/i;
-    const VE_CLASSES = [
-      'xin-ve-comment', 'xin-ve-macro',
-      'xin-ve-thm-start', 'xin-ve-thm-body', 'xin-ve-thm-end',
-      'xin-ve-proof-start', 'xin-ve-proof-body', 'xin-ve-proof-end'
-    ];
 
-    function setElTag(el, target) {
-      const cur = el.getAttribute('data-xin-ve');
-      if (target) {
-        if (cur !== target) el.setAttribute('data-xin-ve', target);
-      } else if (cur !== null) {
-        el.removeAttribute('data-xin-ve');
-      }
+    let styleEl = document.getElementById('xin-ve-dyn-style');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'xin-ve-dyn-style';
+      document.head.appendChild(styleEl);
     }
+    let lastCss = '';
 
     function cleanText(el) {
       return (el.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00A0]/g, ' ').trim();
     }
 
-    let scanTimer = 0;
-    function scheduleScan(delay) {
-      if (scanTimer) clearTimeout(scanTimer);
-      scanTimer = setTimeout(() => {
-        scanTimer = 0;
+    let rafId = 0;
+    function scheduleScan() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
         scan();
-      }, typeof delay === 'number' ? delay : 140);
+      });
+    }
+
+    const SEL_PREFIX = 'html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > ';
+    function nthRange(a, b) {
+      return a === b
+        ? `${SEL_PREFIX}:nth-child(${a})`
+        : `${SEL_PREFIX}:nth-child(n+${a}):nth-child(-n+${b})`;
+    }
+    function nthList(indices) {
+      return indices.map((n) => `${SEL_PREFIX}:nth-child(${n})`).join(',\n');
     }
 
     function scan() {
       const enabled = document.documentElement.getAttribute('data-xin-ve-clean') === 'true';
       const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
-      if (!content) return;
-      const children = content.children;
-      if (!enabled) {
-        for (let i = 0; i < children.length; i++) {
-          if (children[i].removeAttribute) setElTag(children[i], null);
+      if (!enabled || !content) {
+        if (lastCss !== '') {
+          lastCss = '';
+          styleEl.textContent = '';
         }
         return;
       }
 
-      const stack = [];
-      let seenEnvBoundary = false;
-      for (let i = 0; i < children.length; i++) {
+      const children = content.children;
+      const len = children.length;
+      if (!len) return;
+
+      // Pure read-only pass over .cm-content.children (NEVER mutates CodeMirror DOM -> zero flicker, never stripped by CM6 setAttrs!)
+      const thmRanges = [];   // { start: number|null, end: number|null, a: number, b: number }
+      const proofRanges = []; // { start: number|null, end: number|null, a: number, b: number }
+      const comments = [];
+      const macros = [];
+      const rawStarts = [];
+      const rawEnds = [];
+
+      const stack = []; // { kind: 'thm'|'proof'|'other', idx: 1-based }
+
+      for (let i = 0; i < len; i++) {
         const el = children[i];
+        const idx = i + 1; // 1-based for CSS :nth-child
         if (!el.classList) continue;
 
         const beginEl = el.classList.contains('ol-cm-begin') ? el : el.querySelector('.ol-cm-begin');
         const endEl = el.classList.contains('ol-cm-end') ? el : el.querySelector('.ol-cm-end');
 
         if (beginEl) {
-          seenEnvBoundary = true;
           if (beginEl.classList.contains('ol-cm-begin-proof')) {
-            stack.push('proof');
-            setElTag(el, 'proof-start');
+            stack.push({ kind: 'proof', idx });
           } else if (
             beginEl.classList.contains('ol-cm-begin-theorem') ||
             beginEl.classList.contains('ol-cm-begin-abstract')
           ) {
-            stack.push('thm');
-            setElTag(el, 'thm-start');
+            stack.push({ kind: 'thm', idx });
           } else {
-            stack.push('other');
-            setElTag(el, null);
+            stack.push({ kind: 'other', idx });
           }
           continue;
         }
 
         if (endEl) {
-          seenEnvBoundary = true;
-          const popped = stack.pop();
-          if (popped === 'proof') setElTag(el, 'proof-end');
-          else if (popped === 'thm') setElTag(el, 'thm-end');
-          else {
-            const curEnd = el.getAttribute('data-xin-ve');
-            if (curEnd !== 'proof-end' && curEnd !== 'thm-end') setElTag(el, null);
+          if (stack.length > 0) {
+            const top = stack.pop();
+            if (top.kind === 'proof') proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+            else if (top.kind === 'thm') thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+          } else {
+            // Unmatched .ol-cm-end at top of virtualized viewport (begin scrolled off-screen above child #1)
+            let isThm = false;
+            for (let k = 0; k < i; k++) {
+              if (/\bol-cm-environment-theorem-/.test(children[k].className || '')) {
+                isThm = true;
+                break;
+              }
+            }
+            if (isThm) thmRanges.push({ start: null, end: idx, a: 1, b: idx });
+            else proofRanges.push({ start: null, end: idx, a: 1, b: idx });
           }
           continue;
         }
 
-        if (!el.classList.contains('cm-line')) {
-          const topW = stack[stack.length - 1];
-          if (topW === 'proof') setElTag(el, 'proof-body');
-          else if (topW === 'thm') setElTag(el, 'thm-body');
-          else if (seenEnvBoundary) setElTag(el, null);
-          continue;
-        }
+        if (!el.classList.contains('cm-line')) continue;
 
         const txt = cleanText(el);
 
         if (RAW_PROOF_BEGIN_RE.test(txt)) {
-          seenEnvBoundary = true;
-          stack.push('proof');
-          setElTag(el, 'proof-start');
+          stack.push({ kind: 'proof', idx, rawStart: true });
+          rawStarts.push(idx);
           continue;
         }
         if (RAW_PROOF_END_RE.test(txt)) {
-          seenEnvBoundary = true;
-          if (stack[stack.length - 1] === 'proof') stack.pop();
-          setElTag(el, 'proof-end');
+          rawEnds.push(idx);
+          if (stack.length > 0 && stack[stack.length - 1].kind === 'proof') {
+            const top = stack.pop();
+            proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+          } else if (stack.length === 0) {
+            proofRanges.push({ start: null, end: idx, a: 1, b: idx });
+          }
           continue;
         }
         if (RAW_THM_BEGIN_RE.test(txt)) {
-          seenEnvBoundary = true;
-          stack.push('thm');
-          setElTag(el, 'thm-start');
+          stack.push({ kind: 'thm', idx, rawStart: true });
+          rawStarts.push(idx);
           continue;
         }
         if (RAW_THM_END_RE.test(txt)) {
-          seenEnvBoundary = true;
-          if (stack[stack.length - 1] === 'thm') stack.pop();
-          setElTag(el, 'thm-end');
+          rawEnds.push(idx);
+          if (stack.length > 0 && stack[stack.length - 1].kind === 'thm') {
+            const top = stack.pop();
+            thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+          } else if (stack.length === 0) {
+            thmRanges.push({ start: null, end: idx, a: 1, b: idx });
+          }
           continue;
         }
 
-        const top = stack[stack.length - 1];
-        if (top === 'proof') {
-          setElTag(el, 'proof-body');
-          continue;
+        if (stack.length === 0) {
+          if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
+            comments.push(idx);
+          } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
+            macros.push(idx);
+          }
         }
-        if (top === 'thm' || /\bol-cm-environment-theorem-/.test(el.className)) {
-          setElTag(el, 'thm-body');
-          continue;
-        }
+      }
 
-        // If scrolled into the middle of a proof/thm before its begin widget is in DOM, keep existing body tag
-        if (!seenEnvBoundary) {
-          const curTag = el.getAttribute('data-xin-ve');
-          if (curTag === 'proof-body' || curTag === 'thm-body') continue;
-        }
+      // Close any unclosed environment whose .ol-cm-end is virtualized below the viewport
+      while (stack.length > 0) {
+        const open = stack.pop();
+        if (open.kind === 'proof') proofRanges.push({ start: open.idx, end: null, a: open.idx, b: len });
+        else if (open.kind === 'thm') thmRanges.push({ start: open.idx, end: null, a: open.idx, b: len });
+      }
 
-        if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
-          setElTag(el, 'comment');
-        } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
-          setElTag(el, 'macro');
-        } else {
-          setElTag(el, null);
+      const rules = [];
+
+      if (thmRanges.length) {
+        const allSel = thmRanges.map((r) => nthRange(r.a, r.b)).join(',\n');
+        rules.push(`${allSel} {
+  background-color: color-mix(in srgb, var(--xs-accent) 7%, transparent) !important;
+  border-left: 3px solid var(--xs-accent) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+}`);
+        const starts = thmRanges.filter((r) => r.start !== null).map((r) => r.start);
+        if (starts.length) {
+          rules.push(`${nthList(starts)} { padding-top: 6px !important; border-top-right-radius: 8px !important; }`);
         }
+        const ends = thmRanges.filter((r) => r.end !== null).map((r) => r.end);
+        if (ends.length) {
+          rules.push(`${nthList(ends)} { border-bottom-right-radius: 8px !important; background-image: none !important; }`);
+        }
+      }
+
+      if (proofRanges.length) {
+        const allSel = proofRanges.map((r) => nthRange(r.a, r.b)).join(',\n');
+        rules.push(`${allSel} {
+  background-color: color-mix(in srgb, var(--xs-muted) 6%, transparent) !important;
+  border-left: 2px solid color-mix(in srgb, var(--xs-muted) 38%, transparent) !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+}`);
+        const starts = proofRanges.filter((r) => r.start !== null).map((r) => r.start);
+        if (starts.length) {
+          rules.push(`${nthList(starts)} { padding-top: 6px !important; border-top-right-radius: 8px !important; }`);
+        }
+        const ends = proofRanges.filter((r) => r.end !== null).map((r) => r.end);
+        if (ends.length) {
+          const endSel = nthList(ends);
+          rules.push(`${endSel} { border-bottom-right-radius: 8px !important; background-image: none !important; position: relative !important; }`);
+          const widgetEndSel = ends.map((n) => `${SEL_PREFIX}:nth-child(${n}).ol-cm-end::after`).join(',\n');
+          rules.push(`${widgetEndSel} { content: "□" !important; position: absolute !important; right: 14px !important; bottom: 4px !important; font-size: 12px !important; color: var(--xs-muted) !important; opacity: 0.48 !important; pointer-events: none !important; }`);
+        }
+      }
+
+      if (rawStarts.length) {
+        rules.push(`${nthList(rawStarts)} { font-weight: 600 !important; color: var(--xs-accent) !important; }`);
+      }
+      if (rawEnds.length) {
+        const rawEndDim = rawEnds.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover)`).join(',\n');
+        rules.push(`${rawEndDim} { opacity: 0.4 !important; }`);
+      }
+
+      if (comments.length) {
+        const comDim = comments.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover)`).join(',\n');
+        rules.push(`${comDim} { opacity: 0.34 !important; transition: opacity 0.14s ease !important; }`);
+      }
+
+      if (macros.length) {
+        const macDim = macros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover)`).join(',\n');
+        const macSpan = macros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover) span`).join(',\n');
+        rules.push(`${macDim} { opacity: 0.46 !important; transition: opacity 0.14s ease !important; }`);
+        rules.push(`${macSpan} { color: var(--xs-muted) !important; font-family: var(--xin-mono) !important; padding: 0 7px !important; border-radius: 999px !important; background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important; border: 1px dashed var(--xs-border) !important; }`);
+      }
+
+      const nextCss = rules.join('\n');
+      if (nextCss !== lastCss) {
+        lastCss = nextCss;
+        styleEl.textContent = nextCss;
       }
     }
 
     let observedContent = null;
-    const contentObserver = new MutationObserver(() => scheduleScan(160));
+    const contentObserver = new MutationObserver(scheduleScan);
     function ensureObserved() {
       const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
       if (content && content !== observedContent) {
         contentObserver.disconnect();
         observedContent = content;
-        contentObserver.observe(content, { childList: true });
+        // Safe to observe subtree because scan() NEVER mutates .cm-content (zero feedback loop!)
+        contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
         const scroller = content.closest('.cm-scroller');
         if (scroller && !scroller.__xinVeScroll) {
           scroller.__xinVeScroll = true;
-          scroller.addEventListener('scroll', () => scheduleScan(120), { passive: true });
+          scroller.addEventListener('scroll', scheduleScan, { passive: true });
         }
-        scheduleScan(120);
-        setTimeout(() => scheduleScan(0), 700);
+        scheduleScan();
       } else if (!content && observedContent) {
         contentObserver.disconnect();
         observedContent = null;
+        scheduleScan();
       }
     }
 
     const rootObserver = new MutationObserver(ensureObserved);
     rootObserver.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('xin-ve-refresh', () => scheduleScan(0));
-    document.addEventListener('keyup', () => scheduleScan(200), true);
-    document.addEventListener('mouseup', () => scheduleScan(160), true);
+    window.addEventListener('xin-ve-refresh', scheduleScan);
     ensureObserved();
-    setTimeout(() => scheduleScan(0), 600);
+    setTimeout(scheduleScan, 500);
   }
 
   function mountAdminI18n() {

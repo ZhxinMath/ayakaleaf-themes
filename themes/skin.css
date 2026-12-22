@@ -2845,35 +2845,26 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 .xin-steps-collapsed > .xin-steps-toggle { border-bottom: none !important; }
 .xin-steps-collapsed > :not(.xin-steps-toggle) { display: none !important; }
 
-/* === 36. 可视化模式纯净轻卡片排版（方案 A · 零重排防闪烁版 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
-/* 1. 魔法注释（% !TeX root）与纯排版宏（\FloatBarrier 等）：纯透明度/颜色静默降噪，不改行高与display，避免触发CM6重排闪烁 */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"],
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"] {
-  opacity: 0.34 !important;
-  transition: opacity 0.14s ease !important;
+/* === 36. 可视化模式纯净轻卡片排版（方案 A · 零 DOM 写入 :nth-child 架构 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
+/* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行（如 caption）底色被 .cm-line transparent 覆盖断层的问题 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-edge,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-edge,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-preamble-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-preamble-widget,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-end-document-widget {
+  background-color: color-mix(in srgb, var(--xs-muted) 6.5%, transparent) !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"] span {
-  color: var(--xs-muted) !important;
-  font-family: var(--xin-mono) !important;
-  padding: 0 7px !important;
-  border-radius: 999px !important;
-  background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important;
-  border: 1px dashed var(--xs-border) !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"]:hover,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"].cm-activeLine,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"]:hover,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"].cm-activeLine {
-  opacity: 1 !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"].cm-activeLine span {
-  color: var(--xs-accent) !important;
-  background-color: transparent !important;
-  border-color: transparent !important;
-  padding: 0 !important;
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table {
+  padding-left: 14px !important;
+  padding-right: 14px !important;
 }
 
-/* 2. Theorem / Lemma / Proposition / Definition / Abstract 学术轻卡片（零垂直margin跳动，防CM6测量抖动） */
+/* 2. Theorem / Proof / Abstract 头部去上下生硬横线（卡片连续底色与左竖线由 #xin-ve-dyn-style 零 DOM 写入注入） */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem .ol-cm-environment-padding,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-proof .ol-cm-environment-padding,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract .ol-cm-environment-padding {
@@ -2899,78 +2890,20 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-beg
   font-weight: 600 !important;
 }
 
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"],
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-body"],
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] {
-  background-color: color-mix(in srgb, var(--xs-accent) 7%, transparent) !important;
-  border-left: 3px solid var(--xs-accent) !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
-  border-radius: 0 !important;
-  box-sizing: border-box !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"] {
-  padding-top: 6px !important;
-  border-top-right-radius: 8px !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"].cm-line {
-  font-weight: 600 !important;
-  color: var(--xs-accent) !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] {
-  border-bottom-right-radius: 8px !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"].cm-line:not(.cm-activeLine):not(:hover) {
-  opacity: 0.4 !important;
-}
-
-/* 3. Proof 次级柔卡片（浅灰细左竖线 + 右下角 QED 方框） */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-start"],
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-body"],
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] {
-  background-color: color-mix(in srgb, var(--xs-muted) 6%, transparent) !important;
-  border-left: 2px solid color-mix(in srgb, var(--xs-muted) 38%, transparent) !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
-  border-radius: 0 !important;
-  box-sizing: border-box !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-start"] {
-  padding-top: 6px !important;
-  border-top-right-radius: 8px !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] {
-  border-bottom-right-radius: 8px !important;
-  position: relative !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"].ol-cm-end::after {
-  content: "□" !important;
-  position: absolute !important;
-  right: 14px !important;
-  bottom: 4px !important;
-  font-size: 12px !important;
-  color: var(--xs-muted) !important;
-  opacity: 0.48 !important;
-  pointer-events: none !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"].ol-cm-end,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"].ol-cm-end,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] .ol-cm-end,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] .ol-cm-end {
-  background-image: none !important;
-}
-
-/* 4. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化 */
+/* 3. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化
+   注意：CM6 会把 .ol-cm-label 拆成多个碎片 span 包裹 widgetBuffer，因此外层 .ol-cm-label 必须完全透明无边框，
+   胶囊边框与背景只加在真正承载文本的 .ol-cm-label > .ol-cm-monospace 上，彻底根除左侧多余空白块！ */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
   display: none !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:not(:has(.ol-cm-monospace)),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:empty {
-  display: none !important;
-}
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label {
-  display: inline-flex !important;
-  align-items: center !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-monospace {
+  display: inline-block !important;
   font-family: var(--xin-mono) !important;
   font-size: 11px !important;
   line-height: 1.45 !important;
@@ -2984,20 +2917,16 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   vertical-align: middle !important;
   transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label span {
-  color: inherit !important;
-  font-family: inherit !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label > .ol-cm-monospace {
   opacity: 1 !important;
   border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
 }
-/* 引用 (\eqref / \ref) 与文献 (\cite)：匹配隐藏图标后的紧邻 key span（兼容 CodeMirror cm-widgetBuffer） */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + span:not(.ol-cm-brace),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace) {
+/* 引用 (\eqref / \ref) 与文献 (\cite)：匹配隐藏图标后的紧邻 key span（排除 .ol-cm-label 内部） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label) {
   font-family: var(--xin-mono) !important;
   font-size: 11.5px !important;
   line-height: 1.45 !important;
@@ -3009,16 +2938,8 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-ico
   color: var(--xs-accent) !important;
   vertical-align: baseline !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label .ol-cm-icon-brace + span,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label .ol-cm-icon-brace + .cm-widgetBuffer + span {
-  background: transparent !important;
-  border: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-  color: inherit !important;
-}
 
-/* 5. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动） */
+/* 4. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动） */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-section) {
   padding-top: 8px !important;
   padding-bottom: 4px !important;
