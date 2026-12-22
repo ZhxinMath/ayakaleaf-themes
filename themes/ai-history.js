@@ -17,6 +17,94 @@
   sessionStorage.setItem(THREAD_KEY, currentThreadId);
   let loadedContextThread = null; // { threadId, title, messages, summary }
 
+  // Locate the live @ai-sdk/react Chat instance via React Fiber so we can
+  // natively hydrate / clear the AI Assistant chat panel UI.
+  function getFiberFromEl(el) {
+    if (!el) return null;
+    for (const k in el) {
+      if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) {
+        return el[k];
+      }
+    }
+    return null;
+  }
+
+  function extractChatFromFiber(fiber) {
+    let h = fiber && fiber.memoizedState;
+    let steps = 0;
+    while (h && steps < 60) {
+      const cur = h.memoizedState && h.memoizedState.current;
+      if (cur && typeof cur === 'object' && typeof cur['~registerMessagesCallback'] === 'function') {
+        return cur;
+      }
+      h = h.next;
+      steps++;
+    }
+    return null;
+  }
+
+  function findNativeChat() {
+    // Fast path: walk up from any textarea (AI composer)
+    const textareas = document.querySelectorAll('textarea');
+    for (const ta of textareas) {
+      let f = getFiberFromEl(ta);
+      let depth = 0;
+      while (f && depth < 80) {
+        const chat = extractChatFromFiber(f);
+        if (chat) return chat;
+        f = f.return;
+        depth++;
+      }
+    }
+    // Fallback: BFS downward from React root
+    const roots = [document.getElementById('ide-root'), document.getElementById('root'), document.body.firstElementChild];
+    for (const rootEl of roots) {
+      let start = getFiberFromEl(rootEl);
+      if (!start) continue;
+      while (start.return) start = start.return;
+      const queue = [start];
+      let visited = 0;
+      while (queue.length && visited < 4000) {
+        const node = queue.shift();
+        visited++;
+        const chat = extractChatFromFiber(node);
+        if (chat) return chat;
+        if (node.child) queue.push(node.child);
+        if (node.sibling) queue.push(node.sibling);
+      }
+    }
+    return null;
+  }
+
+  function normalizeUIMessages(msgs) {
+    if (!Array.isArray(msgs)) return [];
+    return msgs
+      .filter(m => m && (m.role === 'user' || m.role === 'assistant'))
+      .map((m, i) => {
+        const parts = Array.isArray(m.parts) && m.parts.length > 0
+          ? m.parts
+          : (typeof m.content === 'string' && m.content ? [{ type: 'text', text: m.content }] : []);
+        return {
+          id: m.id || `hist_${i}_${Date.now().toString(36)}`,
+          role: m.role,
+          parts,
+          ...(m.metadata ? { metadata: m.metadata } : {}),
+        };
+      })
+      .filter(m => m.parts.length > 0);
+  }
+
+  function setNativeChatMessages(msgs) {
+    const chat = findNativeChat();
+    if (!chat) return false;
+    try {
+      chat.messages = normalizeUIMessages(msgs);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   // 1. Intercept /workbench/chat to attach projectId, threadId & optional loaded MongoDB history context
   const origFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
@@ -195,6 +283,7 @@
           loadedContextThread = null;
           currentThreadId = genId();
           sessionStorage.setItem(THREAD_KEY, currentThreadId);
+          setNativeChatMessages([]);
           updateBanner();
         };
       } else {
@@ -292,6 +381,15 @@
           loadedContextThread = thread;
           currentThreadId = thread.threadId;
           sessionStorage.setItem(THREAD_KEY, currentThreadId);
+          const hydrated = setNativeChatMessages(thread.messages || []);
+          if (!hydrated) {
+            // Try opening the AI Assistant panel if it's currently closed, then hydrate
+            const aiBtn = document.querySelector('button[aria-label*="AI" i], button[title*="AI" i]');
+            if (aiBtn) {
+              aiBtn.click();
+              setTimeout(() => setNativeChatMessages(thread.messages || []), 280);
+            }
+          }
           updateBanner();
           drawer.classList.remove('open');
         };
@@ -311,6 +409,7 @@
       loadedContextThread = null;
       currentThreadId = genId();
       sessionStorage.setItem(THREAD_KEY, currentThreadId);
+      setNativeChatMessages([]);
       updateBanner();
       loadList();
     };
