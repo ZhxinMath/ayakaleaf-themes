@@ -2249,6 +2249,74 @@ html[data-xin-skin] .xah-msg {
   font-size: 13px !important;
 }
 
+/* === 34. 三栏 38px 通栏水平对齐 + 编辑器 1.78 舒适行高 + AI 列表与输入框微对齐 === */
+/* 1. 左栏标题栏 / 中栏标签栏 / 右栏 PDF 工具栏严格统一 38px 高度与底线对齐 */
+html[data-xin-skin] .rail-panel-header,
+html[data-xin-skin] [data-assistant-panel] .rail-panel-header,
+html[data-xin-skin] .editor-tabs-container,
+html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .toolbar-header.pdf-toolbar {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .editor-tabs-container {
+  border-bottom: 1px solid var(--xs-border) !important;
+}
+html[data-xin-skin] .pdf-toolbar {
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+}
+
+/* 2. 编辑器代码与可视化正文行间距优化（1.78 舒适呼吸感，公式根号/下标不拥挤） */
+html[data-xin-skin] .cm-content,
+html[data-xin-skin] .cm-line,
+html[data-xin-skin] .cm-gutterElement {
+  line-height: 1.78 !important;
+}
+
+/* 3. 编辑器格式化工具条（代码|可视化 + 搜索/全屏/分屏图标）精确垂直居中 */
+html[data-xin-skin] .ol-cm-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  min-height: 34px !important;
+}
+html[data-xin-skin] .ol-cm-toolbar > *,
+html[data-xin-skin] .ol-cm-toolbar .ol-cm-toolbar-button-group {
+  display: inline-flex !important;
+  align-items: center !important;
+}
+
+/* 4. AI 助手正文列表缩进与间距 + 底部输入框左右图标 28px 同高对齐 */
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] ul,
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] ol {
+  padding-left: 18px !important;
+  margin: 4px 0 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] li + li {
+  margin-top: 6px !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] .d-flex.align-items-center {
+  min-height: 28px !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图片"],
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图像"],
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="image" i] {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+
 
 
 

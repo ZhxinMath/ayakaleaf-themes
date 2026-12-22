@@ -444,7 +444,7 @@
         color: var(--xs-accent, #2d6a4f) !important;
       }
       #xin-ai-hist-drawer {
-        position: absolute; top: 42px; left: 0; right: 0; bottom: 0; z-index: 45;
+        position: absolute; top: 38px; left: 0; right: 0; bottom: 0; z-index: 45;
         display: none; flex-direction: column; overflow: hidden;
         background: var(--xs-bg, #fbfaf6); color: var(--xs-text, #1a1816);
         font-family: inherit; font-size: 12.5px;
