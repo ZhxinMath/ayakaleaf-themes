@@ -2830,26 +2830,36 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 
 /* === 36. 可视化模式纯净轻卡片排版（方案 A · 仅作用于 Visual Editor .ol-cm-parsed）=== */
 /* 1. 魔法注释（% !TeX root）与纯排版宏（\FloatBarrier 等）：静默弱化 + 光标聚焦/悬停还原 */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-comment,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-comment,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro {
   opacity: 0.34 !important;
   font-size: 11.5px !important;
-  line-height: 1.45 !important;
+  line-height: 1.5 !important;
   transition: opacity 0.16s ease !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro span {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro span {
   color: var(--xs-muted) !important;
+  font-family: var(--xin-mono) !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-comment:hover,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-comment.cm-activeLine,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro:hover,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro.cm-activeLine {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro:not(.cm-activeLine):not(:hover) {
+  display: inline-block !important;
+  padding: 0 8px !important;
+  margin: 2px 0 4px !important;
+  border-radius: 999px !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important;
+  border: 1px dashed var(--xs-border) !important;
+  opacity: 0.48 !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-comment:hover,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-comment.cm-activeLine,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro:hover,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro.cm-activeLine {
   opacity: 1 !important;
   font-size: inherit !important;
   line-height: inherit !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-macro.cm-activeLine span {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-macro.cm-activeLine span {
   color: var(--xs-accent) !important;
 }
 
@@ -2865,7 +2875,7 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-beg
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract {
   justify-content: flex-start !important;
   text-align: left !important;
-  min-height: 1.35em !important;
+  min-height: 1.4em !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem > .ol-cm-environment-name,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract > .ol-cm-environment-name {
@@ -2880,59 +2890,79 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-beg
   font-weight: 600 !important;
 }
 
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-start,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-body,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-end {
-  background-color: color-mix(in srgb, var(--xs-accent) 5.5%, transparent) !important;
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-start,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-body,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-end {
+  background-color: color-mix(in srgb, var(--xs-accent) 7%, transparent) !important;
   border-left: 3px solid var(--xs-accent) !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
   border-radius: 0 !important;
+  box-sizing: border-box !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-start {
-  margin-top: 14px !important;
-  padding-top: 10px !important;
-  padding-bottom: 4px !important;
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-start {
+  margin-top: 16px !important;
+  padding-top: 11px !important;
+  padding-bottom: 5px !important;
   border-top-right-radius: 8px !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-end {
-  padding-top: 0 !important;
-  padding-bottom: 8px !important;
-  margin-bottom: 12px !important;
-  border-bottom-right-radius: 8px !important;
-}
-
-/* 3. Proof 次级柔卡片（浅灰细左竖线，与 Theorem 拉开层级） */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-start,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-body,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-end {
-  background-color: color-mix(in srgb, var(--xs-muted) 4.5%, transparent) !important;
-  border-left: 2px solid var(--xs-border) !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
-  border-radius: 0 !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-start {
-  margin-top: 8px !important;
-  padding-top: 8px !important;
-  padding-bottom: 3px !important;
-  border-top-right-radius: 8px !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-end {
-  padding-top: 0 !important;
-  padding-bottom: 6px !important;
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-end {
+  padding-top: 2px !important;
+  padding-bottom: 10px !important;
   margin-bottom: 14px !important;
   border-bottom-right-radius: 8px !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-thm-end .ol-cm-end,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line.xin-ve-proof-end .ol-cm-end {
-  background: none !important;
-  padding-bottom: 0 !important;
-  min-height: 4px !important;
-  height: 4px !important;
+
+/* 3. Proof 次级柔卡片（浅灰细左竖线 + 右下角 QED 方框，与 Theorem 拉开层级） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-start,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-body,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-end {
+  background-color: color-mix(in srgb, var(--xs-muted) 5.5%, transparent) !important;
+  border-left: 2px solid color-mix(in srgb, var(--xs-muted) 36%, transparent) !important;
+  padding-left: 18px !important;
+  padding-right: 18px !important;
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-start {
+  margin-top: 8px !important;
+  padding-top: 9px !important;
+  padding-bottom: 4px !important;
+  border-top-right-radius: 8px !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-end {
+  padding-top: 2px !important;
+  padding-bottom: 8px !important;
+  margin-bottom: 16px !important;
+  border-bottom-right-radius: 8px !important;
+  position: relative !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-end.ol-cm-end::after {
+  content: "□" !important;
+  position: absolute !important;
+  right: 14px !important;
+  bottom: 6px !important;
+  font-size: 12px !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.48 !important;
+  pointer-events: none !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-end.ol-cm-end,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-end.ol-cm-end,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-thm-end .ol-cm-end,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .xin-ve-proof-end .ol-cm-end {
+  background-image: none !important;
+  min-height: 10px !important;
 }
 
 /* 4. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化 */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
+  display: none !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(> .ol-cm-icon-brace:only-child),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:empty {
+  display: none !important;
+}
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label {
   display: inline-flex !important;
   align-items: center !important;
@@ -2945,7 +2975,7 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   background-color: color-mix(in srgb, var(--xs-muted) 9%, transparent) !important;
   border: 1px solid var(--xs-border) !important;
   color: var(--xs-muted) !important;
-  opacity: 0.56 !important;
+  opacity: 0.62 !important;
   vertical-align: middle !important;
   transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
@@ -2959,21 +2989,23 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-active
   border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
-  display: none !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + span:not(.ol-cm-brace) {
+/* 引用 (\eqref / \ref) 与文献 (\cite)：匹配隐藏图标后的紧邻 key span（兼容 CodeMirror cm-widgetBuffer） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + span:not(.ol-cm-brace),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace) {
   font-family: var(--xin-mono) !important;
   font-size: 11.5px !important;
-  line-height: 1.4 !important;
+  line-height: 1.45 !important;
   padding: 1px 6px !important;
-  margin: 0 1px !important;
+  margin: 0 2px !important;
   border-radius: 5px !important;
   background-color: var(--xs-accent-soft) !important;
-  border: 1px solid color-mix(in srgb, var(--xs-accent) 22%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 24%, transparent) !important;
   color: var(--xs-accent) !important;
+  vertical-align: baseline !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label .ol-cm-icon-brace + span {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label .ol-cm-icon-brace + span,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label .ol-cm-icon-brace + .cm-widgetBuffer + span {
   background: transparent !important;
   border: none !important;
   padding: 0 !important;

@@ -248,18 +248,26 @@
     window.__xinVeMounted = true;
 
     const LAYOUT_MACRO_RE = /^\\(FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|allowdisplaybreaks(\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*$/;
+    const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture)\*?\}/i;
+    const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture)\*?\}/i;
+    const RAW_PROOF_BEGIN_RE = /^\\begin\{proof\*?\}/i;
+    const RAW_PROOF_END_RE = /^\\end\{proof\*?\}/i;
     const VE_CLASSES = [
       'xin-ve-comment', 'xin-ve-macro',
       'xin-ve-thm-start', 'xin-ve-thm-body', 'xin-ve-thm-end',
       'xin-ve-proof-start', 'xin-ve-proof-body', 'xin-ve-proof-end'
     ];
 
-    function setLineClass(line, target) {
+    function setElClass(el, target) {
       for (let i = 0; i < VE_CLASSES.length; i++) {
         const cls = VE_CLASSES[i];
         const want = cls === target;
-        if (line.classList.contains(cls) !== want) line.classList.toggle(cls, want);
+        if (el.classList.contains(cls) !== want) el.classList.toggle(cls, want);
       }
+    }
+
+    function cleanText(el) {
+      return (el.textContent || '').replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
     }
 
     let rafId = 0;
@@ -275,65 +283,98 @@
       const enabled = document.documentElement.getAttribute('data-xin-ve-clean') === 'true';
       const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
       if (!content) return;
-      const lines = content.children;
+      const children = content.children;
       if (!enabled) {
-        for (let i = 0; i < lines.length; i++) {
-          if (lines[i].classList && lines[i].classList.contains('cm-line')) setLineClass(lines[i], null);
+        for (let i = 0; i < children.length; i++) {
+          if (children[i].classList) setElClass(children[i], null);
         }
         return;
       }
 
       const stack = [];
-      for (let i = 0; i < lines.length; i++) {
-        const line = lines[i];
-        if (!line.classList || !line.classList.contains('cm-line')) continue;
+      for (let i = 0; i < children.length; i++) {
+        const el = children[i];
+        if (!el.classList) continue;
 
-        const beginEl = line.querySelector('.ol-cm-begin');
-        const endEl = line.querySelector('.ol-cm-end');
+        // Overleaf Visual Mode renders .ol-cm-begin and .ol-cm-end as direct block-widget children of .cm-content (or inside a .cm-line)
+        const beginEl = el.classList.contains('ol-cm-begin') ? el : el.querySelector('.ol-cm-begin');
+        const endEl = el.classList.contains('ol-cm-end') ? el : el.querySelector('.ol-cm-end');
 
         if (beginEl) {
           if (beginEl.classList.contains('ol-cm-begin-proof')) {
             stack.push('proof');
-            setLineClass(line, 'xin-ve-proof-start');
+            setElClass(el, 'xin-ve-proof-start');
           } else if (
             beginEl.classList.contains('ol-cm-begin-theorem') ||
             beginEl.classList.contains('ol-cm-begin-abstract')
           ) {
             stack.push('thm');
-            setLineClass(line, 'xin-ve-thm-start');
+            setElClass(el, 'xin-ve-thm-start');
           } else {
             stack.push('other');
-            setLineClass(line, null);
+            setElClass(el, null);
           }
           continue;
         }
 
         if (endEl) {
           const popped = stack.pop();
-          if (popped === 'proof') setLineClass(line, 'xin-ve-proof-end');
-          else if (popped === 'thm') setLineClass(line, 'xin-ve-thm-end');
-          else setLineClass(line, null);
+          if (popped === 'proof') setElClass(el, 'xin-ve-proof-end');
+          else if (popped === 'thm') setElClass(el, 'xin-ve-thm-end');
+          else setElClass(el, null);
+          continue;
+        }
+
+        if (!el.classList.contains('cm-line')) {
+          // Non-line block widget (e.g. display math widget) inside a theorem or proof card
+          const topW = stack[stack.length - 1];
+          if (topW === 'proof') setElClass(el, 'xin-ve-proof-body');
+          else if (topW === 'thm') setElClass(el, 'xin-ve-thm-body');
+          else setElClass(el, null);
+          continue;
+        }
+
+        const txt = cleanText(el);
+
+        // Support custom LaTeX theorem-like environments (e.g. \begin{proposition}[...] ... \end{proposition})
+        if (RAW_PROOF_BEGIN_RE.test(txt)) {
+          stack.push('proof');
+          setElClass(el, 'xin-ve-proof-start');
+          continue;
+        }
+        if (RAW_PROOF_END_RE.test(txt)) {
+          if (stack[stack.length - 1] === 'proof') stack.pop();
+          setElClass(el, 'xin-ve-proof-end');
+          continue;
+        }
+        if (RAW_THM_BEGIN_RE.test(txt)) {
+          stack.push('thm');
+          setElClass(el, 'xin-ve-thm-start');
+          continue;
+        }
+        if (RAW_THM_END_RE.test(txt)) {
+          if (stack[stack.length - 1] === 'thm') stack.pop();
+          setElClass(el, 'xin-ve-thm-end');
           continue;
         }
 
         const top = stack[stack.length - 1];
         if (top === 'proof') {
-          setLineClass(line, 'xin-ve-proof-body');
+          setElClass(el, 'xin-ve-proof-body');
           continue;
         }
-        if (top === 'thm' || /\bol-cm-environment-theorem-/.test(line.className)) {
-          setLineClass(line, 'xin-ve-thm-body');
+        if (top === 'thm' || /\bol-cm-environment-theorem-/.test(el.className)) {
+          setElClass(el, 'xin-ve-thm-body');
           continue;
         }
 
         // Outside theorem/proof: detect comment-only lines and standalone layout macros
-        const txt = (line.textContent || '').trim();
-        if (txt && txt.charCodeAt(0) === 37 /* % */ && !line.querySelector('.ol-cm-math, .ol-cm-graphics')) {
-          setLineClass(line, 'xin-ve-comment');
+        if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
+          setElClass(el, 'xin-ve-comment');
         } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
-          setLineClass(line, 'xin-ve-macro');
+          setElClass(el, 'xin-ve-macro');
         } else {
-          setLineClass(line, null);
+          setElClass(el, null);
         }
       }
     }
