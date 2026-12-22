@@ -154,6 +154,241 @@
     panel.querySelector('#xs-compact').addEventListener('change', (e) => { localStorage.setItem(KEYS.compact, e.target.checked ? 'true' : 'false'); applyState(getState()); });
     syncActive();
     mountZenFullscreen();
+    mountFigureLightbox();
+  }
+
+  function mountFigureLightbox() {
+    if (document.getElementById('xin-fig-lightbox') || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const isZh = () => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    };
+    const zh = isZh();
+
+    // 1. Fullscreen interactive Lightbox (wheel zoom + drag pan + double-click toggle + Esc)
+    const lb = document.createElement('div');
+    lb.id = 'xin-fig-lightbox';
+    lb.innerHTML = `
+      <div class="xfl-bar">
+        <span class="xfl-title" id="xfl-title"></span>
+        <div class="xfl-actions">
+          <button type="button" class="xfl-btn" id="xfl-out">−</button>
+          <button type="button" class="xfl-btn" id="xfl-pct">100%</button>
+          <button type="button" class="xfl-btn" id="xfl-in">+</button>
+          <button type="button" class="xfl-btn" id="xfl-fit">${zh ? '适应屏幕' : 'Fit'}</button>
+          <button type="button" class="xfl-btn" id="xfl-close">${zh ? '关闭 (Esc)' : 'Close (Esc)'}</button>
+        </div>
+      </div>
+      <div class="xfl-stage" id="xfl-stage">
+        <img class="xfl-img" id="xfl-img" alt="" />
+      </div>
+      <div class="xfl-hint">${zh ? '滚轮缩放 · 拖动平移 · 双击切换 100%/200% · Esc 关闭' : 'Scroll to zoom · Drag to pan · Double-click to toggle · Esc to close'}</div>
+    `;
+    document.body.appendChild(lb);
+
+    const stage = lb.querySelector('#xfl-stage');
+    const lbImg = lb.querySelector('#xfl-img');
+    const titleEl = lb.querySelector('#xfl-title');
+    const pctEl = lb.querySelector('#xfl-pct');
+
+    let lbScale = 1, lbX = 0, lbY = 0;
+    let baseW = 0, baseH = 0;
+    let dragging = false, dragSX = 0, dragSY = 0, origX = 0, origY = 0;
+
+    function renderLb() {
+      lbImg.style.transform = `translate(${lbX}px, ${lbY}px) scale(${lbScale})`;
+      pctEl.textContent = Math.round(lbScale * 100) + '%';
+    }
+    function fitLb() {
+      if (!baseW || !baseH) { lbScale = 1; lbX = 0; lbY = 0; renderLb(); return; }
+      const rect = stage.getBoundingClientRect();
+      const pad = 48;
+      const sx = (rect.width - pad) / baseW;
+      const sy = (rect.height - pad) / baseH;
+      lbScale = Math.max(0.25, Math.min(3.5, Math.min(sx, sy)));
+      lbX = 0; lbY = 0;
+      renderLb();
+    }
+    function openLightbox(src, title, natW, natH) {
+      titleEl.textContent = title || (zh ? '图片预览' : 'Figure Preview');
+      lbImg.src = src;
+      baseW = natW || 0;
+      baseH = natH || 0;
+      lb.classList.add('open');
+      if (baseW && baseH) {
+        fitLb();
+      } else {
+        lbImg.onload = () => {
+          baseW = lbImg.naturalWidth || 800;
+          baseH = lbImg.naturalHeight || 600;
+          fitLb();
+        };
+      }
+    }
+    function closeLightbox() {
+      lb.classList.remove('open');
+      lbImg.src = '';
+    }
+
+    lb.querySelector('#xfl-in').onclick = () => { lbScale = Math.min(6, lbScale * 1.25); renderLb(); };
+    lb.querySelector('#xfl-out').onclick = () => { lbScale = Math.max(0.2, lbScale / 1.25); renderLb(); };
+    lb.querySelector('#xfl-pct').onclick = () => { lbScale = 1; lbX = 0; lbY = 0; renderLb(); };
+    lb.querySelector('#xfl-fit').onclick = fitLb;
+    lb.querySelector('#xfl-close').onclick = closeLightbox;
+
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+      lbScale = Math.max(0.2, Math.min(6, lbScale * factor));
+      renderLb();
+    }, { passive: false });
+    stage.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      dragging = true;
+      dragSX = e.clientX; dragSY = e.clientY;
+      origX = lbX; origY = lbY;
+      stage.classList.add('grabbing');
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      lbX = origX + (e.clientX - dragSX);
+      lbY = origY + (e.clientY - dragSY);
+      renderLb();
+    });
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      stage.classList.remove('grabbing');
+    });
+    stage.addEventListener('dblclick', () => {
+      lbScale = lbScale > 1.6 ? 1 : 2;
+      lbX = 0; lbY = 0;
+      renderLb();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && lb.classList.contains('open')) {
+        e.stopPropagation();
+        closeLightbox();
+      }
+    }, true);
+
+    // 2. Inline Zoom Toolbar + Click-to-Lightbox on .file-view-pdf & .file-view img
+    let inlineScale = 1;
+    function getActiveFigureTitle() {
+      const tab = document.querySelector('.editor-file-tab.tab-selected');
+      return (tab && tab.textContent ? tab.textContent.replace(/×/g, '').trim() : '') || (zh ? '图表预览' : 'Figure');
+    }
+
+    function applyInlineScale(viewRoot, scale) {
+      inlineScale = Math.max(0.4, Math.min(4, scale));
+      const pctBtn = viewRoot.querySelector('#xin-fig-toolbar .xft-pct');
+      if (pctBtn) pctBtn.textContent = Math.round(inlineScale * 100) + '%';
+
+      viewRoot.querySelectorAll('.file-view-pdf canvas.pdf-page').forEach(cv => {
+        if (!cv.dataset.xinBaseW) {
+          const w = parseFloat(cv.style.width) || cv.getBoundingClientRect().width || cv.width;
+          const h = parseFloat(cv.style.height) || cv.getBoundingClientRect().height || cv.height;
+          if (w > 10 && h > 10) {
+            cv.dataset.xinBaseW = String(w);
+            cv.dataset.xinBaseH = String(h);
+          }
+        }
+        const bw = parseFloat(cv.dataset.xinBaseW);
+        const bh = parseFloat(cv.dataset.xinBaseH);
+        if (bw && bh) {
+          cv.style.width = Math.round(bw * inlineScale) + 'px';
+          cv.style.height = Math.round(bh * inlineScale) + 'px';
+        }
+      });
+
+      viewRoot.querySelectorAll('img').forEach(im => {
+        if (!im.dataset.xinBaseW && im.naturalWidth) {
+          im.dataset.xinBaseW = String(im.naturalWidth);
+        }
+        const bw = parseFloat(im.dataset.xinBaseW);
+        if (bw) {
+          im.style.width = Math.round(bw * inlineScale) + 'px';
+          im.style.maxWidth = 'none';
+          im.style.height = 'auto';
+        }
+      });
+    }
+
+    function openTargetInLightbox(target) {
+      if (target.tagName === 'CANVAS') {
+        try {
+          const url = target.toDataURL('image/png');
+          const bw = parseFloat(target.dataset.xinBaseW) || target.getBoundingClientRect().width;
+          const bh = parseFloat(target.dataset.xinBaseH) || target.getBoundingClientRect().height;
+          openLightbox(url, getActiveFigureTitle(), bw, bh);
+        } catch (_) {}
+      } else if (target.tagName === 'IMG' && target.src) {
+        openLightbox(target.src, target.alt || getActiveFigureTitle(), target.naturalWidth, target.naturalHeight);
+      }
+    }
+
+    function enhanceFileView() {
+      const pdfBox = document.querySelector('.file-view-pdf');
+      const imgEl = document.querySelector('.file-view img, .ide-redesign-editor-content img[src*="/blob/"]');
+      const media = (pdfBox && pdfBox.querySelector('canvas.pdf-page')) || imgEl;
+      if (!media) return;
+      const viewRoot = media.closest('.file-view') || media.closest('.ide-redesign-editor-content') || media.parentElement;
+      if (!viewRoot) return;
+
+      // Bind click-to-lightbox on every canvas/img inside viewRoot
+      viewRoot.querySelectorAll('.file-view-pdf canvas.pdf-page, img').forEach(el => {
+        if (el.dataset.xinLbBound) return;
+        el.dataset.xinLbBound = '1';
+        el.title = zh ? '点击全屏放大预览（支持滚轮缩放与拖动）' : 'Click to open fullscreen zoom preview';
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openTargetInLightbox(el);
+        });
+      });
+
+      if (viewRoot.querySelector('#xin-fig-toolbar')) return;
+      inlineScale = 1;
+      const tb = document.createElement('div');
+      tb.id = 'xin-fig-toolbar';
+      tb.innerHTML = `
+        <button type="button" data-act="out" title="${zh ? '缩小' : 'Zoom out'}">−</button>
+        <button type="button" class="xft-pct" data-act="reset" title="${zh ? '重置 100%' : 'Reset 100%'}">100%</button>
+        <button type="button" data-act="in" title="${zh ? '放大' : 'Zoom in'}">+</button>
+        <span class="xft-sep"></span>
+        <button type="button" data-act="fit">${zh ? '适应宽度' : 'Fit width'}</button>
+        <button type="button" data-act="lb">${zh ? '全屏放大' : 'Lightbox'}</button>
+      `;
+      tb.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        const act = btn.dataset.act;
+        if (act === 'in') applyInlineScale(viewRoot, inlineScale * 1.25);
+        else if (act === 'out') applyInlineScale(viewRoot, inlineScale / 1.25);
+        else if (act === 'reset') applyInlineScale(viewRoot, 1);
+        else if (act === 'fit') {
+          const target = viewRoot.querySelector('.file-view-pdf canvas.pdf-page, img');
+          if (!target) return;
+          const bw = parseFloat(target.dataset.xinBaseW) || parseFloat(target.style.width) || target.getBoundingClientRect().width;
+          const avail = viewRoot.getBoundingClientRect().width - 48;
+          if (bw > 10 && avail > 100) applyInlineScale(viewRoot, avail / bw);
+        } else if (act === 'lb') {
+          const target = viewRoot.querySelector('.file-view-pdf canvas.pdf-page, img');
+          if (target) openTargetInLightbox(target);
+        }
+      });
+
+      // Place right next to the native "下载" button if present
+      const dlBtn = viewRoot.querySelector('a[download], button[aria-label*="下载"], a[href*="/file/"], a[href*="/blob/"]');
+      if (dlBtn && dlBtn.parentElement) {
+        dlBtn.insertAdjacentElement('afterend', tb);
+      } else {
+        viewRoot.insertBefore(tb, viewRoot.firstChild);
+      }
+    }
+
+    enhanceFileView();
+    const mo = new MutationObserver(() => enhanceFileView());
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   function mountZenFullscreen() {
