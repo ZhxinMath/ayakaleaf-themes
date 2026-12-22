@@ -2256,6 +2256,7 @@ html[data-xin-skin] [data-assistant-panel] .rail-panel-header,
 html[data-xin-skin] .editor-tabs-container,
 html[data-xin-skin] .editor-tabs-row,
 html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .toolbar-pdf,
 html[data-xin-skin] .toolbar-header.pdf-toolbar {
   height: 38px !important;
   min-height: 38px !important;
@@ -2267,7 +2268,8 @@ html[data-xin-skin] .toolbar-header.pdf-toolbar {
 html[data-xin-skin] .editor-tabs-container {
   border-bottom: 1px solid var(--xs-border) !important;
 }
-html[data-xin-skin] .pdf-toolbar {
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .toolbar-pdf {
   padding-top: 0 !important;
   padding-bottom: 0 !important;
   border-bottom: 1px solid var(--xs-border) !important;
