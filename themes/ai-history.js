@@ -359,75 +359,88 @@
     style.id = 'xin-ai-hist-style';
     style.textContent = `
       #xin-ai-hist-fab {
-        position: fixed; right: 92px; bottom: 24px; z-index: 99998;
-        display: flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 9999px;
+        display: inline-flex; align-items: center; gap: 4px;
+        height: 24px; padding: 0 8px; border-radius: 6px;
         border: 1px solid var(--xs-border, rgba(128,128,128,0.28));
-        background: var(--xs-side, rgba(250,248,244,0.94)); color: var(--xs-text, #1a1816);
+        background: transparent; color: var(--xs-muted, #5c564d);
         font-size: 12px; font-weight: 500; cursor: pointer;
-        box-shadow: 0 4px 16px rgba(0,0,0,0.14); backdrop-filter: blur(10px);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-        opacity: 0.86; transition: transform 0.15s ease, opacity 0.15s ease;
+        font-family: inherit; line-height: 1;
+        transition: all 0.15s ease;
+        margin-right: 4px;
       }
-      #xin-ai-hist-fab:hover { opacity: 1; transform: translateY(-1px); }
-      #xin-ai-hist-fab.linked { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
+      #xin-ai-hist-fab:hover,
+      #xin-ai-hist-fab.open {
+        border-color: var(--xs-accent, #2d6a4f);
+        color: var(--xs-accent, #2d6a4f);
+        background: var(--xs-accent-soft, rgba(45,106,79,0.11));
+      }
+      #xin-ai-hist-fab.linked {
+        border-color: var(--xs-accent, #2d6a4f);
+        color: var(--xs-accent, #2d6a4f);
+      }
       #xin-ai-hist-drawer {
-        position: fixed; right: 20px; bottom: 62px; z-index: 99998;
-        width: 380px; max-width: calc(100vw - 32px); height: 520px; max-height: 76vh;
-        display: none; flex-direction: column; border-radius: 13px; overflow: hidden;
-        border: 1px solid var(--xs-border, #dfd9cd); background: var(--xs-bg, #fbfaf6); color: var(--xs-text, #1a1816);
-        box-shadow: 0 16px 42px rgba(0,0,0,0.24);
-        font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12.5px;
+        position: absolute; top: 42px; left: 0; right: 0; bottom: 0; z-index: 45;
+        display: none; flex-direction: column; overflow: hidden;
+        background: var(--xs-bg, #fbfaf6); color: var(--xs-text, #1a1816);
+        font-family: inherit; font-size: 12.5px;
       }
       #xin-ai-hist-drawer.open { display: flex; }
       .xah-head {
-        display: flex; align-items: center; justify-content: space-between; padding: 10px 12px;
+        display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
         background: var(--xs-side, #f3efe6); border-bottom: 1px solid var(--xs-border, #e2dcd0); font-weight: 600;
       }
       .xah-btn {
         padding: 3px 8px; border-radius: 6px; border: 1px solid var(--xs-border, #d8d0c2);
         background: var(--xs-bg, #fff); color: var(--xs-text, #1a1816); font-size: 11.5px; cursor: pointer;
+        font-family: inherit; transition: all 0.15s ease;
       }
-      .xah-btn:hover { border-color: var(--xs-accent, #2d6a4f); }
+      .xah-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
       .xah-btn.primary { background: var(--xs-accent, #2d6a4f); color: #fff; border-color: var(--xs-accent, #2d6a4f); }
-      .xah-body { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 7px; }
+      .xah-btn.primary:hover { opacity: 0.92; color: #fff; }
+      .xah-body { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
       .xah-item {
-        padding: 9px 10px; border-radius: 8px; border: 1px solid var(--xs-border, #e2dcd0);
-        background: var(--xs-side, #f5f2eb); cursor: pointer; transition: border-color 0.15s;
+        padding: 10px 12px; border-radius: 10px; border: 1px solid var(--xs-border, #e2dcd0);
+        background: var(--xs-side, #f5f2eb); cursor: pointer; transition: border-color 0.15s ease;
       }
       .xah-item:hover { border-color: var(--xs-accent, #2d6a4f); }
       .xah-item.active { border-color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.12)); }
       .xah-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
-      .xah-item-meta { font-size: 11px; color: var(--xs-muted, #6b6358); margin-top: 3px; display: flex; justify-content: space-between; }
-      .xah-item-prev { font-size: 11.5px; color: var(--xs-muted, #6b6358); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .xah-msg { padding: 8px 10px; border-radius: 8px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; position: relative; }
-      .xah-msg.user { background: var(--xs-accent-soft, rgba(45,106,79,0.12)); align-self: flex-end; max-width: 90%; }
+      .xah-item-meta { font-size: 11px; color: var(--xs-muted, #6b6358); margin-top: 5px; display: flex; justify-content: space-between; }
+      .xah-item-prev { font-size: 12px; color: var(--xs-muted, #6b6358); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .xah-msg { padding: 9px 11px; border-radius: 10px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; position: relative; }
+      .xah-msg.user { background: var(--xs-accent-soft, rgba(45,106,79,0.12)); align-self: flex-end; max-width: 90%; border-radius: 12px 12px 4px 12px; }
       .xah-msg.assistant { background: var(--xs-side, #f3efe6); border: 1px solid var(--xs-border, #e2dcd0); align-self: flex-start; max-width: 96%; }
-      .xah-banner { padding: 6px 10px; font-size: 11.5px; background: var(--xs-accent-soft, rgba(45,106,79,0.12)); color: var(--xs-accent, #2d6a4f); border-bottom: 1px solid var(--xs-border, #e2dcd0); display: flex; justify-content: space-between; align-items: center; }
+      .xah-banner { padding: 6px 12px; font-size: 11.5px; background: var(--xs-accent-soft, rgba(45,106,79,0.12)); color: var(--xs-accent, #2d6a4f); border-bottom: 1px solid var(--xs-border, #e2dcd0); display: flex; justify-content: space-between; align-items: center; }
       .xah-search-wrap {
-        display: flex; align-items: center; gap: 6px; padding: 7px 10px;
-        background: var(--xs-bg, #fbfaf6); border-bottom: 1px solid var(--xs-border, #e2dcd0);
+        display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+        background: var(--xs-side, #f3efe6); border-bottom: 1px solid var(--xs-border, #e2dcd0);
       }
       .xah-search-input {
-        flex: 1; min-width: 0; padding: 5px 9px; border-radius: 7px;
-        border: 1px solid var(--xs-border, #d8d0c2); background: var(--xs-side, #f5f2eb);
-        color: var(--xs-text, #1a1816); font-size: 12px; outline: none;
+        flex: 1; min-width: 0; padding: 6px 10px; border-radius: 8px;
+        border: 1px solid var(--xs-border, #d8d0c2); background: var(--xs-bg, #fff);
+        color: var(--xs-text, #1a1816); font-size: 12px; outline: none; font-family: inherit;
       }
-      .xah-search-input:focus { border-color: var(--xs-accent, #2d6a4f); background: var(--xs-bg, #fff); }
+      .xah-search-input:focus { border-color: var(--xs-accent, #2d6a4f); }
       .xah-hl { background: var(--xs-accent-soft, rgba(45,106,79,0.22)); color: var(--xs-accent, #1b4332); padding: 0 2px; border-radius: 3px; font-weight: 600; }
       .xin-ai-msg-actions {
         display: flex; align-items: center; gap: 6px; margin-top: 2px;
-        opacity: 0.72; transition: opacity 0.15s ease;
+        opacity: 0.78; transition: opacity 0.15s ease;
       }
       .xin-ai-msg-actions:hover { opacity: 1; }
       .xin-ai-copy-btn {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 2px 8px; border-radius: 6px; font-size: 11.5px; line-height: 1.5;
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 3px 9px; border-radius: 6px; font-size: 11.5px; line-height: 1.5;
         border: 1px solid var(--xs-border, rgba(128,128,128,0.28));
         background: var(--xs-side, rgba(245,242,235,0.85)); color: var(--xs-muted, #5c564d);
-        cursor: pointer; transition: all 0.15s ease;
+        cursor: pointer; transition: all 0.15s ease; font-family: inherit;
       }
       .xin-ai-copy-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
       .xin-ai-copy-btn.copied { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.12)); }
+      .xin-svg-ico {
+        width: 13px; height: 13px; flex-shrink: 0;
+        stroke: currentColor; fill: none; stroke-width: 1.7;
+        stroke-linecap: round; stroke-linejoin: round;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -436,57 +449,60 @@
     if (document.getElementById('xin-ai-hist-fab') || !document.querySelector('meta[name="ol-ExposedSettings"]')) return;
     injectStyles();
 
+    const COPY_SVG = '<svg class="xin-svg-ico" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
+
     const fab = document.createElement('button');
     fab.id = 'xin-ai-hist-fab';
     fab.type = 'button';
     fab.title = isZhLocale() ? '查看本项目 MongoDB 持久化 AI 历史会话' : 'View MongoDB-synced AI chat history';
-    fab.innerHTML = isZhLocale() ? '<span>🕘</span><span>AI 历史</span>' : '<span>🕘</span><span>AI History</span>';
+    fab.textContent = isZhLocale() ? '历史' : 'History';
 
     const drawer = document.createElement('div');
     drawer.id = 'xin-ai-hist-drawer';
     drawer.innerHTML = `
       <div class="xah-head">
-        <span id="xah-title">AI 历史会话（MongoDB 同步）</span>
+        <span id="xah-title">${isZhLocale() ? '历史会话' : 'Chat History'}</span>
         <div style="display:flex;gap:6px;align-items:center;">
-          <button id="xah-new" class="xah-btn primary" type="button">+ 新会话</button>
-          <button id="xah-close" type="button" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--xs-muted,#6b6358);">✕</button>
+          <button id="xah-new" class="xah-btn primary" type="button">${isZhLocale() ? '+ 新会话' : '+ New'}</button>
+          <button id="xah-close" class="xah-btn" type="button">${isZhLocale() ? '返回对话' : 'Back'}</button>
         </div>
       </div>
       <div id="xah-banner" class="xah-banner" style="display:none;"></div>
       <div id="xah-search-wrap" class="xah-search-wrap">
-        <input id="xah-search" class="xah-search-input" type="search" placeholder="搜索历史会话标题或聊天内容…" autocomplete="off" />
-        <button id="xah-search-clear" class="xah-btn" type="button" style="display:none;">清空</button>
+        <input id="xah-search" class="xah-search-input" type="search" placeholder="${isZhLocale() ? '搜索历史会话标题或聊天内容…' : 'Search history titles or messages…'}" autocomplete="off" />
+        <button id="xah-search-clear" class="xah-btn" type="button" style="display:none;">${isZhLocale() ? '清空' : 'Clear'}</button>
       </div>
       <div id="xah-body" class="xah-body"></div>
     `;
 
-        function dockButton(btn, panelEl) {
-      const tryDock = () => {
-        const bar = document.querySelector('.ide-redesign-toolbar');
-        if (!bar) return false;
-        let box = bar.querySelector('.xin-topbar-tools');
-        if (!box) {
-          box = document.createElement('div');
-          box.className = 'xin-topbar-tools';
-          const rightGroup = bar.lastElementChild;
-          if (rightGroup && rightGroup !== bar.firstElementChild) {
-            rightGroup.insertBefore(box, rightGroup.firstChild);
-          } else {
-            bar.appendChild(box);
-          }
-        }
-        box.appendChild(btn);
-        panelEl.classList.add('docked-top');
-        return true;
-      };
-      if (!tryDock()) {
-        document.body.appendChild(btn);
-        const t = setInterval(() => { if (tryDock()) clearInterval(t); }, 400);
-        setTimeout(() => clearInterval(t), 12000);
+    function dockInsideAssistantPanel() {
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (!panel) return false;
+      const actions = panel.querySelector('.rail-panel-header-actions');
+      if (actions && fab.parentElement !== actions) {
+        actions.insertBefore(fab, actions.firstChild);
       }
+      if (drawer.parentElement !== panel) {
+        panel.appendChild(drawer);
+      }
+      // Also sync native "Start new chat" button with MongoDB thread rotation
+      const nativeNewBtn = panel.querySelector('.rail-panel-header-actions button[aria-label*="新建"], .rail-panel-header-actions button[aria-label*="new chat" i]');
+      if (nativeNewBtn && !nativeNewBtn.dataset.xinBound) {
+        nativeNewBtn.dataset.xinBound = '1';
+        nativeNewBtn.addEventListener('click', () => {
+          loadedContextThread = null;
+          currentThreadId = genId();
+          sessionStorage.setItem(THREAD_KEY, currentThreadId);
+          drawer.classList.remove('open');
+          fab.classList.remove('open');
+          updateBanner();
+        });
+      }
+      return true;
     }
-    dockButton(fab, drawer);
-    document.body.appendChild(drawer);
+    dockInsideAssistantPanel();
+    const dockObserver = new MutationObserver(() => dockInsideAssistantPanel());
+    dockObserver.observe(document.body, { childList: true, subtree: true });
 
     const bodyEl = drawer.querySelector('#xah-body');
     const titleEl = drawer.querySelector('#xah-title');
@@ -577,18 +593,19 @@
         btn.type = 'button';
         btn.className = 'xin-ai-copy-btn';
         btn.title = zh ? '复制此条 AI 回复（保留原始 Markdown / LaTeX 公式）' : 'Copy AI response (raw Markdown / LaTeX)';
-        btn.innerHTML = zh ? '<span>📋</span><span>复制回复</span>' : '<span>📋</span><span>Copy</span>';
+        btn.innerHTML = `${COPY_SVG}<span>${zh ? '复制回复' : 'Copy'}</span>`;
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
           const text = getRawAssistantTextForTurn(turnEl);
           if (!text) return;
           const ok = await copyToClipboard(text);
           if (ok) {
+            const lbl = btn.querySelector('span');
             btn.classList.add('copied');
-            btn.innerHTML = zh ? '<span>✓</span><span>已复制</span>' : '<span>✓</span><span>Copied</span>';
+            if (lbl) lbl.textContent = zh ? '已复制' : 'Copied';
             setTimeout(() => {
               btn.classList.remove('copied');
-              btn.innerHTML = zh ? '<span>📋</span><span>复制回复</span>' : '<span>📋</span><span>Copy</span>';
+              if (lbl) lbl.textContent = zh ? '复制回复' : 'Copy';
             }, 1600);
           }
         });
@@ -653,8 +670,8 @@
             <div class="xah-item-top">
               <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${highlightText(t.title, currentQuery)}</span>
               <span style="display:flex;gap:4px;flex-shrink:0;">
-                <button class="xah-btn xah-ren" data-tid="${escHtml(t.threadId)}" title="重命名">✎</button>
-                <button class="xah-btn xah-del" data-tid="${escHtml(t.threadId)}" title="删除">🗑</button>
+                <button class="xah-btn xah-ren" data-tid="${escHtml(t.threadId)}" title="重命名">重命名</button>
+                <button class="xah-btn xah-del" data-tid="${escHtml(t.threadId)}" title="删除">删除</button>
               </span>
             </div>
             <div class="xah-item-prev">${highlightText(t.preview || '', currentQuery)}</div>
@@ -712,7 +729,7 @@
         const msgsHtml = msgs.map((m, idx) => `
           <div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}">
             <div>${highlightText(m.text, currentQuery)}</div>
-            ${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">📋 复制</button></div>` : ''}
+            ${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}
           </div>
         `).join('');
 
@@ -729,8 +746,8 @@
             const idx = Number(btn.dataset.idx);
             const ok = await copyToClipboard(msgs[idx]?.text || '');
             if (ok) {
-              btn.textContent = '✓ 已复制';
-              setTimeout(() => { btn.textContent = '📋 复制'; }, 1400);
+              btn.textContent = '已复制';
+              setTimeout(() => { btn.textContent = '复制'; }, 1400);
             }
           });
         });
@@ -758,21 +775,29 @@
     fab.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = !drawer.classList.contains('open');
-      drawer.classList.toggle('open');
+      drawer.classList.toggle('open', willOpen);
+      fab.classList.toggle('open', willOpen);
       if (willOpen) loadList();
     });
-    drawer.querySelector('#xah-close').onclick = () => drawer.classList.remove('open');
+    drawer.querySelector('#xah-close').onclick = () => {
+      drawer.classList.remove('open');
+      fab.classList.remove('open');
+    };
     drawer.querySelector('#xah-new').onclick = () => {
       loadedContextThread = null;
       currentThreadId = genId();
       sessionStorage.setItem(THREAD_KEY, currentThreadId);
       setNativeChatMessages([]);
       updateBanner();
-      loadList();
+      drawer.classList.remove('open');
+      fab.classList.remove('open');
     };
     drawer.addEventListener('click', (e) => e.stopPropagation());
     document.addEventListener('click', (e) => {
-      if (!drawer.contains(e.target) && !fab.contains(e.target)) drawer.classList.remove('open');
+      if (!drawer.contains(e.target) && !fab.contains(e.target)) {
+        drawer.classList.remove('open');
+        fab.classList.remove('open');
+      }
     });
     window.addEventListener('xin-ai-history-refresh', () => {
       if (drawer.classList.contains('open')) loadList();

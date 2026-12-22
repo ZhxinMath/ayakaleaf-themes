@@ -662,9 +662,146 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
   border-color: var(--xs-accent, #2d6a4f) !important;
   opacity: 1 !important;
 }
-#xin-skin-panel.docked-top,
-#xin-ai-hist-drawer.docked-top {
+#xin-skin-panel.docked-top {
   top: 42px !important;
   bottom: auto !important;
   right: 16px !important;
+}
+
+/* === 25. AI 助手面板极简学术美化（对齐定稿样机，自动跟随 18 套皮肤） === */
+html[data-xin-skin] [data-assistant-panel] {
+  position: relative !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
+}
+html[data-xin-skin] [data-assistant-panel] .rail-panel-header {
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 12px !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+html[data-xin-skin] [data-assistant-panel] .rail-panel-title {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 !important;
+}
+html[data-xin-skin] [data-assistant-panel] .rail-panel-title::before {
+  content: "" !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 9999px !important;
+  background-color: var(--xs-accent) !important;
+  flex-shrink: 0 !important;
+}
+html[data-xin-skin] [data-assistant-panel] .rail-panel-header-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+}
+
+/* 对话滚动区与悬停细滚动条 */
+html[data-xin-skin] [data-assistant-panel] .overflow-auto {
+  padding: 14px 14px !important;
+  gap: 14px !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto::-webkit-scrollbar {
+  width: 6px !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  border-radius: 9999px !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto:hover::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+
+/* 用户消息气泡 */
+html[data-xin-skin] [data-assistant-panel] .align-self-end.rounded-3 {
+  background-color: var(--xs-accent-soft) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px 12px 4px 12px !important;
+  padding: 9px 13px !important;
+  color: var(--xs-text) !important;
+  line-height: 1.62 !important;
+}
+
+/* 思考过程 / 工具调用步骤卡片 */
+html[data-xin-skin] [data-assistant-panel] .rounded.overflow-hidden {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+}
+
+/* 开场快捷提示卡片 */
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
+  background-color: var(--xs-bg) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+}
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button {
+  padding: 9px 12px !important;
+  font-size: 12.5px !important;
+  color: var(--xs-text) !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+
+/* 底部悬浮圆角输入框（Composer） */
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] {
+  border-top: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  padding-top: 2px !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > .rounded {
+  border-radius: 12px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > .rounded:focus-within {
+  border-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] textarea {
+  color: var(--xs-text) !important;
+  font-size: 13px !important;
+  line-height: 1.55 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] textarea::placeholder {
+  color: var(--xs-muted) !important;
+  opacity: 0.75 !important;
+}
+/* 发送按钮（有内容可点时点亮主题色） */
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"]:not(:disabled),
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i]:not(:disabled) {
+  background-color: var(--xs-accent) !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"]:not(:disabled) *,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i]:not(:disabled) * {
+  color: #ffffff !important;
+}
+/* 底部免责声明 */
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p {
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.72 !important;
 }
