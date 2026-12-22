@@ -857,3 +857,146 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p {
   color: var(--xs-muted) !important;
   opacity: 0.75 !important;
 }
+
+/* === 26. 编辑器一键专注全屏（Zen Fullscreen，支持可视化/代码 + 双栏 PDF 切换） === */
+#xin-zen-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  margin-left: 2px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: var(--xs-text, #1a1816) !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease !important;
+}
+#xin-zen-btn:hover {
+  background-color: var(--xs-accent-soft, rgba(45, 106, 79, 0.12)) !important;
+  color: var(--xs-accent, #2d6a4f) !important;
+}
+#xin-zen-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* 悬浮极简退出/模式条（打字时自动淡出） */
+#xin-zen-bar {
+  position: fixed !important;
+  top: 14px !important;
+  right: 18px !important;
+  z-index: 99999 !important;
+  display: none !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 4px 6px !important;
+  border-radius: 10px !important;
+  background: var(--xs-side, rgba(244, 240, 232, 0.94)) !important;
+  border: 1px solid var(--xs-border, #dfd9cd) !important;
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.12) !important;
+  backdrop-filter: blur(10px) !important;
+  font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
+  opacity: 0.9 !important;
+  transition: opacity 0.25s ease !important;
+}
+html[data-xin-zen] #xin-zen-bar {
+  display: inline-flex !important;
+}
+html[data-xin-zen].xin-zen-typing #xin-zen-bar {
+  opacity: 0.16 !important;
+}
+html[data-xin-zen] #xin-zen-bar:hover {
+  opacity: 1 !important;
+}
+#xin-zen-bar button {
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--xs-muted, #6b6358) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  padding: 4px 9px !important;
+  border-radius: 7px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  line-height: 1.3 !important;
+  transition: all 0.15s ease !important;
+}
+#xin-zen-bar button:hover {
+  color: var(--xs-text, #1a1816) !important;
+  background: var(--xs-bg, #ffffff) !important;
+}
+#xin-zen-bar button.active {
+  color: var(--xs-accent, #2d6a4f) !important;
+  background: var(--xs-accent-soft, rgba(45, 106, 79, 0.12)) !important;
+  border-color: var(--xs-border, #dfd9cd) !important;
+  font-weight: 500 !important;
+}
+#xin-zen-bar .xz-sep {
+  width: 1px !important;
+  height: 14px !important;
+  background: var(--xs-border, #dfd9cd) !important;
+  margin: 0 2px !important;
+}
+
+/* 专注全屏布局：隐藏所有外围工具栏与侧栏 */
+html[data-xin-zen] .ide-redesign-toolbar,
+html[data-xin-zen] .ide-react-rail,
+html[data-xin-zen] .rail-tabs,
+html[data-xin-zen] [data-panel-id="assistant-right-panel"],
+html[data-xin-zen] .ide-redesign-inner > :not([data-panel-id="ide-redesign-editor-and-pdf-panel"]),
+html[data-xin-zen] .editor-tabs-row,
+html[data-xin-zen] .ol-cm-toolbar,
+html[data-xin-zen] .review-mode-switcher {
+  display: none !important;
+}
+html[data-xin-zen] .ide-redesign-body,
+html[data-xin-zen] .ide-redesign-inner,
+html[data-xin-zen] [data-panel-id="ide-redesign-editor-and-pdf-panel"] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100vh !important;
+}
+
+/* 纯写作全屏：隐藏 PDF 与分隔条，编辑区居中 840px 沉浸画布 */
+html[data-xin-zen="1"] [data-panel-id="ide-redesign-pdf-panel"],
+html[data-xin-zen="1"] .horizontal-resize-handle {
+  display: none !important;
+}
+html[data-xin-zen="1"] [data-panel-id="ide-redesign-editor-panel"] {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+}
+html[data-xin-zen="1"] .cm-gutters {
+  display: none !important;
+}
+html[data-xin-zen="1"] .cm-scroller {
+  background-color: var(--xs-bg, #fbfaf6) !important;
+}
+html[data-xin-zen="1"] .cm-content {
+  max-width: 840px !important;
+  margin: 0 auto !important;
+  padding: 56px 32px 120px !important;
+}
+
+/* 双栏 PDF 全屏：50/50 极简编辑 + 干净 PDF（仍隐藏顶栏与侧栏） */
+html[data-xin-zen="split"] [data-panel-id="ide-redesign-editor-panel"] {
+  flex: 1 1 50% !important;
+}
+html[data-xin-zen="split"] [data-panel-id="ide-redesign-pdf-panel"] {
+  flex: 1 1 50% !important;
+}
+html[data-xin-zen="split"] .cm-content {
+  padding: 28px 24px 96px !important;
+}
+

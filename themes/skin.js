@@ -153,6 +153,101 @@
     panel.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => { localStorage.setItem(KEYS.pdf, b.dataset.pdf); applyState(getState()); syncActive(); }));
     panel.querySelector('#xs-compact').addEventListener('change', (e) => { localStorage.setItem(KEYS.compact, e.target.checked ? 'true' : 'false'); applyState(getState()); });
     syncActive();
+    mountZenFullscreen();
   }
+
+  function mountZenFullscreen() {
+    if (document.getElementById('xin-zen-bar') || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const isZh = () => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    };
+    const zh = isZh();
+
+    const bar = document.createElement('div');
+    bar.id = 'xin-zen-bar';
+    bar.innerHTML = `
+      <button type="button" data-zen-mode="1" class="active">${zh ? '纯写作' : 'Focus'}</button>
+      <button type="button" data-zen-mode="split">${zh ? '双栏 PDF' : 'Split PDF'}</button>
+      <span class="xz-sep"></span>
+      <button type="button" id="xin-zen-native">${zh ? '浏览器全屏' : 'Fullscreen'}</button>
+      <span class="xz-sep"></span>
+      <button type="button" id="xin-zen-exit">${zh ? '退出全屏 (Esc)' : 'Exit (Esc)'}</button>
+    `;
+    document.body.appendChild(bar);
+
+    function setZen(mode) {
+      if (!mode) {
+        document.documentElement.removeAttribute('data-xin-zen');
+        document.documentElement.classList.remove('xin-zen-typing');
+        if (document.fullscreenElement) {
+          try { document.exitFullscreen(); } catch (_) {}
+        }
+      } else {
+        document.documentElement.setAttribute('data-xin-zen', mode);
+        bar.querySelectorAll('[data-zen-mode]').forEach(b => b.classList.toggle('active', b.dataset.zenMode === mode));
+      }
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 60);
+    }
+
+    bar.querySelectorAll('[data-zen-mode]').forEach(b => {
+      b.addEventListener('click', () => setZen(b.dataset.zenMode));
+    });
+    bar.querySelector('#xin-zen-native').addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        try { document.documentElement.requestFullscreen(); } catch (_) {}
+      } else {
+        try { document.exitFullscreen(); } catch (_) {}
+      }
+    });
+    bar.querySelector('#xin-zen-exit').addEventListener('click', () => setZen(null));
+
+    // Auto-fade floating bar while typing
+    let typingTimer = null;
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && (e.key === 'z' || e.key === 'Z')) {
+        e.preventDefault();
+        setZen(document.documentElement.hasAttribute('data-xin-zen') ? null : '1');
+        return;
+      }
+      if (e.key === 'Escape' && document.documentElement.hasAttribute('data-xin-zen') && !document.querySelector('.modal.show')) {
+        setZen(null);
+        return;
+      }
+      if (document.documentElement.hasAttribute('data-xin-zen') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+        document.documentElement.classList.add('xin-zen-typing');
+        clearTimeout(typingTimer);
+        typingTimer = setTimeout(() => document.documentElement.classList.remove('xin-zen-typing'), 1800);
+      }
+    });
+
+    // Inject crisp monochrome fullscreen icon button right next to the search button in .ol-cm-toolbar
+    const FULLSCREEN_SVG = '<svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg>';
+    function injectZenBtn() {
+      const toolbar = document.querySelector('.ol-cm-toolbar');
+      if (!toolbar || toolbar.querySelector('#xin-zen-btn')) return;
+      const searchBtn = toolbar.querySelector('button[aria-label*="搜索"], button[aria-label*="查找"], button[aria-label*="Search" i], button[aria-label*="Find" i]');
+      const host = (searchBtn && searchBtn.parentElement) || toolbar.lastElementChild || toolbar;
+      const btn = document.createElement('button');
+      btn.id = 'xin-zen-btn';
+      btn.type = 'button';
+      btn.title = zh ? '专注全屏 (Alt+Z)' : 'Zen Fullscreen (Alt+Z)';
+      btn.setAttribute('aria-label', btn.title);
+      btn.innerHTML = FULLSCREEN_SVG;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setZen('1');
+      });
+      if (searchBtn && searchBtn.parentElement === host) {
+        searchBtn.insertAdjacentElement('afterend', btn);
+      } else {
+        host.appendChild(btn);
+      }
+    }
+    injectZenBtn();
+    const mo = new MutationObserver(() => injectZenBtn());
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI); else mountUI();
 })();
