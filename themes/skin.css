@@ -792,10 +792,10 @@ html[data-xin-skin] [data-assistant-panel] .rounded.overflow-hidden {
   border-radius: 10px !important;
 }
 
-/* 开场快捷提示：自适应 1~N 列圆角卡片网格（即使侧栏拉到极窄 < 175px 也 100% 不溢出） */
+/* 开场快捷提示：自适应 1~N 列圆角卡片网格（窄/中侧栏舒适单列，宽底部自动双列/四列） */
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)) !important;
   gap: 8px !important;
   background-color: transparent !important;
   border: none !important;

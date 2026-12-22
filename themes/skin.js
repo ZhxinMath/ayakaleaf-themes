@@ -80,7 +80,7 @@
 
     const fab = document.createElement('button');
     fab.id = 'xin-skin-fab'; fab.type = 'button'; fab.title = '切换 Overleaf 皮肤 (18套主题)';
-    fab.innerHTML = '<span>🎨</span><span>皮肤</span>';
+    fab.innerHTML = '<svg style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M8 8h6"/></svg><span>皮肤</span>';
 
     const panel = document.createElement('div');
     panel.id = 'xin-skin-panel';

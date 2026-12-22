@@ -747,9 +747,9 @@
       const zh = isZhLocale();
       const count = Array.from(stepsBox.children).filter(el => !el.classList.contains('xin-steps-toggle')).length;
       const collapsed = stepsBox.classList.contains('xin-steps-collapsed');
-      const left = zh ? `思考与检索过程（${count} 步）` : `Reasoning & tools (${count} steps)`;
+      const left = zh ? `思考与检索（${count} 步）` : `Steps (${count})`;
       const right = collapsed ? (zh ? '展开 ▾' : 'Expand ▾') : (zh ? '折叠 ▴' : 'Collapse ▴');
-      const nextHtml = `<span>${left}</span><span style="flex-shrink:0;opacity:.85;">${right}</span>`;
+      const nextHtml = `<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${left}</span><span style="flex-shrink:0;white-space:nowrap;opacity:.85;">${right}</span>`;
       if (toggle.innerHTML !== nextHtml) toggle.innerHTML = nextHtml;
     }
 
@@ -1113,6 +1113,7 @@
           <select id="xbr-select" class="xbr-select" title="${zh ? '选择要在底部对照查看的文件' : 'Choose reference file'}"></select>
           <input id="xbr-search" class="xbr-search" type="search" placeholder="${zh ? '搜索此文件…' : 'Search file…'}" autocomplete="off" />
           <span style="flex:1;"></span>
+          <button id="xbr-edit" class="xbr-btn" type="button" title="${zh ? '在上方主编辑器中打开此文件' : 'Open in main editor'}">${zh ? '编辑' : 'Edit'}</button>
           <button id="xbr-refresh" class="xbr-btn" type="button">${zh ? '刷新' : 'Reload'}</button>
           <button id="xbr-copy" class="xbr-btn" type="button">${zh ? '复制' : 'Copy'}</button>
           <button id="xbr-close" class="xbr-btn" type="button" title="${zh ? '关闭底部对照' : 'Close'}">✕</button>
@@ -1353,6 +1354,43 @@
     });
     selectEl.addEventListener('change', () => loadRefDoc(selectEl.value));
     searchEl.addEventListener('input', () => renderRefCode());
+    function openDocInMainEditor(docId) {
+      if (!docId) return;
+      const docObj = docsCache.find(d => d.id === docId);
+      // Try native EditorManagerContext.openDoc via React Fiber
+      const anchors = [
+        document.querySelector('.ide-redesign-editor-container'),
+        document.querySelector('.ide-redesign-main'),
+      ].filter(Boolean);
+      for (const el of anchors) {
+        let f = getFiberFromEl(el);
+        let depth = 0;
+        while (f && depth < 120) {
+          const v = f.memoizedProps && f.memoizedProps.value;
+          if (v && typeof v.openDoc === 'function') {
+            try {
+              v.openDoc({ _id: docId, id: docId, name: (docObj && docObj.path.split('/').pop()) || '' });
+              return;
+            } catch (_) {}
+          }
+          f = f.return;
+          depth++;
+        }
+      }
+      // Fallback: click matching file item in File Tree DOM
+      if (docObj) {
+        const base = docObj.path.split('/').pop();
+        const items = document.querySelectorAll('.file-tree-list .entity-name');
+        for (const it of items) {
+          if ((it.textContent || '').trim() === base) {
+            it.click();
+            return;
+          }
+        }
+      }
+    }
+
+    dock.querySelector('#xbr-edit').addEventListener('click', () => openDocInMainEditor(selectEl.value));
     dock.querySelector('#xbr-refresh').addEventListener('click', () => loadRefDoc(selectEl.value));
     dock.querySelector('#xbr-copy').addEventListener('click', async (e) => {
       const btn = e.currentTarget;
