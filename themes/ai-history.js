@@ -605,6 +605,7 @@
       if (nativeNewBtn && !nativeNewBtn.dataset.xinBound) {
         nativeNewBtn.dataset.xinBound = '1';
         nativeNewBtn.addEventListener('click', () => {
+          userExplicitlyStartedNew = true;
           loadedContextThread = null;
           currentThreadId = genId();
           sessionStorage.setItem(THREAD_KEY, currentThreadId);
@@ -615,8 +616,52 @@
       }
       return true;
     }
+    let autoRestoreState = 'idle'; // 'idle' | 'loading' | 'done'
+    let userExplicitlyStartedNew = false;
+
+    async function tryAutoRestoreLatest() {
+      if (autoRestoreState !== 'idle' || userExplicitlyStartedNew) return;
+      const chat = findNativeChat();
+      if (!chat) return;
+      if (Array.isArray(chat.messages) && chat.messages.length > 0) {
+        autoRestoreState = 'done';
+        return;
+      }
+      autoRestoreState = 'loading';
+      try {
+        const listResp = await origFetch(`/workbench/threads?projectId=${PROJECT_ID}`, { cache: 'no-store' });
+        if (!listResp.ok) { autoRestoreState = 'done'; return; }
+        const listData = await listResp.json();
+        const threads = listData.threads || [];
+        if (!threads.length || userExplicitlyStartedNew) { autoRestoreState = 'done'; return; }
+        const latest = threads[0];
+        const detailResp = await origFetch(`/workbench/threads/${encodeURIComponent(latest.threadId)}?projectId=${PROJECT_ID}`, { cache: 'no-store' });
+        if (!detailResp.ok) { autoRestoreState = 'done'; return; }
+        const { thread } = await detailResp.json();
+        if (!thread || !Array.isArray(thread.messages) || thread.messages.length === 0 || userExplicitlyStartedNew) {
+          autoRestoreState = 'done';
+          return;
+        }
+        const liveChat = findNativeChat();
+        if (liveChat && (!Array.isArray(liveChat.messages) || liveChat.messages.length === 0)) {
+          loadedContextThread = thread;
+          currentThreadId = thread.threadId;
+          sessionStorage.setItem(THREAD_KEY, currentThreadId);
+          setNativeChatMessages(thread.messages);
+          updateBanner();
+        }
+        autoRestoreState = 'done';
+      } catch (_) {
+        autoRestoreState = 'done';
+      }
+    }
+
     dockInsideAssistantPanel();
-    const dockObserver = new MutationObserver(() => dockInsideAssistantPanel());
+    tryAutoRestoreLatest();
+    const dockObserver = new MutationObserver(() => {
+      dockInsideAssistantPanel();
+      if (autoRestoreState === 'idle') tryAutoRestoreLatest();
+    });
     dockObserver.observe(document.body, { childList: true, subtree: true });
 
     const bodyEl = drawer.querySelector('#xah-body');
@@ -820,6 +865,7 @@
         bannerEl.style.display = 'flex';
         bannerEl.innerHTML = `<span>已挂载续聊：${escHtml(loadedContextThread.title)}</span><button id="xah-unlink" class="xah-btn" type="button">解除</button>`;
         bannerEl.querySelector('#xah-unlink').onclick = () => {
+          userExplicitlyStartedNew = true;
           loadedContextThread = null;
           currentThreadId = genId();
           sessionStorage.setItem(THREAD_KEY, currentThreadId);
@@ -991,6 +1037,7 @@
       fab.classList.remove('open');
     };
     drawer.querySelector('#xah-new').onclick = () => {
+      userExplicitlyStartedNew = true;
       loadedContextThread = null;
       currentThreadId = genId();
       sessionStorage.setItem(THREAD_KEY, currentThreadId);
