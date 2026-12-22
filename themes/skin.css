@@ -1996,6 +1996,195 @@ html[data-xin-skin] .site-footer a {
   color: var(--xs-accent) !important;
 }
 
+/* === 32. 项目列表页 (/project) 极简学术美学重构（全 18 套皮肤联动） === */
+/* 修复单项目页面也被撑出多余竖向滚动条的问题 */
+html[data-xin-skin] .project-list-sidebar-wrapper-react,
+html[data-xin-skin] .project-ds-nav-main {
+  min-height: calc(100vh - 104px) !important;
+  height: auto !important;
+}
+
+/* 恢复正确的明暗层次：侧栏温润 --xs-side，主内容区清爽 --xs-bg */
+html[data-xin-skin] .project-list-sidebar-wrapper-react {
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+}
+html[data-xin-skin] .project-ds-nav-main {
+  background-color: var(--xs-bg) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+/* 隐藏左下角多余且拥挤的 DIGITAL SCIENCE 标识 */
+html[data-xin-skin] .ds-nav-ds-name {
+  display: none !important;
+}
+
+/* 左侧导航栏链接精修（悬停柔底 + 激活态左竖条） */
+html[data-xin-skin] .project-list-sidebar-wrapper-react a,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button,
+html[data-xin-skin] .project-list-sidebar .nav-link {
+  border-radius: 8px !important;
+  color: var(--xs-muted) !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react a:hover,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button:hover,
+html[data-xin-skin] .project-list-sidebar .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react .active,
+html[data-xin-skin] .project-list-sidebar-wrapper-react [aria-current="page"],
+html[data-xin-skin] .project-list-sidebar .nav-link.active {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 2.5px 0 0 var(--xs-accent) !important;
+}
+
+/* 顶部搜索栏 + 「创建新项目」按钮统一 8px 现代圆角 */
+html[data-xin-skin] .project-ds-nav-main input.form-control,
+html[data-xin-skin] .project-ds-nav-main input[type="search"],
+html[data-xin-skin] .project-ds-nav-main .form-control-offset-start {
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] .project-ds-nav-main input.form-control,
+html[data-xin-mode="light"] .project-ds-nav-main input[type="search"] {
+  background-color: #ffffff !important;
+}
+html[data-xin-skin] .project-ds-nav-main input.form-control:focus,
+html[data-xin-skin] .project-ds-nav-main input[type="search"]:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] .new-project-button,
+html[data-xin-skin] .project-ds-nav-main .btn-primary {
+  height: 36px !important;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] .new-project-button:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-primary:hover {
+  filter: brightness(1.06) !important;
+}
+
+/* 项目列表表格卡片精修 */
+html[data-xin-skin] .table-container-bordered {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+}
+html[data-xin-skin] table.project-dash-table {
+  margin-bottom: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] table.project-dash-table thead th {
+  background-color: var(--xs-bar) !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 10px 12px !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr {
+  background-color: var(--xs-bg) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  transition: background-color 0.12s ease !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr:hover {
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td {
+  color: var(--xs-text) !important;
+  border-color: var(--xs-border) !important;
+  padding: 11px 12px !important;
+  vertical-align: middle !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a {
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  text-decoration: none !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a:hover {
+  color: var(--xs-accent) !important;
+}
+
+/* 清晰可见的复选框（解决未勾选时边框几乎隐形的问题） */
+html[data-xin-skin] table.project-dash-table input.form-check-input {
+  width: 15px !important;
+  height: 15px !important;
+  border: 1.5px solid var(--xs-muted) !important;
+  border-radius: 4px !important;
+  background-color: var(--xs-bg) !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] table.project-dash-table input.form-check-input:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+
+/* 行内右侧操作图标 & 勾选后的批量操作栏统一柔和质感 */
+html[data-xin-skin] table.project-dash-table button.action-btn,
+html[data-xin-skin] table.project-dash-table .icon-button {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.14s ease !important;
+}
+html[data-xin-skin] table.project-dash-table button.action-btn:hover,
+html[data-xin-skin] table.project-dash-table .icon-button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button,
+html[data-xin-skin] .project-ds-nav-main .project-list-actions button {
+  height: 30px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button:hover {
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+
+/* 顶部导航栏按钮字体粗细统一 */
+html[data-xin-skin] .navbar-main .nav-link,
+html[data-xin-skin] .navbar-main .dropdown-toggle {
+  font-weight: 500 !important;
+}
+
+
 
 
 
