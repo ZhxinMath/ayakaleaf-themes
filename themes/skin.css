@@ -2105,12 +2105,21 @@ html[data-xin-skin] .project-ds-nav-content {
   background-color: var(--xs-bg) !important;
   box-shadow: none !important;
 }
+html[data-xin-skin] .project-ds-nav-content {
+  display: flex !important;
+  flex-direction: column !important;
+}
 html[data-xin-skin] .project-ds-nav-main {
-  min-height: 100% !important;
+  flex: 1 0 auto !important;
+  min-height: 0 !important;
   height: auto !important;
   background-color: var(--xs-bg) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-content > footer,
+html[data-xin-skin] .project-ds-nav-content > .site-footer {
+  flex-shrink: 0 !important;
 }
 /* 隐藏左下角多余且拥挤的 DIGITAL SCIENCE 标识 */
 html[data-xin-skin] .ds-nav-ds-name {
