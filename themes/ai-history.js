@@ -512,8 +512,9 @@
         margin-bottom: 5px;
       }
       .xin-user-ctx-chip {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 2px 8px; border-radius: 999px;
+        display: inline-flex; align-items: center; gap: 4px;
+        max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        padding: 2px 7px; border-radius: 999px;
         font-size: 11px; line-height: 1.4; font-weight: 500;
         color: var(--xs-accent, #2d6a4f);
         background: var(--xs-bg, #fbfaf6);
@@ -692,7 +693,7 @@
               const chip = document.createElement('span');
               chip.className = 'xin-user-ctx-chip';
               chip.title = `${ctx.fullPath} (${zh ? '点击展开/收起划词原文' : 'Click to toggle selected text'})`;
-              chip.textContent = `${ctx.fileName} : ${zh ? '第 ' + ctx.lineLabel + ' 行' : 'L' + ctx.lineLabel}`;
+              chip.textContent = `${ctx.fileName} · ${zh ? '第' + ctx.lineLabel + '行' : 'L' + ctx.lineLabel}`;
               const snip = document.createElement('div');
               snip.className = 'xin-user-ctx-snippet';
               snip.textContent = ctx.snippet;
@@ -859,7 +860,7 @@
         ));
         const msgsHtml = msgs.map((m, idx) => {
           const ctxHtml = (m.role === 'user' && m.ctx)
-            ? `<div class="xin-user-ctx-wrap"><span class="xin-user-ctx-chip" title="${escHtml(m.ctx.fullPath)}">${escHtml(m.ctx.fileName)} : 第 ${escHtml(m.ctx.lineLabel)} 行</span></div>`
+            ? `<div class="xin-user-ctx-wrap"><span class="xin-user-ctx-chip" title="${escHtml(m.ctx.fullPath)}">${escHtml(m.ctx.fileName)} · 第${escHtml(m.ctx.lineLabel)}行</span></div>`
             : '';
           return `<div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}">${ctxHtml}<div class="xah-msg-text">${highlightText(m.text, currentQuery)}</div>${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}</div>`;
         }).join('');
