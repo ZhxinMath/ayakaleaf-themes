@@ -155,6 +155,66 @@
     syncActive();
     mountZenFullscreen();
     mountFigureLightbox();
+    mountAdminI18n();
+  }
+
+  function mountAdminI18n() {
+    const isZh = () => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      const lang = ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase();
+      if (lang.startsWith('zh')) return true;
+      if (lang && !lang.startsWith('zh')) return false;
+      // Fallback: check if navbar is already rendered in Chinese (e.g. "项目" / "账户")
+      const navText = document.querySelector('.navbar-main')?.textContent || '';
+      return navText.includes('项目') || navText.includes('账户');
+    };
+    if (!isZh()) return;
+
+    const DICT = {
+      'Manage Site': '站点管理',
+      'Manage Users': '用户管理',
+      'Project/Object Lookup': '项目与对象查询',
+      'Admin Panel': '站点管理后台',
+      'System Messages': '系统公告',
+      'Open Sockets': '活跃连接',
+      'Open/Close Editor': '编辑器开关',
+      'Message': '公告内容',
+      'Post Message': '发布公告',
+      'Clear all messages': '清空所有公告',
+      'Close Editor': '关闭编辑器',
+      'Will stop anyone opening the editor. Will NOT disconnect already connected users.': '禁止新用户打开编辑器（不会断开当前已在线用户的连接）。',
+      'Disconnect all users': '断开所有用户连接',
+      'Will force disconnect all users with the editor open. Make sure to close the editor first to avoid them reconnecting.': '强制断开所有正在使用编辑器的用户。建议先「关闭编辑器」，避免断开后自动重连。',
+      'Reopen Editor': '重新开放编辑器',
+      'Will reopen the editor after closing.': '在关闭维护后重新恢复编辑器访问。',
+    };
+
+    function translateRoot(root) {
+      if (!root) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const p = n.parentElement;
+        if (!p || p.closest('script, style, input, textarea, code, pre')) continue;
+        const t = (n.nodeValue || '').trim();
+        if (t && Object.prototype.hasOwnProperty.call(DICT, t)) {
+          n.nodeValue = n.nodeValue.replace(t, DICT[t]);
+        }
+      }
+    }
+
+    const run = () => {
+      translateRoot(document.querySelector('.navbar-main'));
+      if (/^\/admin\/?$/.test(location.pathname)) {
+        translateRoot(document.getElementById('main-content'));
+        if (document.title && document.title.includes('Admin Panel')) {
+          document.title = document.title.replace('Admin Panel', '站点管理后台');
+        }
+      }
+    };
+    run();
+    const mo = new MutationObserver(run);
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   function mountFigureLightbox() {
