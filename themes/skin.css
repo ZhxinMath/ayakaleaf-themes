@@ -1735,17 +1735,24 @@ html[data-xin-skin] .ide-settings-modal-body .form-check-input:focus {
   box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
 }
 
-/* 下拉框（Select）统一样式 */
+/* 下拉框（Select）统一样式：禁用原生重复箭头，保持单行 32px 精致高度 */
 html[data-xin-skin] .ide-settings-modal-body select,
 html[data-xin-skin] .ide-settings-modal-body .form-select,
 html[data-xin-skin] .ide-settings-modal-body .ide-dropdown-setting {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  height: 32px !important;
+  line-height: 20px !important;
   border-radius: 8px !important;
   border: 1px solid var(--xs-border) !important;
   background-color: var(--xs-side) !important;
   color: var(--xs-text) !important;
   font-size: 12.5px !important;
   padding: 5px 28px 5px 10px !important;
-  min-width: 140px !important;
+  min-width: 148px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
   box-shadow: none !important;
   transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
 }
