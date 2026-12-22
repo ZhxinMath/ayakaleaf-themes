@@ -359,14 +359,16 @@
     style.id = 'xin-ai-hist-style';
     style.textContent = `
       #xin-ai-hist-fab {
-        display: inline-flex; align-items: center; gap: 4px;
-        height: 24px; padding: 0 8px; border-radius: 6px;
-        border: 1px solid var(--xs-border, rgba(128,128,128,0.28));
-        background: transparent; color: var(--xs-muted, #5c564d);
-        font-size: 12px; font-weight: 500; cursor: pointer;
-        font-family: inherit; line-height: 1;
-        transition: all 0.15s ease;
-        margin-right: 4px;
+        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
+        width: auto !important; min-width: max-content !important; flex-shrink: 0 !important;
+        white-space: nowrap !important; word-break: keep-all !important;
+        height: 24px !important; padding: 0 9px !important; border-radius: 6px !important;
+        border: 1px solid var(--xs-border, rgba(128,128,128,0.28)) !important;
+        background: transparent !important; color: var(--xs-muted, #5c564d) !important;
+        font-size: 12px !important; font-weight: 500 !important; cursor: pointer !important;
+        font-family: inherit !important; line-height: 1 !important;
+        transition: all 0.15s ease !important;
+        margin-right: 4px !important;
       }
       #xin-ai-hist-fab:hover,
       #xin-ai-hist-fab.open {

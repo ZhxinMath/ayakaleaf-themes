@@ -745,63 +745,99 @@ html[data-xin-skin] [data-assistant-panel] .rounded.overflow-hidden {
   border-radius: 10px !important;
 }
 
-/* 开场快捷提示卡片 */
+/* 开场快捷提示：对齐样机的 2 列圆角卡片网格 */
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
-  background-color: var(--xs-bg) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 8px !important;
+  background-color: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
 }
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button {
-  padding: 9px 12px !important;
+  padding: 10px 11px !important;
   font-size: 12.5px !important;
+  font-weight: 500 !important;
   color: var(--xs-text) !important;
-  transition: background-color 0.14s ease, color 0.14s ease !important;
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04) !important;
+  transition: border-color 0.15s ease, transform 0.15s ease, background-color 0.15s ease !important;
+}
+html[data-xin-mode="light"] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button {
+  background-color: #ffffff !important;
 }
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button:hover {
-  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
+  transform: translateY(-1px) !important;
 }
 
-/* 底部悬浮圆角输入框（Composer） */
+/* 底部悬浮圆角输入框（Composer）：修复底部免责声明截断 + 提亮卡片层次 + 主题色圆角发送键 */
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] {
   border-top: 1px solid var(--xs-border) !important;
   background-color: var(--xs-bg) !important;
-  padding-top: 2px !important;
+  padding: 6px 10px 8px !important;
+  flex-shrink: 0 !important;
 }
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] > .rounded {
+  margin: 0 0 6px 0 !important;
+  padding: 8px 10px !important;
   border-radius: 12px !important;
   border: 1px solid var(--xs-border) !important;
   background-color: var(--xs-side) !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05) !important;
   transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] [data-assistant-panel] [data-chat-input] > .rounded {
+  background-color: #ffffff !important;
 }
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] > .rounded:focus-within {
   border-color: var(--xs-accent) !important;
   box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
-  background-color: var(--xs-bg) !important;
 }
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] textarea {
   color: var(--xs-text) !important;
   font-size: 13px !important;
-  line-height: 1.55 !important;
+  line-height: 1.5 !important;
+  padding: 2px 4px !important;
 }
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] textarea::placeholder {
   color: var(--xs-muted) !important;
-  opacity: 0.75 !important;
+  opacity: 0.72 !important;
 }
-/* 发送按钮（有内容可点时点亮主题色） */
-html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"]:not(:disabled),
-html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i]:not(:disabled) {
+/* 发送按钮：统一为 28x28 主题色圆角方块（未输入时半透明，有内容时全亮） */
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"],
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i] {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
   background-color: var(--xs-accent) !important;
   color: #ffffff !important;
-  border-radius: 8px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: opacity 0.15s ease, background-color 0.15s ease !important;
 }
-html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"]:not(:disabled) *,
-html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i]:not(:disabled) * {
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"]:disabled,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i]:disabled {
+  opacity: 0.38 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="发送"] *,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="Send" i] * {
   color: #ffffff !important;
 }
-/* 底部免责声明 */
+/* 底部免责声明：完整显示不裁切 */
 html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p {
+  margin: 0 !important;
+  padding: 0 !important;
   font-size: 11px !important;
+  line-height: 1.4 !important;
   color: var(--xs-muted) !important;
-  opacity: 0.72 !important;
+  opacity: 0.75 !important;
 }
