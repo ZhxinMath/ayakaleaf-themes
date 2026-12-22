@@ -2182,6 +2182,81 @@
     }
 
     function tagFileTreeItems() {
+      // Tag panel-close ("close" icon) buttons inside rail headers so touch single-pane mode can hide them safely
+      document.querySelectorAll('#ide-rail-tabs-tabpane-file-tree button, [data-assistant-panel] button').forEach((b) => {
+        const sym = b.querySelector('.material-symbols, .material-icons');
+        if (sym && (sym.textContent || '').trim() === 'close') {
+          b.setAttribute('data-xin-rail-close', '1');
+        }
+      });
+
+      // Tag IDE topbar Share & Layout controls so narrow mobile screens keep every topbar action 100% in-bounds
+      const topbar = document.querySelector('.ide-redesign-toolbar');
+      if (topbar) {
+        topbar.querySelectorAll('[data-xin-layout-ctrl]').forEach((el) => el.removeAttribute('data-xin-layout-ctrl'));
+        let shareBtnEl = null;
+        topbar.querySelectorAll('button').forEach((b) => {
+          if (b.id === 'xin-skin-fab' || b.id === 'xin-net-pill') return;
+          const sym = b.querySelector('.material-symbols, .material-icons');
+          const symTxt = sym ? (sym.textContent || '').trim() : '';
+          const aria = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
+          const rawTxt = (b.textContent || '').trim();
+          if (
+            symTxt === 'person_add' ||
+            symTxt === 'group_add' ||
+            /共享|分享|\bshare\b/i.test(rawTxt) ||
+            /共享|分享|\bshare\b/i.test(aria)
+          ) {
+            b.setAttribute('data-xin-share-btn', '1');
+            shareBtnEl = b;
+            const labelHost = b.querySelector('.button-content') || b;
+            labelHost.classList.remove('xin-share-label');
+            Array.from(labelHost.childNodes).forEach((n) => {
+              if (n.nodeType === 3 && n.textContent.trim()) {
+                const sp = document.createElement('span');
+                sp.className = 'xin-share-label';
+                sp.textContent = n.textContent;
+                labelHost.replaceChild(sp, n);
+              } else if (
+                n.nodeType === 1 &&
+                n !== sym &&
+                !n.classList.contains('material-symbols') &&
+                !n.classList.contains('material-icons') &&
+                n.tagName.toLowerCase() !== 'svg' &&
+                !n.querySelector('.material-symbols, .material-icons, svg')
+              ) {
+                n.classList.add('xin-share-label');
+              }
+            });
+          } else if (
+            /^(space_dashboard|view_quilt|view_sidebar|view_column|splitscreen|dashboard|grid_view)$/i.test(symTxt) ||
+            /布局|版式|layout/i.test(aria)
+          ) {
+            // Only walk up if parent wraps ONLY this single Layout trigger button (never a shared multi-button group!)
+            const target = (b.parentElement && b.parentElement !== topbar && b.parentElement.querySelectorAll('button').length === 1)
+              ? b.parentElement
+              : b;
+            target.setAttribute('data-xin-layout-ctrl', '1');
+          }
+        });
+        // Fallback if Layout button uses an inline SVG without aria-label: check immediate previous sibling of Share button (or its single-button wrapper)
+        if (shareBtnEl && !topbar.querySelector('[data-xin-layout-ctrl="1"]')) {
+          const shareUnit = (shareBtnEl.parentElement && shareBtnEl.parentElement.querySelectorAll('button').length === 1)
+            ? shareBtnEl.parentElement
+            : shareBtnEl;
+          const prev = shareUnit.previousElementSibling;
+          if (prev && prev.querySelectorAll('button').length <= 1 && !prev.classList.contains('xin-topbar-tools')) {
+            const prevBtn = prev.tagName === 'BUTTON' ? prev : prev.querySelector('button');
+            const prevSym = prevBtn && prevBtn.querySelector('.material-symbols, .material-icons');
+            const prevSymTxt = prevSym ? (prevSym.textContent || '').trim() : '';
+            const prevAria = prevBtn ? ((prevBtn.getAttribute('aria-label') || '') + ' ' + (prevBtn.getAttribute('title') || '')) : '';
+            if (prevSymTxt !== 'history' && !/历史|history/i.test(prevAria)) {
+              prev.setAttribute('data-xin-layout-ctrl', '1');
+            }
+          }
+        }
+      }
+
       const tree = document.querySelector('ul.file-tree-list');
       if (!tree) return;
       const items = tree.querySelectorAll('li[role="treeitem"], li.entity, li');
@@ -2194,14 +2269,6 @@
           if (li.getAttribute('data-xin-ext') !== kind) li.setAttribute('data-xin-ext', kind);
         } else if (li.hasAttribute('data-xin-ext')) {
           li.removeAttribute('data-xin-ext');
-        }
-      });
-
-      // Tag panel-close ("close" icon) buttons inside rail headers so touch single-pane mode can hide them safely
-      document.querySelectorAll('#ide-rail-tabs-tabpane-file-tree button, [data-assistant-panel] button').forEach((b) => {
-        const sym = b.querySelector('.material-symbols, .material-icons');
-        if (sym && (sym.textContent || '').trim() === 'close') {
-          b.setAttribute('data-xin-rail-close', '1');
         }
       });
 

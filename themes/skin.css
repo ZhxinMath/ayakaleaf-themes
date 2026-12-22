@@ -3732,6 +3732,34 @@ html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
   }
 }
 
+/* 彻底隐藏未聚焦时的无障碍「跳到内容」链接与顶栏残余的 2px Overleaf 绿标残影 (.toolbar-ol-logo) */
+html[data-xin-skin] .toolbar-ol-logo {
+  display: none !important;
+}
+html[data-xin-skin] .skip-to-content:not(:focus) {
+  position: fixed !important;
+  top: -9999px !important;
+  left: -9999px !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* 高权重覆盖全局 *::-webkit-scrollbar (7px)，彻底消除手机/iPad 横向工具栏下方的粗灰滚动条 */
+html[data-xin-skin] .ide-redesign-toolbar::-webkit-scrollbar,
+html[data-xin-skin] .editor-tabs-container::-webkit-scrollbar,
+html[data-xin-skin] .editor-tabs-row::-webkit-scrollbar,
+html[data-xin-skin] .ol-cm-toolbar::-webkit-scrollbar,
+html[data-xin-skin] .pdf-toolbar::-webkit-scrollbar,
+html[data-xin-skin] #xin-latex-kb-bar::-webkit-scrollbar,
+html[data-xin-skin] #xin-latex-kb-bar .xlk-track::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
 /* 4. 手机窄屏（< 768px）与 iPad 竖屏（768px ~ 900px）触控专属工作台布局 */
 #xin-mobile-tabbar {
   display: none;
@@ -3861,38 +3889,149 @@ html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
     align-items: center !important;
     justify-content: space-between !important;
     gap: 4px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+    box-sizing: border-box !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    scrollbar-width: none !important;
   }
   html[data-xin-mobile="1"] .ide-redesign-toolbar [role="menubar"],
+  html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-layout-ctrl="1"],
   html[data-xin-mobile="1"] .ide-redesign-toolbar button[aria-label*="布局"],
   html[data-xin-mobile="1"] .ide-redesign-toolbar button[aria-label*="Layout" i] {
     display: none !important;
   }
-  @media (max-width: 520px) {
+  @media (max-width: 560px) {
     html[data-xin-mobile="1"] .ide-redesign-toolbar {
-      padding-left: 4px !important;
-      padding-right: 6px !important;
-      gap: 3px !important;
+      padding-left: 6px !important;
+      padding-right: 8px !important;
+      gap: 4px !important;
     }
     html[data-xin-mobile="1"] .ide-redesign-toolbar > * {
       min-width: 0 !important;
-      flex-shrink: 1 !important;
     }
-    /* 保护中间项目标题（如 Flow v）最小可读宽度，并隐藏窄屏无用的桌面三栏布局切换器 */
-    html[data-xin-mobile="1"] .ide-redesign-toolbar > :nth-child(2) {
-      min-width: 64px !important;
+    /* 右侧操作组紧凑排列，不溢出右边界 */
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > :last-child {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 4px !important;
       flex-shrink: 0 !important;
+    }
+    /* 保护中间项目标题（如 Flow v）自然左靠且超出过长时优雅省略 */
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > :nth-child(2) {
+      min-width: 56px !important;
+      max-width: 132px !important;
+      margin-right: auto !important;
+      flex: 0 1 auto !important;
+      overflow: hidden !important;
     }
     html[data-xin-mobile="1"] .ide-redesign-toolbar > :last-child > .dropdown {
       display: none !important;
     }
     html[data-xin-mobile="1"] .ide-redesign-toolbar button {
-      padding-left: 6px !important;
-      padding-right: 6px !important;
+      padding-left: 7px !important;
+      padding-right: 7px !important;
+    }
+    /* 手机窄屏将右上角「共享」精简为纯粹绿底「加人」图标胶囊，瞬间省出 44px，即使多人在线徽标 (1) 出现也绝不裁切 */
+    html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-share-btn="1"] {
+      padding: 0 8px !important;
+      min-width: 34px !important;
+      height: 28px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0 !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-share-btn="1"] .button-content {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 0 !important;
+      margin: 0 !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-share-btn="1"] .material-symbols,
+    html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-share-btn="1"] svg {
+      margin: 0 !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar [data-xin-share-btn="1"] .xin-share-label {
+      display: none !important;
     }
     html[data-xin-mobile="1"] #xin-net-pill {
       padding: 0 7px !important;
-      margin-right: 3px !important;
+      margin-right: 2px !important;
       font-size: 11px !important;
+    }
+  }
+  /* 超窄屏（<= 380px）或同时开启省流胶囊时，将「皮肤」自动收紧为纯单色图标按钮，彻底杜绝极端拥挤 */
+  @media (max-width: 380px) {
+    html[data-xin-mobile="1"] .ide-redesign-toolbar {
+      padding-left: 4px !important;
+      padding-right: 5px !important;
+      gap: 2px !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar > :last-child {
+      gap: 2px !important;
+    }
+    html[data-xin-mobile="1"] .ide-redesign-toolbar button {
+      padding-left: 5px !important;
+      padding-right: 5px !important;
+    }
+    html[data-xin-mobile="1"] #xin-net-pill {
+      padding: 0 5px !important;
+      margin-right: 1px !important;
+      font-size: 10.5px !important;
+    }
+    html[data-xin-mobile="1"] #xin-skin-fab span {
+      display: none !important;
+    }
+    html[data-xin-mobile="1"] #xin-skin-fab {
+      padding: 0 6px !important;
+      min-width: 28px !important;
+      justify-content: center !important;
+    }
+  }
+  @media (max-width: 430px) {
+    html[data-xin-mobile="1"][data-xin-datasaver="true"] #xin-skin-fab span {
+      display: none !important;
+    }
+    html[data-xin-mobile="1"][data-xin-datasaver="true"] #xin-skin-fab {
+      padding: 0 6px !important;
+      min-width: 28px !important;
+      justify-content: center !important;
+    }
+  }
+
+  /* 手机窄屏格式化工具条（第三行）：隐藏无用的桌面底部参考分屏键并适度收紧间距，让所有按钮一屏完整显示且无灰滚动条 */
+  @media (max-width: 767.98px) {
+    html[data-xin-mobile="1"] #xin-ref-split-btn {
+      display: none !important;
+    }
+    html[data-xin-mobile="1"] .ol-cm-toolbar {
+      padding-left: 6px !important;
+      padding-right: 6px !important;
+      gap: 2px !important;
+    }
+    html[data-xin-mobile="1"] .ol-cm-toolbar button {
+      padding-left: 5px !important;
+      padding-right: 5px !important;
+    }
+  }
+  @media (max-width: 374px) {
+    html[data-xin-mobile="1"] .ol-cm-toolbar {
+      padding-left: 3px !important;
+      padding-right: 3px !important;
+      gap: 1px !important;
+    }
+    html[data-xin-mobile="1"] .ol-cm-toolbar button {
+      padding-left: 3px !important;
+      padding-right: 3px !important;
+      min-width: 22px !important;
+    }
+    html[data-xin-mobile="1"] .ol-cm-toolbar [role="radio"],
+    html[data-xin-mobile="1"] .ol-cm-toolbar .toggle-switch-label {
+      padding-left: 7px !important;
+      padding-right: 7px !important;
     }
   }
 
