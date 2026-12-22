@@ -361,6 +361,36 @@
   function stripCtx(t) {
     return String(t || '').replace(/<editor-context>[\s\S]*?<\/editor-context>/g, '').trim();
   }
+  function parseEditorContext(msg) {
+    if (!msg) return null;
+    let raw = '';
+    if (typeof msg.content === 'string') raw = msg.content;
+    else if (Array.isArray(msg.parts)) {
+      raw = msg.parts.filter(p => p && p.type === 'text' && typeof p.text === 'string').map(p => p.text).join('\n');
+    }
+    const m = raw.match(/<editor-context>([\s\S]*?)<\/editor-context>/);
+    if (!m) return null;
+    const block = m[1];
+    const fileMatch = block.match(/Open file:\s*(.+)/);
+    const fullPath = fileMatch ? fileMatch[1].trim() : '';
+    const fileName = fullPath ? fullPath.split('/').pop() : '';
+    const ranges = [];
+    const snippets = [];
+    const re = /Selected lines\s+(\d+)-(\d+):\n([\s\S]*?)(?=\nSelected lines\s+\d+-\d+:|$)/g;
+    let sm;
+    while ((sm = re.exec(block)) !== null) {
+      ranges.push(sm[1] === sm[2] ? sm[1] : `${sm[1]}-${sm[2]}`);
+      const sn = sm[3].trim();
+      if (sn) snippets.push(sn);
+    }
+    if (!ranges.length) return null;
+    return {
+      fullPath,
+      fileName: fileName || 'file',
+      lineLabel: ranges.join(', '),
+      snippet: snippets.join('\n…\n'),
+    };
+  }
   function extractMsgText(msg) {
     if (!msg) return '';
     if (typeof msg.content === 'string' && msg.content.trim()) return stripCtx(msg.content);
@@ -478,6 +508,34 @@
         stroke: currentColor; fill: none; stroke-width: 1.7;
         stroke-linecap: round; stroke-linejoin: round;
       }
+      .xin-user-ctx-wrap {
+        margin-bottom: 5px;
+      }
+      .xin-user-ctx-chip {
+        display: inline-flex; align-items: center; gap: 5px;
+        padding: 2px 8px; border-radius: 999px;
+        font-size: 11px; line-height: 1.4; font-weight: 500;
+        color: var(--xs-accent, #2d6a4f);
+        background: var(--xs-bg, #fbfaf6);
+        border: 1px solid var(--xs-border, #d8d0c2);
+        cursor: pointer; user-select: none;
+        transition: border-color 0.15s ease;
+      }
+      .xin-user-ctx-chip:hover {
+        border-color: var(--xs-accent, #2d6a4f);
+      }
+      .xin-user-ctx-snippet {
+        display: none;
+        margin-top: 5px; padding: 6px 8px; border-radius: 7px;
+        font-size: 11.5px; line-height: 1.5;
+        color: var(--xs-muted, #5c564d);
+        background: var(--xs-bg, #fbfaf6);
+        border: 1px solid var(--xs-border, #e2dcd0);
+        border-left: 2px solid var(--xs-accent, #2d6a4f);
+        white-space: pre-wrap; word-break: break-word;
+        max-height: 120px; overflow-y: auto;
+      }
+      .xin-user-ctx-snippet.open { display: block; }
     `;
     document.head.appendChild(style);
   }
@@ -579,8 +637,7 @@
       }
     }
 
-    function getRawAssistantTextForTurn(turnEl) {
-      // Prefer exact raw Markdown/LaTeX from @ai-sdk/react Chat messages via Fiber key
+    function getMessageForTurn(turnEl) {
       try {
         const f = getFiberFromEl(turnEl);
         const msgId = f && f.key;
@@ -588,22 +645,24 @@
         if (chat && Array.isArray(chat.messages)) {
           let msg = msgId ? chat.messages.find(m => m && String(m.id) === String(msgId)) : null;
           if (!msg) {
-            // Fallback by DOM turn index
             const parent = turnEl.parentElement;
             if (parent) {
               const idx = Array.from(parent.children).indexOf(turnEl);
-              if (idx >= 0 && chat.messages[idx] && chat.messages[idx].role === 'assistant') {
-                msg = chat.messages[idx];
-              }
+              if (idx >= 0 && chat.messages[idx]) msg = chat.messages[idx];
             }
           }
-          if (msg) {
-            const raw = extractMsgText(msg);
-            if (raw) return raw;
-          }
+          if (msg) return msg;
         }
       } catch (_) {}
-      // Final fallback: visible text inside markdown prose blocks (Streamdown renders inside [style*="overflow-wrap"])
+      return null;
+    }
+
+    function getRawAssistantTextForTurn(turnEl) {
+      const msg = getMessageForTurn(turnEl);
+      if (msg && msg.role === 'assistant') {
+        const raw = extractMsgText(msg);
+        if (raw) return raw;
+      }
       const mdNodes = turnEl.querySelectorAll('[style*="overflow-wrap"]');
       if (mdNodes.length) {
         return Array.from(mdNodes).map(n => n.innerText.trim()).filter(Boolean).join('\n\n');
@@ -620,8 +679,36 @@
       Array.from(scrollBox.children).forEach(turnEl => {
         if (!turnEl || turnEl.nodeType !== 1) return;
         if (turnEl.classList.contains('mt-auto')) return; // StarterPrompts
-        if (turnEl.querySelector('.align-self-end')) return; // UserMessage
-        // Streamdown wraps markdown prose in <div style="overflow-wrap: break-word">
+
+        // 1. UserMessage: show attached selection file + line chip (click to preview selected text)
+        const userBubble = turnEl.querySelector('.align-self-end');
+        if (userBubble) {
+          if (!userBubble.querySelector('.xin-user-ctx-wrap')) {
+            const msg = getMessageForTurn(turnEl);
+            const ctx = parseEditorContext(msg);
+            if (ctx) {
+              const wrap = document.createElement('div');
+              wrap.className = 'xin-user-ctx-wrap';
+              const chip = document.createElement('span');
+              chip.className = 'xin-user-ctx-chip';
+              chip.title = `${ctx.fullPath} (${zh ? '点击展开/收起划词原文' : 'Click to toggle selected text'})`;
+              chip.textContent = `${ctx.fileName} : ${zh ? '第 ' + ctx.lineLabel + ' 行' : 'L' + ctx.lineLabel}`;
+              const snip = document.createElement('div');
+              snip.className = 'xin-user-ctx-snippet';
+              snip.textContent = ctx.snippet;
+              chip.addEventListener('click', (e) => {
+                e.stopPropagation();
+                snip.classList.toggle('open');
+              });
+              wrap.appendChild(chip);
+              if (ctx.snippet) wrap.appendChild(snip);
+              userBubble.insertBefore(wrap, userBubble.firstChild);
+            }
+          }
+          return;
+        }
+
+        // 2. AssistantMessage: inject copy button
         const hasProse = turnEl.querySelector('[style*="overflow-wrap"], p, pre, ul, ol');
         if (!hasProse) return;
         if (turnEl.querySelector('.xin-ai-msg-actions')) return;
@@ -764,13 +851,18 @@
         const r = await origFetch(`/workbench/threads/${encodeURIComponent(tid)}?projectId=${PROJECT_ID}`);
         const { thread } = await r.json();
         titleEl.textContent = thread.title || '历史会话';
-        const msgs = (thread.messages || []).map(msg => ({ role: msg.role, text: extractMsgText(msg) })).filter(x => x.text);
+        const msgs = (thread.messages || []).map(msg => ({ role: msg.role, text: extractMsgText(msg), ctx: parseEditorContext(msg) })).filter(x => x.text);
         const lastRaw = (thread.messages || []).at(-1);
         const wasInterrupted = !!(lastRaw && lastRaw.role === 'assistant' && Array.isArray(lastRaw.parts) && (
           lastRaw.parts.some(p => p && ((typeof p.type === 'string' && p.type.startsWith('tool-')) || p.type === 'dynamic-tool') && p.state !== 'output-available' && p.state !== 'output-error' && p.state !== 'output-denied')
           || !extractMsgText(lastRaw)
         ));
-        const msgsHtml = msgs.map((m, idx) => `<div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}"><div class="xah-msg-text">${highlightText(m.text, currentQuery)}</div>${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}</div>`).join('');
+        const msgsHtml = msgs.map((m, idx) => {
+          const ctxHtml = (m.role === 'user' && m.ctx)
+            ? `<div class="xin-user-ctx-wrap"><span class="xin-user-ctx-chip" title="${escHtml(m.ctx.fullPath)}">${escHtml(m.ctx.fileName)} : 第 ${escHtml(m.ctx.lineLabel)} 行</span></div>`
+            : '';
+          return `<div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}">${ctxHtml}<div class="xah-msg-text">${highlightText(m.text, currentQuery)}</div>${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}</div>`;
+        }).join('');
 
         bodyEl.innerHTML = `
           <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
