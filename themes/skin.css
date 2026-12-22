@@ -1366,7 +1366,7 @@ html[data-xin-skin] [role="menu"] button,
 html[data-xin-skin] [role="menu"] a {
   display: flex !important;
   align-items: center !important;
-  justify-content: space-between !important;
+  justify-content: flex-start !important;
   text-align: left !important;
   width: 100% !important;
   height: auto !important;
@@ -1381,8 +1381,15 @@ html[data-xin-skin] [role="menu"] a {
   font-size: 12.5px !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
-  gap: 12px !important;
+  gap: 8px !important;
   transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] [role="menu"] [role="menuitem"] > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu [class*="shortcut"],
+html[data-xin-skin] [role="menu"] [class*="shortcut"] {
+  margin-left: auto !important;
 }
 html[data-xin-skin] .dropdown-menu .dropdown-item:hover,
 html[data-xin-skin] .dropdown-menu .dropdown-item:focus,
