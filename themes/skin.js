@@ -1,4 +1,17 @@
 (function () {
+  // Bust 1-year browser immutable disk cache for our Overlay-patched Visual Editor chunk (/js/9719-*.js)
+  const VE_CHUNK_VER = 'v=xin2';
+  function rewritePatchedChunk(node) {
+    if (node && node.tagName === 'SCRIPT' && typeof node.src === 'string' && /\/js\/9719-[a-f0-9]+\.js$/.test(node.src)) {
+      node.src = node.src + '?' + VE_CHUNK_VER;
+    }
+    return node;
+  }
+  const origAppend = Element.prototype.appendChild;
+  Element.prototype.appendChild = function (child) { return origAppend.call(this, rewritePatchedChunk(child)); };
+  const origInsert = Element.prototype.insertBefore;
+  Element.prototype.insertBefore = function (child, ref) { return origInsert.call(this, rewritePatchedChunk(child), ref); };
+
   const KEYS = {
     skin: 'xin_ol_skin',
     pdf: 'xin_ol_pdf',
