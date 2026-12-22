@@ -1,6 +1,6 @@
 /* Xin Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker */
 const STATIC_CACHE = 'xin-ol-static-v1';
-const THEME_CACHE = 'xin-ol-theme-v1';
+const THEME_CACHE = 'xin-ol-theme-v2';
 const SHELL_CACHE = 'xin-ol-shell-v1';
 const KEEP_CACHES = new Set([STATIC_CACHE, THEME_CACHE, SHELL_CACHE]);
 
@@ -61,9 +61,26 @@ self.addEventListener('fetch', (event) => {
 
   const forceReload = req.cache === 'reload' || req.cache === 'no-store';
 
-  // 1. Theme assets & patched Visual Editor bundle (/js/9719-*):
-  //    Stale-While-Revalidate on normal opens (0ms weak-net startup!), Network-First on explicit hard reload
-  if (url.pathname.startsWith('/__theme/') || url.pathname.startsWith('/js/9719-')) {
+  // 1. Theme assets (/__theme/*): Network-First with fast 2s timeout fallback to cache
+  //    so CSS/JS UI updates take effect on the very first refresh, while weak/offline iPad still loads from cache!
+  if (url.pathname.startsWith('/__theme/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(THEME_CACHE);
+      try {
+        const fresh = await fetchWithTimeout(req, 2000);
+        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        return fresh;
+      } catch (_) {
+        const cached = await cache.match(req, { ignoreSearch: true }) || await cache.match(req);
+        if (cached) return cached;
+        return fetch(req);
+      }
+    })());
+    return;
+  }
+
+  // 1b. Patched Visual Editor bundle (/js/9719-*): Stale-While-Revalidate (0ms weak-net startup!)
+  if (url.pathname.startsWith('/js/9719-')) {
     event.respondWith((async () => {
       const cache = await caches.open(THEME_CACHE);
       if (forceReload) {

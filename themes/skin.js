@@ -2190,6 +2190,16 @@
         }
       });
 
+      // Tag "代码 | 可视化" segmented switch labels inside .ol-cm-toolbar so mobile CSS can cleanly render "代码 | 可读" without mutating React text nodes
+      document.querySelectorAll('.ol-cm-toolbar .toggle-switch-label').forEach((el) => {
+        const t = (el.textContent || '').trim();
+        if (t === '可视化') {
+          el.setAttribute('data-xin-ve-lbl', '1');
+        } else if (t === '代码') {
+          el.setAttribute('data-xin-code-lbl', '1');
+        }
+      });
+
       // Tag IDE topbar Share & Layout controls so narrow mobile screens keep every topbar action 100% in-bounds
       const topbar = document.querySelector('.ide-redesign-toolbar');
       if (topbar) {
