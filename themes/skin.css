@@ -2845,42 +2845,35 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 .xin-steps-collapsed > .xin-steps-toggle { border-bottom: none !important; }
 .xin-steps-collapsed > :not(.xin-steps-toggle) { display: none !important; }
 
-/* === 36. 可视化模式纯净轻卡片排版（方案 A · 仅作用于 Visual Editor .ol-cm-parsed）=== */
-/* 1. 魔法注释（% !TeX root）与纯排版宏（\FloatBarrier 等）：静默弱化 + 光标聚焦/悬停还原 */
+/* === 36. 可视化模式纯净轻卡片排版（方案 A · 零重排防闪烁版 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
+/* 1. 魔法注释（% !TeX root）与纯排版宏（\FloatBarrier 等）：纯透明度/颜色静默降噪，不改行高与display，避免触发CM6重排闪烁 */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"],
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"] {
   opacity: 0.34 !important;
-  font-size: 11.5px !important;
-  line-height: 1.5 !important;
-  transition: opacity 0.16s ease !important;
+  transition: opacity 0.14s ease !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"],
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"] span {
   color: var(--xs-muted) !important;
   font-family: var(--xin-mono) !important;
-}
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"]:not(.cm-activeLine):not(:hover) {
-  display: inline-block !important;
-  padding: 0 8px !important;
-  margin: 2px 0 4px !important;
+  padding: 0 7px !important;
   border-radius: 999px !important;
   background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important;
   border: 1px dashed var(--xs-border) !important;
-  opacity: 0.5 !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"]:hover,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="comment"].cm-activeLine,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"]:hover,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"].cm-activeLine {
   opacity: 1 !important;
-  font-size: inherit !important;
-  line-height: inherit !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="macro"].cm-activeLine span {
   color: var(--xs-accent) !important;
+  background-color: transparent !important;
+  border-color: transparent !important;
+  padding: 0 !important;
 }
 
-/* 2. Theorem / Lemma / Proposition / Definition / Abstract 学术轻卡片（去上下生硬横线） */
+/* 2. Theorem / Lemma / Proposition / Definition / Abstract 学术轻卡片（零垂直margin跳动，防CM6测量抖动） */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem .ol-cm-environment-padding,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-proof .ol-cm-environment-padding,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract .ol-cm-environment-padding {
@@ -2892,7 +2885,6 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-beg
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract {
   justify-content: flex-start !important;
   text-align: left !important;
-  min-height: 1.4em !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem > .ol-cm-environment-name,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract > .ol-cm-environment-name {
@@ -2912,15 +2904,13 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] {
   background-color: color-mix(in srgb, var(--xs-accent) 7%, transparent) !important;
   border-left: 3px solid var(--xs-accent) !important;
-  padding-left: 18px !important;
-  padding-right: 18px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
   border-radius: 0 !important;
   box-sizing: border-box !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"] {
-  margin-top: 16px !important;
-  padding-top: 11px !important;
-  padding-bottom: 5px !important;
+  padding-top: 6px !important;
   border-top-right-radius: 8px !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-start"].cm-line {
@@ -2928,38 +2918,28 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
   color: var(--xs-accent) !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] {
-  padding-top: 2px !important;
-  padding-bottom: 10px !important;
-  margin-bottom: 14px !important;
   border-bottom-right-radius: 8px !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"].cm-line:not(.cm-activeLine):not(:hover) {
-  opacity: 0.42 !important;
-  font-size: 11px !important;
-  line-height: 1.4 !important;
+  opacity: 0.4 !important;
 }
 
-/* 3. Proof 次级柔卡片（浅灰细左竖线 + 右下角 QED 方框，与 Theorem 拉开层级） */
+/* 3. Proof 次级柔卡片（浅灰细左竖线 + 右下角 QED 方框） */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-start"],
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-body"],
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] {
   background-color: color-mix(in srgb, var(--xs-muted) 6%, transparent) !important;
   border-left: 2px solid color-mix(in srgb, var(--xs-muted) 38%, transparent) !important;
-  padding-left: 18px !important;
-  padding-right: 18px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
   border-radius: 0 !important;
   box-sizing: border-box !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-start"] {
-  margin-top: 8px !important;
-  padding-top: 9px !important;
-  padding-bottom: 4px !important;
+  padding-top: 6px !important;
   border-top-right-radius: 8px !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] {
-  padding-top: 2px !important;
-  padding-bottom: 8px !important;
-  margin-bottom: 16px !important;
   border-bottom-right-radius: 8px !important;
   position: relative !important;
 }
@@ -2967,7 +2947,7 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
   content: "□" !important;
   position: absolute !important;
   right: 14px !important;
-  bottom: 6px !important;
+  bottom: 4px !important;
   font-size: 12px !important;
   color: var(--xs-muted) !important;
   opacity: 0.48 !important;
@@ -2978,7 +2958,6 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-conten
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="thm-end"] .ol-cm-end,
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-content > [data-xin-ve="proof-end"] .ol-cm-end {
   background-image: none !important;
-  min-height: 10px !important;
 }
 
 /* 4. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化 */
@@ -3039,14 +3018,14 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   color: inherit !important;
 }
 
-/* 5. 章节标题上下呼吸留白 */
+/* 5. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动） */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-section) {
-  margin-top: 14px !important;
-  margin-bottom: 6px !important;
+  padding-top: 8px !important;
+  padding-bottom: 4px !important;
 }
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-subsection) {
-  margin-top: 16px !important;
-  margin-bottom: 4px !important;
+  padding-top: 8px !important;
+  padding-bottom: 2px !important;
 }
 
 /* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */

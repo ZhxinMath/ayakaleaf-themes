@@ -271,13 +271,13 @@
       return (el.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00A0]/g, ' ').trim();
     }
 
-    let rafId = 0;
-    function scheduleScan() {
-      if (rafId) return;
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
+    let scanTimer = 0;
+    function scheduleScan(delay) {
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = setTimeout(() => {
+        scanTimer = 0;
         scan();
-      });
+      }, typeof delay === 'number' ? delay : 140);
     }
 
     function scan() {
@@ -293,15 +293,16 @@
       }
 
       const stack = [];
+      let seenEnvBoundary = false;
       for (let i = 0; i < children.length; i++) {
         const el = children[i];
         if (!el.classList) continue;
 
-        // Overleaf Visual Mode renders .ol-cm-begin and .ol-cm-end as direct block-widget children of .cm-content (or inside a .cm-line)
         const beginEl = el.classList.contains('ol-cm-begin') ? el : el.querySelector('.ol-cm-begin');
         const endEl = el.classList.contains('ol-cm-end') ? el : el.querySelector('.ol-cm-end');
 
         if (beginEl) {
+          seenEnvBoundary = true;
           if (beginEl.classList.contains('ol-cm-begin-proof')) {
             stack.push('proof');
             setElTag(el, 'proof-start');
@@ -319,41 +320,47 @@
         }
 
         if (endEl) {
+          seenEnvBoundary = true;
           const popped = stack.pop();
           if (popped === 'proof') setElTag(el, 'proof-end');
           else if (popped === 'thm') setElTag(el, 'thm-end');
-          else setElTag(el, null);
+          else {
+            const curEnd = el.getAttribute('data-xin-ve');
+            if (curEnd !== 'proof-end' && curEnd !== 'thm-end') setElTag(el, null);
+          }
           continue;
         }
 
         if (!el.classList.contains('cm-line')) {
-          // Non-line block widget (e.g. display math widget) inside a theorem or proof card
           const topW = stack[stack.length - 1];
           if (topW === 'proof') setElTag(el, 'proof-body');
           else if (topW === 'thm') setElTag(el, 'thm-body');
-          else setElTag(el, null);
+          else if (seenEnvBoundary) setElTag(el, null);
           continue;
         }
 
         const txt = cleanText(el);
 
-        // Support custom LaTeX theorem-like environments (e.g. \begin{proposition}[...] ... \end{proposition})
         if (RAW_PROOF_BEGIN_RE.test(txt)) {
+          seenEnvBoundary = true;
           stack.push('proof');
           setElTag(el, 'proof-start');
           continue;
         }
         if (RAW_PROOF_END_RE.test(txt)) {
+          seenEnvBoundary = true;
           if (stack[stack.length - 1] === 'proof') stack.pop();
           setElTag(el, 'proof-end');
           continue;
         }
         if (RAW_THM_BEGIN_RE.test(txt)) {
+          seenEnvBoundary = true;
           stack.push('thm');
           setElTag(el, 'thm-start');
           continue;
         }
         if (RAW_THM_END_RE.test(txt)) {
+          seenEnvBoundary = true;
           if (stack[stack.length - 1] === 'thm') stack.pop();
           setElTag(el, 'thm-end');
           continue;
@@ -369,7 +376,12 @@
           continue;
         }
 
-        // Outside theorem/proof: detect comment-only lines and standalone layout macros
+        // If scrolled into the middle of a proof/thm before its begin widget is in DOM, keep existing body tag
+        if (!seenEnvBoundary) {
+          const curTag = el.getAttribute('data-xin-ve');
+          if (curTag === 'proof-body' || curTag === 'thm-body') continue;
+        }
+
         if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
           setElTag(el, 'comment');
         } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
@@ -381,19 +393,20 @@
     }
 
     let observedContent = null;
-    const contentObserver = new MutationObserver(scheduleScan);
+    const contentObserver = new MutationObserver(() => scheduleScan(160));
     function ensureObserved() {
       const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
       if (content && content !== observedContent) {
         contentObserver.disconnect();
         observedContent = content;
-        contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
+        contentObserver.observe(content, { childList: true });
         const scroller = content.closest('.cm-scroller');
         if (scroller && !scroller.__xinVeScroll) {
           scroller.__xinVeScroll = true;
-          scroller.addEventListener('scroll', scheduleScan, { passive: true });
+          scroller.addEventListener('scroll', () => scheduleScan(120), { passive: true });
         }
-        scheduleScan();
+        scheduleScan(120);
+        setTimeout(() => scheduleScan(0), 700);
       } else if (!content && observedContent) {
         contentObserver.disconnect();
         observedContent = null;
@@ -402,11 +415,11 @@
 
     const rootObserver = new MutationObserver(ensureObserved);
     rootObserver.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener('xin-ve-refresh', scheduleScan);
-    document.addEventListener('keyup', scheduleScan, true);
-    document.addEventListener('mouseup', scheduleScan, true);
+    window.addEventListener('xin-ve-refresh', () => scheduleScan(0));
+    document.addEventListener('keyup', () => scheduleScan(200), true);
+    document.addEventListener('mouseup', () => scheduleScan(160), true);
     ensureObserved();
-    setTimeout(scheduleScan, 600);
+    setTimeout(() => scheduleScan(0), 600);
   }
 
   function mountAdminI18n() {
