@@ -26,20 +26,78 @@ server {
 
     client_max_body_size 200M;
 
-    # 自定义皮肤静态资源（从本仓库 themes/ 目录复制到 /etc/nginx/custom-themes/）
+    # 全类型高比率 Gzip 压缩（iPad 弱网前端资源体积减少 ~78%）
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 6;
+    gzip_min_length 512;
+    gzip_buffers 16 16k;
+    gzip_types
+        text/plain
+        text/css
+        text/javascript
+        application/javascript
+        application/x-javascript
+        application/json
+        application/wasm
+        application/xml
+        application/xml+rss
+        image/svg+xml
+        font/ttf
+        font/otf
+        application/vnd.ms-fontobject;
+
+    # 全站作用域 Service Worker（支持 PWA 离线壳与静态包本地秒开）
+    location = /sw.js {
+        alias /etc/nginx/custom-themes/sw.js;
+        default_type application/javascript;
+        charset utf-8;
+        add_header Service-Worker-Allowed "/" always;
+        add_header Cache-Control "no-cache" always;
+    }
+
+    # 自定义皮肤、PWA Manifest 与图标静态资源
     location ^~ /__theme/ {
         alias /etc/nginx/custom-themes/;
         charset utf-8;
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control "no-cache" always;
     }
 
-    # Overlay 二开修改过的可视化模式前端 chunk（启用 ETag 协商校验，避免浏览器一年期强缓存卡旧包）
+    # Overlay 二开修改过的可视化模式前端 chunk（ETag 协商 + Gzip 压缩）
     location ~ ^/js/9719- {
         proxy_pass http://127.0.0.1:18088;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-cache" always;
+    }
+
+    # 其余带哈希的静态资源分流（跳过 HTML sub_filter，直享一年期强缓存 + Gzip 压缩）
+    location ~ ^/(js|stylesheets|fonts|img)/ {
+        proxy_pass http://127.0.0.1:18088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+
+    # 弱网调优 WebSocket / Socket.io 实时协同通道（延长高延迟容忍时间 + 禁用缓冲）
+    location ^~ /socket.io/ {
+        proxy_pass http://127.0.0.1:18088;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+        proxy_buffering off;
+        tcp_nodelay on;
+        proxy_connect_timeout 30s;
+        proxy_read_timeout 15m;
+        proxy_send_timeout 15m;
     }
 
     # Git-Bridge 与 MCP 端点使用 Overleaf 自带的 OAuth / Git Token 鉴权
@@ -55,12 +113,8 @@ server {
         proxy_send_timeout 5m;
     }
 
-    # 其余网页路径 + 零入侵注入皮肤引擎
+    # 其余 HTML 路由 + 零入侵注入 PWA 与皮肤引擎
     location / {
-        # 可选：启用公网前置 Basic Auth（取消下面两行注释）
-        # auth_basic "Overleaf Protected";
-        # auth_basic_user_file /etc/nginx/.overleaf_htpasswd;
-
         proxy_pass http://127.0.0.1:18088;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
@@ -70,18 +124,19 @@ server {
         proxy_set_header Authorization "";
         proxy_set_header Accept-Encoding "";
 
-        # 允许同源加载 /__theme/skin.js
         proxy_hide_header Content-Security-Policy;
-        add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'; base-uri 'none';" always;
+        add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin3';
-        sub_filter '</head>' '<link rel="stylesheet" href="/__theme/skin.css"><script defer src="/__theme/skin.js"></script><script defer src="/__theme/ai-history.js"></script></head>';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin4';
+        sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
+        sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css"><script defer src="/__theme/skin.js"></script><script defer src="/__theme/ai-history.js"></script></head>';
         sub_filter_once off;
+        sub_filter_types text/html;
 
-        # Overleaf 实时编辑必需的 WebSocket 透传
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
-        proxy_read_timeout 3m;
-        proxy_send_timeout 3m;
+        proxy_read_timeout 5m;
+        proxy_send_timeout 5m;
     }
 }

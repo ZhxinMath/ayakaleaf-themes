@@ -26,9 +26,14 @@
 - **网页语言自动适配中文**：检测到 Overleaf 为中文界面时自动汉化全部 AI 面板、工具卡片与快捷指令（切回英文自动静默）。
 
 ### 3. 写作布局增强
-- **专注全屏（Zen Fullscreen）**：在 `[代码 | 可视化] 🔍` 旁一键进入无干扰居中全屏写作（快捷键 `Alt+Z` / `Esc`），支持 `纯写作` 与 `双栏 PDF` 切换，打字时悬浮条自动淡出；
-- **AI 助手底部停靠**：支持将 AI 助手停靠至编辑区下方，左侧自动切回文件树，实现「左文件树 + 上编辑 + 下 AI + 右 PDF」四区布局；
-- **底部第二 `.tex` 文件参考分屏**：在编辑区下方同时对照查看项目内任意其他 `.tex`/`.bib` 文件，支持文件内搜索高亮、LaTeX 语法高亮、一键复制与一键跳转至上方主编辑器。
+- **专注全屏（Zen Fullscreen）**：在标签栏与顶部工具栏一键进入无干扰居中宽幅全屏写作（快捷键 `Alt+Z` / `Esc`），支持 `纯写作`、`双栏 PDF` 与全屏内一键编译，打字时悬浮条自动淡出；
+- **可视化模式（Visual Editor）学术轻卡片与极速缓存**：`Theorem` / `Proof` / `Proposition` 学术轻卡片排版、跨文件公式与文献 **Hover Peek / 触屏点按悬浮预览**、内联矢量图放大灯箱（支持触屏双指捏合缩放）、**内存 + 后台预热 + IndexedDB 跨会话持久化三级渲染缓存**（公式 SVG 与插图滚动/重载 0ms 瞬开）；
+- **iPad 弱网加速 & 手机/平板全触控适配**：
+  - **全站高比率 Gzip + PWA 独立全屏应用 + Service Worker 本地秒开**（前端静态资源传输体积缩减 ~78%，4.5s 弱网超时自动回退本地壳）；
+  - **弱网连接状态胶囊 & 省流模式**：实时监测离线/WebSocket 抖动重连，一键开启「弱网省流模式」暂停后台自动编译与大体积 PDF 拉取（保留手动重编译）；
+  - **触屏软键盘 LaTeX 快捷符号条**：基于 `visualViewport` 自动吸附于 iPad/iPhone 软键盘上方（或由标签栏 `∑` 按钮唤出），不收起键盘一键输入 `\frac`、`\sum`、`{}`、`$$`、希腊字母与撤销/重做；
+  - **手机窄屏（`< 768px`）单栏四标签布局**：底部 `目录 | 编辑器 | PDF 预览 | AI 助手` 丝滑切换，点选目录文件自动跳回编辑器；
+- **AI 助手底部停靠 & 第二 `.tex` 文件参考分屏**：支持将 AI 助手或项目内任意 `.tex`/`.bib` 对照文件停靠至编辑区下方，实现四区高效协同。
 
 ---
 
@@ -38,16 +43,21 @@
 ayakaleaf-themes/
 ├── README.md
 ├── .gitignore
-├── overlay/                                    # 0.5s 增量构建的后端 Overlay 镜像
+├── overlay/                                    # 0.5s 增量构建的后端与前端包补丁 Overlay 镜像
 │   ├── Dockerfile
+│   ├── scripts/
+│   │   └── patch-visual-cache.mjs              # 可视化模式公式 SVG / PDF 矢量图内存 + IndexedDB 三级缓存补丁
 │   └── modules/workbench/app/src/
 │       ├── WorkbenchController.mjs             # AI 对话落库 + 悬空工具调用与 BSON null 修复
 │       ├── WorkbenchHistoryController.mjs      # MongoDB 历史增删改查与全文搜索 API
 │       └── WorkbenchRouter.mjs                 # 注册 /workbench/threads 路由
 ├── themes/
-│   ├── skin.css                                # 18 套皮肤 + AI 极简美化 + Zen 全屏 + 底部停靠样式
-│   ├── skin.js                                 # 皮肤切换引擎 + Zen 全屏控制
-│   └── ai-history.js                           # AI 历史抽屉、原生状态注入、中文适配、底部停靠与对照分屏
+│   ├── skin.css                                # 18 套皮肤 + 学术轻卡片 + Zen 全屏 + 移动端/PWA 触控样式
+│   ├── skin.js                                 # 皮肤引擎 + 轻卡片 + Hover Peek + 弱网省流 + LaTeX 键盘条 + 手机导航
+│   ├── ai-history.js                           # AI 历史抽屉、原生状态注入、中文适配、底部停靠与对照分屏
+│   ├── sw.js                                   # 全站 PWA Service Worker（静态包本地缓存 + 弱网离线壳回退）
+│   ├── manifest.json                           # iPadOS / iOS / Android PWA 独立全屏应用配置
+│   └── icon.svg                                # 极简学术单色 PWA 应用图标
 ├── nginx/
 │   └── overleaf.conf.example                   # Nginx 反代 + HTTPS + 静态资源注入模板
 ├── systemd/

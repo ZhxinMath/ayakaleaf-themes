@@ -1,0 +1,19 @@
+{
+  "name": "Xin Ayakaleaf Pro",
+  "short_name": "Ayakaleaf",
+  "description": "Self-hosted Academic LaTeX Writing Environment optimized for Desktop, iPad & Mobile",
+  "start_url": "/project",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#fbf8f1",
+  "theme_color": "#f4efe5",
+  "icons": [
+    {
+      "src": "/__theme/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
