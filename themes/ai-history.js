@@ -419,27 +419,29 @@
     const style = document.createElement('style');
     style.id = 'xin-ai-hist-style';
     style.textContent = `
-      #xin-ai-hist-fab {
+      #xin-ai-hist-fab,
+      #xin-ai-new-fab {
         display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
         width: auto !important; min-width: max-content !important; flex-shrink: 0 !important;
         white-space: nowrap !important; word-break: keep-all !important;
-        height: 24px !important; padding: 0 9px !important; border-radius: 6px !important;
+        height: 24px !important; padding: 0 8px !important; border-radius: 6px !important;
         border: 1px solid var(--xs-border, rgba(128,128,128,0.28)) !important;
         background: transparent !important; color: var(--xs-muted, #5c564d) !important;
-        font-size: 12px !important; font-weight: 500 !important; cursor: pointer !important;
+        font-size: 11.5px !important; font-weight: 500 !important; cursor: pointer !important;
         font-family: inherit !important; line-height: 1 !important;
         transition: all 0.15s ease !important;
-        margin-right: 4px !important;
+        margin-right: 3px !important;
       }
       #xin-ai-hist-fab:hover,
-      #xin-ai-hist-fab.open {
-        border-color: var(--xs-accent, #2d6a4f);
-        color: var(--xs-accent, #2d6a4f);
-        background: var(--xs-accent-soft, rgba(45,106,79,0.11));
+      #xin-ai-hist-fab.open,
+      #xin-ai-new-fab:hover {
+        border-color: var(--xs-accent, #2d6a4f) !important;
+        color: var(--xs-accent, #2d6a4f) !important;
+        background: var(--xs-accent-soft, rgba(45,106,79,0.11)) !important;
       }
       #xin-ai-hist-fab.linked {
-        border-color: var(--xs-accent, #2d6a4f);
-        color: var(--xs-accent, #2d6a4f);
+        border-color: var(--xs-accent, #2d6a4f) !important;
+        color: var(--xs-accent, #2d6a4f) !important;
       }
       #xin-ai-hist-drawer {
         position: absolute; top: 42px; left: 0; right: 0; bottom: 0; z-index: 45;
@@ -566,6 +568,12 @@
 
     const COPY_SVG = '<svg class="xin-svg-ico" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"/></svg>';
 
+    const newFab = document.createElement('button');
+    newFab.id = 'xin-ai-new-fab';
+    newFab.type = 'button';
+    newFab.title = isZhLocale() ? '开始新的 AI 对话' : 'Start a new AI chat';
+    newFab.textContent = isZhLocale() ? '新对话' : 'New';
+
     const fab = document.createElement('button');
     fab.id = 'xin-ai-hist-fab';
     fab.type = 'button';
@@ -578,7 +586,6 @@
       <div class="xah-head">
         <span id="xah-title">${isZhLocale() ? '历史会话' : 'History'}</span>
         <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
-          <button id="xah-new" class="xah-btn primary" type="button">${isZhLocale() ? '+ 新建' : '+ New'}</button>
           <button id="xah-close" class="xah-btn" type="button">${isZhLocale() ? '返回' : 'Back'}</button>
         </div>
       </div>
@@ -594,14 +601,15 @@
       const panel = document.querySelector('[data-assistant-panel]');
       if (!panel) return false;
       const actions = panel.querySelector('.rail-panel-header-actions');
-      if (actions && fab.parentElement !== actions) {
-        actions.insertBefore(fab, actions.firstChild);
+      if (actions) {
+        if (fab.parentElement !== actions) actions.insertBefore(fab, actions.firstChild);
+        if (newFab.parentElement !== actions) actions.insertBefore(newFab, fab);
       }
       if (drawer.parentElement !== panel) {
         panel.appendChild(drawer);
       }
-      // Also sync native "Start new chat" button with MongoDB thread rotation
-      const nativeNewBtn = panel.querySelector('.rail-panel-header-actions button[aria-label*="新建"], .rail-panel-header-actions button[aria-label*="new chat" i]');
+      // Keep native "Start new chat" button synced in case it is triggered programmatically
+      const nativeNewBtn = panel.querySelector('.rail-panel-header-actions button[aria-label*="新聊天"], .rail-panel-header-actions button[aria-label*="新建"], .rail-panel-header-actions button[aria-label*="new chat" i]');
       if (nativeNewBtn && !nativeNewBtn.dataset.xinBound) {
         nativeNewBtn.dataset.xinBound = '1';
         nativeNewBtn.addEventListener('click', () => {
@@ -1025,6 +1033,19 @@
       }
     }
 
+    newFab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userExplicitlyStartedNew = true;
+      loadedContextThread = null;
+      currentThreadId = genId();
+      sessionStorage.setItem(THREAD_KEY, currentThreadId);
+      setNativeChatMessages([]);
+      const nativeNewBtn = document.querySelector('[data-assistant-panel] .rail-panel-header-actions button[aria-label*="新聊天"], [data-assistant-panel] .rail-panel-header-actions button[aria-label*="new chat" i]');
+      if (nativeNewBtn) nativeNewBtn.click();
+      updateBanner();
+      drawer.classList.remove('open');
+      fab.classList.remove('open');
+    });
     fab.addEventListener('click', (e) => {
       e.stopPropagation();
       const willOpen = !drawer.classList.contains('open');
@@ -1033,16 +1054,6 @@
       if (willOpen) loadList();
     });
     drawer.querySelector('#xah-close').onclick = () => {
-      drawer.classList.remove('open');
-      fab.classList.remove('open');
-    };
-    drawer.querySelector('#xah-new').onclick = () => {
-      userExplicitlyStartedNew = true;
-      loadedContextThread = null;
-      currentThreadId = genId();
-      sessionStorage.setItem(THREAD_KEY, currentThreadId);
-      setNativeChatMessages([]);
-      updateBanner();
       drawer.classList.remove('open');
       fab.classList.remove('open');
     };
