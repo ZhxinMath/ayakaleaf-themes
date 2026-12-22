@@ -596,3 +596,24 @@ html[data-xin-skin] .editor-tabs-row {
 #xin-skin-panel .xs-swatches {
   margin-left: 6px !important;
 }
+
+/* === 22. 短文件隐藏多余滚动条（收紧 scrollPastEnd 底部大空白 + 悬停柔和显现滚动条） === */
+html[data-xin-skin] .cm-content {
+  padding-bottom: 48px !important;
+}
+html[data-xin-skin] .cm-scroller {
+  overflow-y: auto !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .cm-scroller:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] .cm-scroller::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+}
+html[data-xin-mode="light"] .cm-scroller:hover::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-mode="dark"] .cm-scroller:hover::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.22) !important;
+}
