@@ -5,6 +5,173 @@
   const PROJECT_ID = m[1];
   const THREAD_KEY = `xin_ai_thread_${PROJECT_ID}`;
 
+  function isZhLocale() {
+    const metaEl = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+    const lang = ((metaEl && metaEl.getAttribute('content')) || document.documentElement.getAttribute('lang') || '').toLowerCase();
+    return lang.startsWith('zh');
+  }
+
+  // Exact starter-prompt outgoing message map (so clicking a translated starter sends Chinese to the AI)
+  const STARTER_PROMPT_ZH = {
+    'In a few sentences, tell me how you can help with this LaTeX project.': '请用几句话介绍一下，你能在这个 LaTeX 项目中帮我做什么？',
+    'Help me add a table. Ask me for its columns and rows, then propose the LaTeX.': '请帮我插入一张表格。先询问我需要的行列内容，再给出 LaTeX 代码建议。',
+    'Set up a short Beamer presentation in a new file and tell me how to fill it in.': '请帮我在新文件中创建一个简短的 Beamer 演示文稿模板，并告诉我如何填充内容。',
+    'I want to typeset an equation. Ask me for it, in words or as a picture.': '我想排版一个数学公式，请让我用文字或图片告诉你公式内容。',
+    'Help me draw a figure with TikZ. Ask me what it should show.': '请帮我用 TikZ 绘制一张插图，先询问我需要展示什么内容。',
+    'Set up a bibliography for this project: a .bib file and an example citation.': '请帮我为这个项目配置参考文献：创建一个 .bib 文件并给出引用示例。',
+    'Help me include an image as a figure with a caption and a label.': '请帮我插入一张图片作为 figure 环境，包含标题（caption）和标签（label）。',
+    'Give me an outline of this document, section by section.': '请按章节为我梳理这份文档的整体大纲。',
+    'Check the compile log and fix the errors it reports.': '请检查编译日志，并帮我修复其中报告的错误。',
+    'Explain what the selected text says.': '请解释我选中的这段内容是什么意思。',
+    'Explain the LaTeX commands used in the selection.': '请解释选中内容中用到的 LaTeX 命令各自有什么作用。',
+    'Find and fix LaTeX errors in the selection.': '请找出并修复选中内容中的 LaTeX 错误。',
+    'Make the selection shorter without losing what it says.': '请在不丢失核心含义的前提下，帮我精简选中的文字。',
+    'Improve the wording of the selection.': '请帮我润色选中内容的表达，使其更流畅自然。',
+    'Rewrite the selection in a more formal, academic tone.': '请将选中的内容改写为更正式、严谨的学术论文风格。',
+    'I want to change how the selection is formatted. Ask me how.': '我想调整选中内容的排版格式，请询问我具体想怎么改。',
+    'Turn the selection into a bulleted list.': '请将选中的内容整理为项目符号列表（itemize）。',
+  };
+
+  // Exact UI text dictionary for Ayakaleaf Pro AI Assistant (zh-CN)
+  const AI_UI_EXACT_ZH = {
+    'AI assistant': 'AI 助手',
+    'Start a chat': '开始对话',
+    'What can you do?': '你能做什么？',
+    'Add a table': '插入一张表格',
+    'Start a Beamer talk': '创建 Beamer 演示文稿',
+    'Typeset an equation': '排版一个数学公式',
+    'Draw with TikZ': '使用 TikZ 绘图',
+    'Set up references': '配置参考文献 (.bib)',
+    'Include an image': '插入一张图片',
+    'Outline the document': '梳理文档大纲',
+    'Fix the compile errors': '修复编译错误',
+    'Explain this': '解释选中内容',
+    'What do these commands do?': '这些 LaTeX 命令有什么作用？',
+    'Fix errors here': '修复此处的错误',
+    'Make it shorter': '精简这段文字',
+    'Improve the wording': '润色表达',
+    'Make it more formal': '改写为更正式的学术风格',
+    'Change the formatting': '调整这段排版格式',
+    'Make it a list': '转为项目符号列表',
+    'AI can make mistakes.': 'AI 可能会犯错，',
+    'Always check responses.': '请务必核对生成内容。',
+    'The assistant now sees the messages above as a summary.': 'AI 助手已将上方历史消息压缩为摘要。',
+    'Reasoning…': '思考中…',
+    'Reasoning': '思考过程',
+    'Show result': '查看修改后结果',
+    'Show diff': '查看差异对比',
+    'Show this line in the PDF': '在 PDF 中定位此行',
+    'Results': '检索结果',
+    '1 result': '1 条结果',
+    'Check the compile log': '检查编译日志',
+    'List the project files': '列出项目文件',
+    'Compile': '编译项目',
+    'Read the PDF structure': '读取 PDF 目录结构',
+    'Only images and PDF files can be attached.': '仅支持上传图片和 PDF 文件。',
+    'Files must be smaller than 2 MB.': '单个文件大小不能超过 2 MB。',
+    'Attach images or PDF files': '添加图片或 PDF 文件',
+    'Attached PDF': '已附加 PDF',
+    'Attached image': '已附加图片',
+    'The AI model cannot read PDF files. Ask your administrator to set AI_PDF_MODEL to a model that can.': '当前 AI 模型不支持读取 PDF 文件，请在服务端配置支持 PDF 的模型（AI_PDF_MODEL）。',
+    'Stopped by the user.': '已由用户停止。',
+    'The user declined this edit.': '已拒绝此次修改。',
+    'Edit applied.': '已应用修改。',
+    'Done': '已完成',
+    'Failed': '失败',
+    'Waiting': '等待中',
+    'Running': '运行中',
+    'Start new chat': '新建对话',
+    'Move to the left': '停靠到左侧',
+    'Move to the right': '停靠到右侧',
+    'Attach image or PDF': '上传图片或 PDF',
+  };
+
+  // Pattern-based UI translations (tool cards, reasoning timer, result counts)
+  const AI_UI_REGEX_ZH = [
+    [/^Reasoned for (\d+)\s*s$/, '已思考 $1 秒'],
+    [/^(\d+)\s+results$/, '$1 条结果'],
+    [/^Read line (.+) of (.+)$/, '读取 $2 第 $1 行'],
+    [/^Find [“"](.*)[”"] in (.+)$/, '在 $2 中查找“$1”'],
+    [/^Create (.+)$/, '新建文件 $1'],
+    [/^Read (.+)$/, '读取 $1'],
+    [/^Edit line (.+)$/, '修改第 $1 行'],
+    [/^Switch to (.+)$/, '切换编译器为 $1'],
+    [/^Look at PDF page (\d+)$/, '查看 PDF 第 $1 页'],
+    [/^Search the web for [“"](.*)[”"]$/, '联网搜索“$1”'],
+    [/^Search the help pages for [“"](.*)[”"]$/, '检索帮助文档“$1”'],
+  ];
+
+  function translateAiText(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    const trimmed = raw.trim();
+    if (!trimmed) return null;
+    if (Object.prototype.hasOwnProperty.call(AI_UI_EXACT_ZH, trimmed)) {
+      return raw.replace(trimmed, AI_UI_EXACT_ZH[trimmed]);
+    }
+    for (const [re, rep] of AI_UI_REGEX_ZH) {
+      if (re.test(trimmed)) {
+        return raw.replace(trimmed, trimmed.replace(re, rep));
+      }
+    }
+    return null;
+  }
+
+  function translateAiElementTree(root) {
+    if (!root || !isZhLocale()) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        const p = node.parentElement;
+        if (!p) return NodeFilter.FILTER_REJECT;
+        // Never touch user/assistant markdown content, code blocks, or inputs
+        if (p.closest('.streamdown, code, pre, textarea, input, .katex, .material-symbols-outlined, .material-icons')) {
+          return NodeFilter.FILTER_REJECT;
+        }
+        return NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let n;
+    while ((n = walker.nextNode())) {
+      const next = translateAiText(n.nodeValue);
+      if (next && next !== n.nodeValue) n.nodeValue = next;
+    }
+    root.querySelectorAll('[title], [aria-label]').forEach(el => {
+      if (el.closest('.streamdown, code, pre')) return;
+      for (const attr of ['title', 'aria-label']) {
+        const v = el.getAttribute(attr);
+        const next = translateAiText(v);
+        if (next && next !== v) el.setAttribute(attr, next);
+      }
+    });
+  }
+
+  function startAiI18nObserver() {
+    if (!isZhLocale()) return;
+    let scheduled = false;
+    const run = () => {
+      scheduled = false;
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (panel) translateAiElementTree(panel);
+      // Translate AI rail tab label / tooltip
+      document.querySelectorAll('[aria-label="AI assistant"], [title="AI assistant"]').forEach(el => {
+        if (el.getAttribute('aria-label') === 'AI assistant') el.setAttribute('aria-label', 'AI 助手');
+        if (el.getAttribute('title') === 'AI assistant') el.setAttribute('title', 'AI 助手');
+      });
+      // Translate Bootstrap / Overleaf tooltips for assistant buttons
+      document.querySelectorAll('.tooltip-inner').forEach(el => {
+        const next = translateAiText(el.textContent);
+        if (next && next !== el.textContent) el.textContent = next;
+      });
+    };
+    const schedule = () => {
+      if (scheduled) return;
+      scheduled = true;
+      requestAnimationFrame(run);
+    };
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    run();
+  }
+
   function genId() {
     return 'th_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
@@ -116,18 +283,40 @@
         headers.set('X-Workbench-Thread-Id', currentThreadId);
 
         let bodyStr = init.body;
+        const parsed = JSON.parse(init.body);
+        let modified = false;
+        // When UI is Chinese, translate known English starter prompts so AI replies in Chinese
+        if (isZhLocale() && Array.isArray(parsed.messages) && parsed.messages.length > 0) {
+          const lastMsg = parsed.messages[parsed.messages.length - 1];
+          if (lastMsg && lastMsg.role === 'user' && Array.isArray(lastMsg.parts)) {
+            for (const p of lastMsg.parts) {
+              if (p && p.type === 'text' && typeof p.text === 'string') {
+                const idx = p.text.indexOf('<editor-context>');
+                const head = (idx === -1 ? p.text : p.text.slice(0, idx)).trim();
+                if (Object.prototype.hasOwnProperty.call(STARTER_PROMPT_ZH, head)) {
+                  const tail = idx === -1 ? '' : '\n\n' + p.text.slice(idx);
+                  p.text = STARTER_PROMPT_ZH[head] + tail;
+                  modified = true;
+                }
+              }
+            }
+          }
+        }
         if (loadedContextThread && Array.isArray(loadedContextThread.messages) && loadedContextThread.messages.length > 0) {
-          const parsed = JSON.parse(init.body);
           if (Array.isArray(parsed.messages)) {
             const existingIds = new Set(parsed.messages.map(x => x && x.id).filter(Boolean));
             const prefix = loadedContextThread.messages.filter(x => x && (!x.id || !existingIds.has(x.id)));
-            parsed.messages = [...prefix, ...parsed.messages];
+            if (prefix.length > 0) {
+              parsed.messages = [...prefix, ...parsed.messages];
+              modified = true;
+            }
             if (!parsed.summary && loadedContextThread.summary) {
               parsed.summary = loadedContextThread.summary;
+              modified = true;
             }
-            bodyStr = JSON.stringify(parsed);
           }
         }
+        if (modified) bodyStr = JSON.stringify(parsed);
         init = { ...init, headers, body: bodyStr };
       } catch (_) {}
       const resp = await origFetch(input, init);
@@ -225,8 +414,8 @@
     const fab = document.createElement('button');
     fab.id = 'xin-ai-hist-fab';
     fab.type = 'button';
-    fab.title = '查看本项目 MongoDB 持久化 AI 历史会话';
-    fab.innerHTML = '<span>🕘</span><span>AI 历史</span>';
+    fab.title = isZhLocale() ? '查看本项目 MongoDB 持久化 AI 历史会话' : 'View MongoDB-synced AI chat history';
+    fab.innerHTML = isZhLocale() ? '<span>🕘</span><span>AI 历史</span>' : '<span>🕘</span><span>AI History</span>';
 
     const drawer = document.createElement('div');
     drawer.id = 'xin-ai-hist-drawer';
@@ -422,6 +611,7 @@
     });
 
     updateBanner();
+    startAiI18nObserver();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI);
