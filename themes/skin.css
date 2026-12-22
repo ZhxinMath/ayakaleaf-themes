@@ -702,8 +702,13 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
 }
 
 /* === 25. AI 助手面板极简学术美化（对齐定稿样机，自动跟随 18 套皮肤） === */
+html[data-xin-skin] [id="ide-redesign-sidebar-panel-workbench"],
+html[data-xin-skin] [data-panel-id="assistant-right-panel"] {
+  min-width: 240px !important;
+}
 html[data-xin-skin] [data-assistant-panel] {
   position: relative !important;
+  min-width: 240px !important;
   background-color: var(--xs-bg) !important;
   color: var(--xs-text) !important;
   font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
