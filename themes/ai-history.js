@@ -243,14 +243,31 @@
     return null;
   }
 
+  function repairDanglingToolParts(parts) {
+    if (!Array.isArray(parts)) return [];
+    return parts.map(part => {
+      if (!part || typeof part !== 'object') return part;
+      const isTool = (typeof part.type === 'string' && part.type.startsWith('tool-')) || part.type === 'dynamic-tool';
+      if (isTool && part.state !== 'output-available' && part.state !== 'output-error' && part.state !== 'output-denied') {
+        return {
+          ...part,
+          state: 'output-error',
+          errorText: isZhLocale() ? '上次页面刷新中断了此工具调用，请重新执行。' : 'Interrupted by page refresh; please retry.',
+        };
+      }
+      return part;
+    });
+  }
+
   function normalizeUIMessages(msgs) {
     if (!Array.isArray(msgs)) return [];
     return msgs
       .filter(m => m && (m.role === 'user' || m.role === 'assistant'))
       .map((m, i) => {
-        const parts = Array.isArray(m.parts) && m.parts.length > 0
+        const rawParts = Array.isArray(m.parts) && m.parts.length > 0
           ? m.parts
           : (typeof m.content === 'string' && m.content ? [{ type: 'text', text: m.content }] : []);
+        const parts = m.role === 'assistant' ? repairDanglingToolParts(rawParts) : rawParts;
         return {
           id: m.id || `hist_${i}_${Date.now().toString(36)}`,
           role: m.role,

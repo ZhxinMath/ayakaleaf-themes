@@ -132,10 +132,39 @@ async function chat(req, res) {
     system += `\n\nsearch_docs searches the help pages of this editor. Use it, rather than web_search, when the user asks how the editor itself works (its features, settings, projects, accounts or administration), and link the pages you used.`
   }
 
+function repairDanglingToolCalls(messages) {
+  return (messages || []).map(msg => {
+    if (!msg || msg.role !== 'assistant' || !Array.isArray(msg.parts)) return msg
+    let changed = false
+    const parts = msg.parts.map(part => {
+      if (!part || typeof part !== 'object') return part
+      const isTool =
+        (typeof part.type === 'string' && part.type.startsWith('tool-')) ||
+        part.type === 'dynamic-tool'
+      if (
+        isTool &&
+        part.state !== 'output-available' &&
+        part.state !== 'output-error' &&
+        part.state !== 'output-denied'
+      ) {
+        changed = true
+        return {
+          ...part,
+          state: 'output-error',
+          errorText: 'The previous turn was interrupted before this tool call completed; please retry if needed.',
+        }
+      }
+      return part
+    })
+    return changed ? { ...msg, parts } : msg
+  })
+}
+
   let condensed
   let modelMessages
   try {
-    condensed = condenseOldToolOutputs(messages)
+    const safeMessages = repairDanglingToolCalls(messages)
+    condensed = condenseOldToolOutputs(safeMessages)
     modelMessages = await convertWorkbenchMessages(condensed, tools)
   } catch (err) {
     logger.warn({ err, userId }, 'workbench chat: could not parse messages')
