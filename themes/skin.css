@@ -745,10 +745,10 @@ html[data-xin-skin] [data-assistant-panel] .rounded.overflow-hidden {
   border-radius: 10px !important;
 }
 
-/* 开场快捷提示：对齐样机的 2 列圆角卡片网格 */
+/* 开场快捷提示：自适应 1~2 列圆角卡片网格（窄侧栏自动单列绝不裁切，宽面板自动双列） */
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
   display: grid !important;
-  grid-template-columns: 1fr 1fr !important;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
   gap: 8px !important;
   background-color: transparent !important;
   border: none !important;
@@ -757,7 +757,11 @@ html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
   overflow: visible !important;
 }
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button {
-  padding: 10px 11px !important;
+  min-width: 0 !important;
+  width: 100% !important;
+  white-space: normal !important;
+  text-align: left !important;
+  padding: 9px 11px !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
   color: var(--xs-text) !important;
@@ -774,6 +778,18 @@ html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden but
   border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
   transform: translateY(-1px) !important;
+}
+/* 柔化输入框左下角附件图标，避免过重黑块 */
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图片"],
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图像"],
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="image" i] {
+  opacity: 0.62 !important;
+  transition: opacity 0.15s ease !important;
+}
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图片"]:hover,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="图像"]:hover,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*="image" i]:hover {
+  opacity: 1 !important;
 }
 
 /* 底部悬浮圆角输入框（Composer）：修复底部免责声明截断 + 提亮卡片层次 + 主题色圆角发送键 */

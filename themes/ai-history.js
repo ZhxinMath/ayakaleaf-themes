@@ -388,13 +388,16 @@
       }
       #xin-ai-hist-drawer.open { display: flex; }
       .xah-head {
-        display: flex; align-items: center; justify-content: space-between; padding: 9px 12px;
+        display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px;
         background: var(--xs-side, #f3efe6); border-bottom: 1px solid var(--xs-border, #e2dcd0); font-weight: 600;
+      }
+      .xah-head > span {
+        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
       }
       .xah-btn {
         padding: 3px 8px; border-radius: 6px; border: 1px solid var(--xs-border, #d8d0c2);
         background: var(--xs-bg, #fff); color: var(--xs-text, #1a1816); font-size: 11.5px; cursor: pointer;
-        font-family: inherit; transition: all 0.15s ease;
+        font-family: inherit; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
       }
       .xah-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
       .xah-btn.primary { background: var(--xs-accent, #2d6a4f); color: #fff; border-color: var(--xs-accent, #2d6a4f); }
@@ -409,7 +412,8 @@
       .xah-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
       .xah-item-meta { font-size: 11px; color: var(--xs-muted, #6b6358); margin-top: 5px; display: flex; justify-content: space-between; }
       .xah-item-prev { font-size: 12px; color: var(--xs-muted, #6b6358); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .xah-msg { padding: 9px 11px; border-radius: 10px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; position: relative; }
+      .xah-msg { padding: 8px 11px; border-radius: 10px; line-height: 1.58; word-break: break-word; font-size: 12.5px; position: relative; }
+      .xah-msg-text { white-space: pre-wrap; }
       .xah-msg.user { background: var(--xs-accent-soft, rgba(45,106,79,0.12)); align-self: flex-end; max-width: 90%; border-radius: 12px 12px 4px 12px; }
       .xah-msg.assistant { background: var(--xs-side, #f3efe6); border: 1px solid var(--xs-border, #e2dcd0); align-self: flex-start; max-width: 96%; }
       .xah-banner { padding: 6px 12px; font-size: 11.5px; background: var(--xs-accent-soft, rgba(45,106,79,0.12)); color: var(--xs-accent, #2d6a4f); border-bottom: 1px solid var(--xs-border, #e2dcd0); display: flex; justify-content: space-between; align-items: center; }
@@ -463,10 +467,10 @@
     drawer.id = 'xin-ai-hist-drawer';
     drawer.innerHTML = `
       <div class="xah-head">
-        <span id="xah-title">${isZhLocale() ? '历史会话' : 'Chat History'}</span>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <button id="xah-new" class="xah-btn primary" type="button">${isZhLocale() ? '+ 新会话' : '+ New'}</button>
-          <button id="xah-close" class="xah-btn" type="button">${isZhLocale() ? '返回对话' : 'Back'}</button>
+        <span id="xah-title">${isZhLocale() ? '历史会话' : 'History'}</span>
+        <div style="display:flex;gap:5px;align-items:center;flex-shrink:0;">
+          <button id="xah-new" class="xah-btn primary" type="button">${isZhLocale() ? '+ 新建' : '+ New'}</button>
+          <button id="xah-close" class="xah-btn" type="button">${isZhLocale() ? '返回' : 'Back'}</button>
         </div>
       </div>
       <div id="xah-banner" class="xah-banner" style="display:none;"></div>
@@ -568,8 +572,8 @@
           }
         }
       } catch (_) {}
-      // Final fallback: visible text inside markdown blocks
-      const mdNodes = turnEl.querySelectorAll('.streamdown');
+      // Final fallback: visible text inside markdown prose blocks (Streamdown renders inside [style*="overflow-wrap"])
+      const mdNodes = turnEl.querySelectorAll('[style*="overflow-wrap"]');
       if (mdNodes.length) {
         return Array.from(mdNodes).map(n => n.innerText.trim()).filter(Boolean).join('\n\n');
       }
@@ -586,7 +590,9 @@
         if (!turnEl || turnEl.nodeType !== 1) return;
         if (turnEl.classList.contains('mt-auto')) return; // StarterPrompts
         if (turnEl.querySelector('.align-self-end')) return; // UserMessage
-        if (!turnEl.querySelector('.streamdown')) return; // No assistant text yet
+        // Streamdown wraps markdown prose in <div style="overflow-wrap: break-word">
+        const hasProse = turnEl.querySelector('[style*="overflow-wrap"], p, pre, ul, ol');
+        if (!hasProse) return;
         if (turnEl.querySelector('.xin-ai-msg-actions')) return;
 
         const bar = document.createElement('div');
@@ -653,7 +659,7 @@
       if (typeof qOverride === 'string') currentQuery = qOverride;
       searchWrap.style.display = 'flex';
       searchClear.style.display = currentQuery ? 'inline-block' : 'none';
-      titleEl.textContent = isZhLocale() ? 'AI 历史会话（MongoDB 同步）' : 'AI History (MongoDB)';
+      titleEl.textContent = isZhLocale() ? '历史会话' : 'History';
       bodyEl.innerHTML = '<div style="opacity:.65;text-align:center;padding:24px;">正在读取历史会话…</div>';
       try {
         const qs = currentQuery ? `&q=${encodeURIComponent(currentQuery)}` : '';
@@ -728,12 +734,7 @@
         const { thread } = await r.json();
         titleEl.textContent = thread.title || '历史会话';
         const msgs = (thread.messages || []).map(msg => ({ role: msg.role, text: extractMsgText(msg) })).filter(x => x.text);
-        const msgsHtml = msgs.map((m, idx) => `
-          <div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}">
-            <div>${highlightText(m.text, currentQuery)}</div>
-            ${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}
-          </div>
-        `).join('');
+        const msgsHtml = msgs.map((m, idx) => `<div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}"><div class="xah-msg-text">${highlightText(m.text, currentQuery)}</div>${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}</div>`).join('');
 
         bodyEl.innerHTML = `
           <div style="display:flex;gap:6px;margin-bottom:6px;">
