@@ -2846,13 +2846,16 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 .xin-steps-collapsed > :not(.xin-steps-toggle) { display: none !important; }
 
 /* === 36. 可视化模式纯净轻卡片排版（方案 A · 零 DOM 写入 :nth-child 架构 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
-/* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行（如 caption）底色被 .cm-line transparent 覆盖断层的问题 */
+/* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行底色被 .cm-line transparent 覆盖的问题
+   注意：外层 .ol-cm-environment-edge 内部嵌套了 .ol-cm-environment-line，外层必须保持透明，只给 .ol-cm-environment-line 着色，避免双层半透明叠加重影！ */
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-edge,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-edge {
+  background-color: transparent !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-line,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-line,
-html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-edge,
-html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-edge,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-preamble-line,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-preamble-widget,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-end-document-widget {
@@ -2860,8 +2863,8 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-end-document-widget {
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table {
-  padding-left: 14px !important;
-  padding-right: 14px !important;
+  padding-left: 12px !important;
+  padding-right: 12px !important;
 }
 
 /* 2. Theorem / Proof / Abstract 头部去上下生硬横线（卡片连续底色与左竖线由 #xin-ve-dyn-style 零 DOM 写入注入） */

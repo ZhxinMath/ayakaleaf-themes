@@ -248,10 +248,23 @@
     window.__xinVeMounted = true;
 
     const LAYOUT_MACRO_RE = /^\\(FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|allowdisplaybreaks(\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*$/;
-    const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}/i;
-    const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}/i;
-    const RAW_PROOF_BEGIN_RE = /^\\begin\{proof\*?\}/i;
-    const RAW_PROOF_END_RE = /^\\end\{proof\*?\}/i;
+    const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)(\*?)\}(?:\[([^\]]*)\])?/i;
+    const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}\s*$/i;
+    const RAW_PROOF_BEGIN_RE = /^\\begin\{proof(\*?)\}(?:\[([^\]]*)\])?/i;
+    const RAW_PROOF_END_RE = /^\\end\{proof\*?\}\s*$/i;
+    const ENV_DISPLAY_NAMES = {
+      theorem: 'Theorem', thm: 'Theorem',
+      lemma: 'Lemma', lem: 'Lemma',
+      proposition: 'Proposition', prop: 'Proposition',
+      corollary: 'Corollary', cor: 'Corollary',
+      definition: 'Definition', defn: 'Definition',
+      remark: 'Remark', rem: 'Remark',
+      assumption: 'Assumption', assump: 'Assumption',
+      claim: 'Claim',
+      example: 'Example', ex: 'Example',
+      conjecture: 'Conjecture',
+      abstract: 'Abstract'
+    };
 
     let styleEl = document.getElementById('xin-ve-dyn-style');
     if (!styleEl) {
@@ -304,7 +317,7 @@
       const proofRanges = []; // { start: number|null, end: number|null, a: number, b: number }
       const comments = [];
       const macros = [];
-      const rawStarts = [];
+      const rawHeaders = []; // { idx, title, italic, hasMath }
       const rawEnds = [];
 
       const stack = []; // { kind: 'thm'|'proof'|'other', idx: 1-based }
@@ -355,9 +368,16 @@
 
         const txt = cleanText(el);
 
-        if (RAW_PROOF_BEGIN_RE.test(txt)) {
+        const mProofBegin = RAW_PROOF_BEGIN_RE.exec(txt);
+        if (mProofBegin) {
           stack.push({ kind: 'proof', idx, rawStart: true });
-          rawStarts.push(idx);
+          const opt = (mProofBegin[2] || '').trim();
+          rawHeaders.push({
+            idx,
+            title: opt ? `Proof (${opt})` : 'Proof',
+            italic: true,
+            hasMath: !!el.querySelector('.ol-cm-math')
+          });
           continue;
         }
         if (RAW_PROOF_END_RE.test(txt)) {
@@ -370,9 +390,18 @@
           }
           continue;
         }
-        if (RAW_THM_BEGIN_RE.test(txt)) {
+        const mThmBegin = RAW_THM_BEGIN_RE.exec(txt);
+        if (mThmBegin) {
           stack.push({ kind: 'thm', idx, rawStart: true });
-          rawStarts.push(idx);
+          const baseKey = (mThmBegin[1] || '').toLowerCase();
+          const baseName = ENV_DISPLAY_NAMES[baseKey] || (baseKey.charAt(0).toUpperCase() + baseKey.slice(1));
+          const opt = (mThmBegin[3] || '').trim();
+          rawHeaders.push({
+            idx,
+            title: opt ? `${baseName} (${opt})` : baseName,
+            italic: false,
+            hasMath: !!el.querySelector('.ol-cm-math')
+          });
           continue;
         }
         if (RAW_THM_END_RE.test(txt)) {
@@ -447,12 +476,26 @@
         }
       }
 
-      if (rawStarts.length) {
-        rules.push(`${nthList(rawStarts)} { font-weight: 600 !important; color: var(--xs-accent) !important; }`);
+      for (let h = 0; h < rawHeaders.length; h++) {
+        const hdr = rawHeaders[h];
+        const lineInactive = `${SEL_PREFIX}:nth-child(${hdr.idx}):not(.cm-activeLine)`;
+        if (!hdr.hasMath) {
+          const safeTitle = hdr.title.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+          const colorVar = hdr.italic ? 'var(--xs-muted)' : 'var(--xs-accent)';
+          const styleRule = hdr.italic ? 'font-style: italic !important; font-weight: 600 !important;' : 'font-style: normal !important; font-weight: 650 !important;';
+          rules.push(`${lineInactive} { font-size: 0 !important; line-height: 26px !important; }`);
+          rules.push(`${lineInactive} > span:not(.ol-cm-label) { font-size: 0 !important; }`);
+          rules.push(`${lineInactive}::before { content: "${safeTitle}" !important; font-family: var(--visual-font-family, serif) !important; font-size: var(--visual-font-size, 15px) !important; line-height: 1.5 !important; color: ${colorVar} !important; ${styleRule} margin-right: 6px !important; vertical-align: middle !important; }`);
+        } else {
+          rules.push(`${lineInactive} { font-weight: 650 !important; color: var(--xs-accent) !important; }`);
+        }
       }
       if (rawEnds.length) {
-        const rawEndDim = rawEnds.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover)`).join(',\n');
-        rules.push(`${rawEndDim} { opacity: 0.4 !important; }`);
+        // Hide only inner text/spans on \end{proposition} when not active, keeping the line's left border & card background at 100% full strength!
+        const rawEndLine = rawEnds.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine)`).join(',\n');
+        const rawEndChildren = rawEnds.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine) > *`).join(',\n');
+        rules.push(`${rawEndLine} { font-size: 0 !important; line-height: 10px !important; min-height: 10px !important; color: transparent !important; }`);
+        rules.push(`${rawEndChildren} { opacity: 0 !important; font-size: 0 !important; }`);
       }
 
       if (comments.length) {
