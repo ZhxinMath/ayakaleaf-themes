@@ -2086,20 +2086,28 @@ html[data-xin-skin] .site-footer a {
   color: var(--xs-accent) !important;
 }
 
-/* === 32. 项目列表页 (/project) 极简学术美学重构（全 18 套皮肤联动） === */
-/* 修复单项目页面也被撑出多余竖向滚动条的问题 */
-html[data-xin-skin] .project-list-sidebar-wrapper-react,
-html[data-xin-skin] .project-ds-nav-main {
-  min-height: calc(100vh - 104px) !important;
-  height: auto !important;
+/* === 32. 项目列表页 (/project) 极简学术美学重构 === */
+/* 修复单项目页面被撑出多余竖向滚动条、顶部左侧白缝及多余大圆角边框的问题 */
+html[data-xin-skin] .project-list-wrapper {
+  background-color: var(--xs-bg) !important;
 }
-
-/* 恢复正确的明暗层次：侧栏温润 --xs-side，主内容区清爽 --xs-bg */
 html[data-xin-skin] .project-list-sidebar-wrapper-react {
+  margin-top: 0 !important;
+  min-height: 0 !important;
   background-color: var(--xs-side) !important;
   border-right: 1px solid var(--xs-border) !important;
 }
+html[data-xin-skin] .project-ds-nav-content-and-messages > *,
+html[data-xin-skin] .project-ds-nav-content {
+  border-radius: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  background-color: var(--xs-bg) !important;
+  box-shadow: none !important;
+}
 html[data-xin-skin] .project-ds-nav-main {
+  min-height: 100% !important;
+  height: auto !important;
   background-color: var(--xs-bg) !important;
   border-radius: 0 !important;
   box-shadow: none !important;
