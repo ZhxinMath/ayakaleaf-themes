@@ -870,28 +870,22 @@
           zBtn.setAttribute('aria-label', lbl);
           zBtn.innerHTML = ZOOM_ICON_SVG;
           const triggerZoom = (e) => {
+            if (e.button !== undefined && e.button !== 0) return;
             e.preventDefault();
             e.stopPropagation();
             if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
             const curMedia = figEl.querySelector('canvas.ol-cm-graphics, img.ol-cm-graphics');
             if (curMedia) openTargetInLightbox(curMedia, figEl.dataset.filepath || fp);
           };
-          zBtn.addEventListener('pointerdown', (e) => {
+          const swallow = (e) => {
             e.preventDefault();
             e.stopPropagation();
             if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          }, true);
-          zBtn.addEventListener('mousedown', triggerZoom, true);
-          zBtn.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          }, true);
-          zBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
-          }, true);
+          };
+          zBtn.addEventListener('pointerdown', triggerZoom, true);
+          zBtn.addEventListener('mousedown', swallow, true);
+          zBtn.addEventListener('mouseup', swallow, true);
+          zBtn.addEventListener('click', swallow, true);
           figEl.appendChild(zBtn);
         }
         zBtn.classList.toggle('has-edit-btn', !!editBtn);
