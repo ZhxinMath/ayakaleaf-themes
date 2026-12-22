@@ -399,10 +399,35 @@
       .xah-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
       .xah-item-meta { font-size: 11px; color: var(--xs-muted, #6b6358); margin-top: 3px; display: flex; justify-content: space-between; }
       .xah-item-prev { font-size: 11.5px; color: var(--xs-muted, #6b6358); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .xah-msg { padding: 8px 10px; border-radius: 8px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; }
+      .xah-msg { padding: 8px 10px; border-radius: 8px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; font-size: 12.5px; position: relative; }
       .xah-msg.user { background: var(--xs-accent-soft, rgba(45,106,79,0.12)); align-self: flex-end; max-width: 90%; }
       .xah-msg.assistant { background: var(--xs-side, #f3efe6); border: 1px solid var(--xs-border, #e2dcd0); align-self: flex-start; max-width: 96%; }
       .xah-banner { padding: 6px 10px; font-size: 11.5px; background: var(--xs-accent-soft, rgba(45,106,79,0.12)); color: var(--xs-accent, #2d6a4f); border-bottom: 1px solid var(--xs-border, #e2dcd0); display: flex; justify-content: space-between; align-items: center; }
+      .xah-search-wrap {
+        display: flex; align-items: center; gap: 6px; padding: 7px 10px;
+        background: var(--xs-bg, #fbfaf6); border-bottom: 1px solid var(--xs-border, #e2dcd0);
+      }
+      .xah-search-input {
+        flex: 1; min-width: 0; padding: 5px 9px; border-radius: 7px;
+        border: 1px solid var(--xs-border, #d8d0c2); background: var(--xs-side, #f5f2eb);
+        color: var(--xs-text, #1a1816); font-size: 12px; outline: none;
+      }
+      .xah-search-input:focus { border-color: var(--xs-accent, #2d6a4f); background: var(--xs-bg, #fff); }
+      .xah-hl { background: var(--xs-accent-soft, rgba(45,106,79,0.22)); color: var(--xs-accent, #1b4332); padding: 0 2px; border-radius: 3px; font-weight: 600; }
+      .xin-ai-msg-actions {
+        display: flex; align-items: center; gap: 6px; margin-top: 2px;
+        opacity: 0.72; transition: opacity 0.15s ease;
+      }
+      .xin-ai-msg-actions:hover { opacity: 1; }
+      .xin-ai-copy-btn {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 8px; border-radius: 6px; font-size: 11.5px; line-height: 1.5;
+        border: 1px solid var(--xs-border, rgba(128,128,128,0.28));
+        background: var(--xs-side, rgba(245,242,235,0.85)); color: var(--xs-muted, #5c564d);
+        cursor: pointer; transition: all 0.15s ease;
+      }
+      .xin-ai-copy-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
+      .xin-ai-copy-btn.copied { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.12)); }
     `;
     document.head.appendChild(style);
   }
@@ -428,6 +453,10 @@
         </div>
       </div>
       <div id="xah-banner" class="xah-banner" style="display:none;"></div>
+      <div id="xah-search-wrap" class="xah-search-wrap">
+        <input id="xah-search" class="xah-search-input" type="search" placeholder="搜索历史会话标题或聊天内容…" autocomplete="off" />
+        <button id="xah-search-clear" class="xah-btn" type="button" style="display:none;">清空</button>
+      </div>
       <div id="xah-body" class="xah-body"></div>
     `;
 
@@ -462,6 +491,126 @@
     const bodyEl = drawer.querySelector('#xah-body');
     const titleEl = drawer.querySelector('#xah-title');
     const bannerEl = drawer.querySelector('#xah-banner');
+    const searchWrap = drawer.querySelector('#xah-search-wrap');
+    const searchInput = drawer.querySelector('#xah-search');
+    const searchClear = drawer.querySelector('#xah-search-clear');
+    let searchTimer = null;
+    let currentQuery = '';
+
+    function highlightText(text, q) {
+      const safe = escHtml(text || '');
+      if (!q) return safe;
+      const escQ = escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return safe.replace(new RegExp(`(${escQ})`, 'gi'), '<mark class="xah-hl">$1</mark>');
+    }
+
+    async function copyToClipboard(text) {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+          return true;
+        }
+      } catch (_) {}
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    function getRawAssistantTextForTurn(turnEl) {
+      // Prefer exact raw Markdown/LaTeX from @ai-sdk/react Chat messages via Fiber key
+      try {
+        const f = getFiberFromEl(turnEl);
+        const msgId = f && f.key;
+        const chat = findNativeChat();
+        if (chat && Array.isArray(chat.messages)) {
+          let msg = msgId ? chat.messages.find(m => m && String(m.id) === String(msgId)) : null;
+          if (!msg) {
+            // Fallback by DOM turn index
+            const parent = turnEl.parentElement;
+            if (parent) {
+              const idx = Array.from(parent.children).indexOf(turnEl);
+              if (idx >= 0 && chat.messages[idx] && chat.messages[idx].role === 'assistant') {
+                msg = chat.messages[idx];
+              }
+            }
+          }
+          if (msg) {
+            const raw = extractMsgText(msg);
+            if (raw) return raw;
+          }
+        }
+      } catch (_) {}
+      // Final fallback: visible text inside markdown blocks
+      const mdNodes = turnEl.querySelectorAll('.streamdown');
+      if (mdNodes.length) {
+        return Array.from(mdNodes).map(n => n.innerText.trim()).filter(Boolean).join('\n\n');
+      }
+      return (turnEl.innerText || '').trim();
+    }
+
+    function injectAiCopyButtons() {
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (!panel) return;
+      const scrollBox = panel.querySelector('.overflow-auto');
+      if (!scrollBox) return;
+      const zh = isZhLocale();
+      Array.from(scrollBox.children).forEach(turnEl => {
+        if (!turnEl || turnEl.nodeType !== 1) return;
+        if (turnEl.classList.contains('mt-auto')) return; // StarterPrompts
+        if (turnEl.querySelector('.align-self-end')) return; // UserMessage
+        if (!turnEl.querySelector('.streamdown')) return; // No assistant text yet
+        if (turnEl.querySelector('.xin-ai-msg-actions')) return;
+
+        const bar = document.createElement('div');
+        bar.className = 'xin-ai-msg-actions';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'xin-ai-copy-btn';
+        btn.title = zh ? '复制此条 AI 回复（保留原始 Markdown / LaTeX 公式）' : 'Copy AI response (raw Markdown / LaTeX)';
+        btn.innerHTML = zh ? '<span>📋</span><span>复制回复</span>' : '<span>📋</span><span>Copy</span>';
+        btn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const text = getRawAssistantTextForTurn(turnEl);
+          if (!text) return;
+          const ok = await copyToClipboard(text);
+          if (ok) {
+            btn.classList.add('copied');
+            btn.innerHTML = zh ? '<span>✓</span><span>已复制</span>' : '<span>✓</span><span>Copied</span>';
+            setTimeout(() => {
+              btn.classList.remove('copied');
+              btn.innerHTML = zh ? '<span>📋</span><span>复制回复</span>' : '<span>📋</span><span>Copy</span>';
+            }, 1600);
+          }
+        });
+        bar.appendChild(btn);
+        turnEl.appendChild(bar);
+      });
+    }
+
+    function startCopyButtonObserver() {
+      let scheduled = false;
+      const run = () => {
+        scheduled = false;
+        injectAiCopyButtons();
+      };
+      const mo = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(run);
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+      run();
+    }
 
     function updateBanner() {
       if (loadedContextThread) {
@@ -481,28 +630,34 @@
       }
     }
 
-    async function loadList() {
-      titleEl.textContent = 'AI 历史会话（MongoDB 同步）';
+    async function loadList(qOverride) {
+      if (typeof qOverride === 'string') currentQuery = qOverride;
+      searchWrap.style.display = 'flex';
+      searchClear.style.display = currentQuery ? 'inline-block' : 'none';
+      titleEl.textContent = isZhLocale() ? 'AI 历史会话（MongoDB 同步）' : 'AI History (MongoDB)';
       bodyEl.innerHTML = '<div style="opacity:.65;text-align:center;padding:24px;">正在读取历史会话…</div>';
       try {
-        const r = await origFetch(`/workbench/threads?projectId=${PROJECT_ID}`);
+        const qs = currentQuery ? `&q=${encodeURIComponent(currentQuery)}` : '';
+        const r = await origFetch(`/workbench/threads?projectId=${PROJECT_ID}${qs}`);
         if (!r.ok) throw new Error('HTTP ' + r.status);
         const data = await r.json();
         const threads = data.threads || [];
         if (threads.length === 0) {
-          bodyEl.innerHTML = '<div style="opacity:.65;text-align:center;padding:30px;">暂无历史会话。<br/>在右侧 AI 助手发一条消息，即会自动存入 MongoDB 跨设备同步。</div>';
+          bodyEl.innerHTML = currentQuery
+            ? `<div style="opacity:.65;text-align:center;padding:30px;">未找到包含「${escHtml(currentQuery)}」的历史会话。</div>`
+            : '<div style="opacity:.65;text-align:center;padding:30px;">暂无历史会话。<br/>在右侧 AI 助手发一条消息，即会自动存入 MongoDB 跨设备同步。</div>';
           return;
         }
         bodyEl.innerHTML = threads.map(t => `
           <div class="xah-item ${t.threadId === currentThreadId ? 'active' : ''}" data-tid="${escHtml(t.threadId)}">
             <div class="xah-item-top">
-              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escHtml(t.title)}</span>
+              <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${highlightText(t.title, currentQuery)}</span>
               <span style="display:flex;gap:4px;flex-shrink:0;">
                 <button class="xah-btn xah-ren" data-tid="${escHtml(t.threadId)}" title="重命名">✎</button>
                 <button class="xah-btn xah-del" data-tid="${escHtml(t.threadId)}" title="删除">🗑</button>
               </span>
             </div>
-            <div class="xah-item-prev">${escHtml(t.preview || '')}</div>
+            <div class="xah-item-prev">${highlightText(t.preview || '', currentQuery)}</div>
             <div class="xah-item-meta"><span>${t.messageCount || 0} 条消息</span><span>${fmtTime(t.updatedAt)}</span></div>
           </div>
         `).join('');
@@ -547,16 +702,19 @@
     }
 
     async function openThread(tid) {
+      searchWrap.style.display = 'none';
       bodyEl.innerHTML = '<div style="opacity:.65;text-align:center;padding:24px;">正在加载对话详情…</div>';
       try {
         const r = await origFetch(`/workbench/threads/${encodeURIComponent(tid)}?projectId=${PROJECT_ID}`);
         const { thread } = await r.json();
         titleEl.textContent = thread.title || '历史会话';
-        const msgsHtml = (thread.messages || []).map(msg => {
-          const text = extractMsgText(msg);
-          if (!text) return '';
-          return `<div class="xah-msg ${msg.role === 'user' ? 'user' : 'assistant'}">${escHtml(text)}</div>`;
-        }).filter(Boolean).join('');
+        const msgs = (thread.messages || []).map(msg => ({ role: msg.role, text: extractMsgText(msg) })).filter(x => x.text);
+        const msgsHtml = msgs.map((m, idx) => `
+          <div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}">
+            <div>${highlightText(m.text, currentQuery)}</div>
+            ${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">📋 复制</button></div>` : ''}
+          </div>
+        `).join('');
 
         bodyEl.innerHTML = `
           <div style="display:flex;gap:6px;margin-bottom:6px;">
@@ -565,7 +723,17 @@
           </div>
           ${msgsHtml || '<div style="opacity:.6;">（无文本消息）</div>'}
         `;
-        bodyEl.querySelector('#xah-back').onclick = loadList;
+        bodyEl.querySelector('#xah-back').onclick = () => loadList();
+        bodyEl.querySelectorAll('.xah-copy-msg').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = Number(btn.dataset.idx);
+            const ok = await copyToClipboard(msgs[idx]?.text || '');
+            if (ok) {
+              btn.textContent = '✓ 已复制';
+              setTimeout(() => { btn.textContent = '📋 复制'; }, 1400);
+            }
+          });
+        });
         bodyEl.querySelector('#xah-continue').onclick = () => {
           loadedContextThread = thread;
           currentThreadId = thread.threadId;
@@ -610,8 +778,21 @@
       if (drawer.classList.contains('open')) loadList();
     });
 
+    searchInput.addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      const val = searchInput.value.trim();
+      searchClear.style.display = val ? 'inline-block' : 'none';
+      searchTimer = setTimeout(() => loadList(val), 220);
+    });
+    searchClear.addEventListener('click', () => {
+      searchInput.value = '';
+      loadList('');
+      searchInput.focus();
+    });
+
     updateBanner();
     startAiI18nObserver();
+    startCopyButtonObserver();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI);

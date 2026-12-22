@@ -136,6 +136,24 @@ export async function saveThread({ userId, projectId, threadId, messages, summar
   }
 }
 
+function escapeRegex(s) {
+  return String(s || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+function buildMatchSnippet(doc, q) {
+  const lower = q.toLowerCase()
+  for (const m of doc.messages || []) {
+    const text = extractTextFromMessage(m).replace(/\s+/g, ' ').trim()
+    const idx = text.toLowerCase().indexOf(lower)
+    if (idx !== -1) {
+      const start = Math.max(0, idx - 24)
+      const end = Math.min(text.length, idx + q.length + 56)
+      return (start > 0 ? '…' : '') + text.slice(start, end) + (end < text.length ? '…' : '')
+    }
+  }
+  return doc.preview || ''
+}
+
 const listThreads = expressify(async (req, res) => {
   const userId = SessionManager.getLoggedInUserId(req.session)
   const projectId =
@@ -144,17 +162,41 @@ const listThreads = expressify(async (req, res) => {
   if (!userId || !projectId) {
     return res.status(400).json({ error: 'missing_project_id' })
   }
+  const q = typeof req.query?.q === 'string' ? req.query.q.trim().slice(0, 100) : ''
   const col = await getCol()
+  const filter = { userId: String(userId), projectId: String(projectId) }
+  const projection = {
+    _id: 0,
+    threadId: 1,
+    title: 1,
+    preview: 1,
+    messageCount: 1,
+    updatedAt: 1,
+    createdAt: 1,
+  }
+  if (q) {
+    const rx = new RegExp(escapeRegex(q), 'i')
+    filter.$or = [
+      { title: rx },
+      { preview: rx },
+      { 'messages.parts.text': rx },
+      { 'messages.content': rx },
+    ]
+    projection.messages = 1
+  }
   const docs = await col
-    .find(
-      { userId: String(userId), projectId: String(projectId) },
-      { projection: { _id: 0, threadId: 1, title: 1, preview: 1, messageCount: 1, updatedAt: 1, createdAt: 1 } }
-    )
+    .find(filter, { projection })
     .sort({ updatedAt: -1 })
     .limit(50)
     .toArray()
+  const threads = q
+    ? docs.map(({ messages, ...rest }) => ({
+        ...rest,
+        preview: buildMatchSnippet({ messages, preview: rest.preview }, q),
+      }))
+    : docs
   res.set('Cache-Control', 'no-store')
-  return res.json({ threads: docs })
+  return res.json({ threads, query: q })
 })
 
 const getThread = expressify(async (req, res) => {
