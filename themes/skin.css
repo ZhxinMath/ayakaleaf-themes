@@ -2950,13 +2950,20 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:h
 }
 
 /* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */
-/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：平时收起为 6px 隐形触发带，悬停标签栏或顶部边缘/展开菜单时平滑显现 */
+/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：平时彻底收起为 0px（消除白条），悬停标签栏或展开菜单时平滑显现 */
+html[data-xin-skin] .ide-redesign-editor-content,
+html[data-xin-skin] .cm-panels,
+html[data-xin-skin] .cm-panels-top {
+  background-color: var(--xs-bg) !important;
+}
 html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
-  max-height: 6px !important;
-  min-height: 6px !important;
+  max-height: 0 !important;
+  min-height: 0 !important;
   padding-top: 0 !important;
   padding-bottom: 0 !important;
+  border-bottom-width: 0 !important;
   border-bottom-color: transparent !important;
+  background-color: var(--xs-bar) !important;
   opacity: 0 !important;
   overflow: hidden !important;
   transition: max-height 0.18s ease, min-height 0.18s ease, opacity 0.16s ease, padding 0.18s ease, border-color 0.18s ease !important;
@@ -2971,6 +2978,7 @@ html[data-xin-skin]:not([data-xin-zen]) :has(> .editor-tabs-container:hover) .ol
   min-height: 36px !important;
   padding-top: 3px !important;
   padding-bottom: 3px !important;
+  border-bottom-width: 1px !important;
   border-bottom-color: var(--xs-border) !important;
   opacity: 1 !important;
   overflow: visible !important;
