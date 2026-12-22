@@ -3064,6 +3064,331 @@ html[data-xin-mode="dark"] .file-tree:hover *::-webkit-scrollbar-thumb {
   background-color: rgba(255, 255, 255, 0.20) !important;
 }
 
+/* === 38. 四大体验升级：引用悬停预览卡片 (Hover Peek) / 正文插图灯箱按钮 / Zen 编译与常驻入口 / 文件树精修 === */
+
+/* 1. 引用胶囊悬停原地预览卡片 (#xin-hover-peek) */
+#xin-hover-peek {
+  position: fixed;
+  z-index: 10050;
+  width: min(460px, calc(100vw - 24px));
+  max-height: min(360px, 55vh);
+  overflow-y: auto;
+  background-color: var(--xs-bg);
+  color: var(--xs-text);
+  border: 1px solid var(--xs-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 10px 14px;
+  font-family: var(--xin-sans);
+  font-size: 13px;
+  line-height: 1.62;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+#xin-hover-peek.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+#xin-hover-peek .xhp-loading {
+  font-size: 12px;
+  color: var(--xs-muted);
+  padding: 4px 2px;
+}
+#xin-hover-peek .xhp-item + .xhp-item {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--xs-border);
+}
+#xin-hover-peek .xhp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#xin-hover-peek .xhp-head-left,
+#xin-hover-peek .xhp-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#xin-hover-peek .xhp-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  flex-shrink: 0;
+}
+#xin-hover-peek .xhp-badge-missing {
+  background-color: color-mix(in srgb, var(--xs-muted) 14%, transparent);
+  color: var(--xs-muted);
+}
+#xin-hover-peek .xhp-key {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-text);
+  background: transparent;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#xin-hover-peek .xhp-loc {
+  font-family: var(--xin-mono);
+  font-size: 11px;
+  color: var(--xs-muted);
+  white-space: nowrap;
+}
+#xin-hover-peek .xhp-jump {
+  font-family: var(--xin-sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--xs-border);
+  background-color: var(--xs-side);
+  color: var(--xs-accent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+#xin-hover-peek .xhp-jump:hover {
+  background-color: var(--xs-accent-soft);
+  border-color: var(--xs-accent);
+}
+#xin-hover-peek .xhp-title {
+  font-weight: 600;
+  color: var(--xs-accent);
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+#xin-hover-peek .xhp-cite-title {
+  font-weight: 600;
+  color: var(--xs-text);
+  margin-bottom: 3px;
+  font-size: 13px;
+  line-height: 1.48;
+}
+#xin-hover-peek .xhp-cite-meta {
+  font-size: 11.5px;
+  color: var(--xs-muted);
+  line-height: 1.45;
+}
+#xin-hover-peek .xhp-prose {
+  color: var(--xs-text);
+  font-size: 12.8px;
+  line-height: 1.65;
+}
+#xin-hover-peek .xhp-missing {
+  color: var(--xs-muted);
+  font-size: 12px;
+}
+#xin-hover-peek .xhp-math-block {
+  overflow-x: auto;
+  padding: 6px 4px;
+  text-align: center;
+}
+#xin-hover-peek .xhp-math-inline {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 1px;
+}
+#xin-hover-peek .xhp-math-fallback {
+  font-family: var(--xin-mono);
+  font-size: 12px;
+  color: var(--xs-accent);
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label) {
+  cursor: pointer !important;
+}
+
+/* 2. 可视化模式正文插图右上角「全屏放大预览」圆形按钮 (.xin-ve-fig-zoom-btn) */
+.cm-editor.ol-cm-parsed .ol-cm-environment-figure[data-filepath] {
+  position: relative !important;
+}
+.xin-ve-fig-zoom-btn {
+  position: absolute !important;
+  top: 18px !important;
+  right: 18px !important;
+  z-index: 4 !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  opacity: 0.85 !important;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
+}
+.xin-ve-fig-zoom-btn.has-edit-btn {
+  right: 56px !important;
+}
+.xin-ve-fig-zoom-btn:hover {
+  opacity: 1 !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-side) !important;
+}
+.xin-ve-fig-zoom-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.7 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* 3. Zen 全屏悬浮栏「重新编译」状态呼吸点 & 标签栏右侧常驻 Zen 入口按钮 (#xin-tabs-zen-btn) */
+#xin-zen-compile {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.xz-compile-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--xs-accent);
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+.xz-compile-dot[data-state="compiling"] {
+  background-color: #d97706;
+  animation: xinZenPulse 1s ease-in-out infinite;
+}
+.xz-compile-dot[data-state="error"] {
+  background-color: #dc2626;
+}
+@keyframes xinZenPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+#xin-tabs-zen-btn {
+  position: sticky !important;
+  right: 4px !important;
+  margin-left: auto !important;
+  margin-right: 6px !important;
+  align-self: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
+}
+#xin-tabs-zen-btn:hover {
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 24%, transparent) !important;
+}
+#xin-tabs-zen-btn svg {
+  width: 13.5px !important;
+  height: 13.5px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.65 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+html[data-xin-zen] #xin-tabs-zen-btn {
+  display: none !important;
+}
+
+/* 4. 左侧文件树精修：树形纵向层级引导细线 + 文件类型语义微色标 + 顶栏「一键收起目录」按钮 */
+html[data-xin-skin] ul.file-tree-list ul.file-tree-list,
+html[data-xin-skin] ul.file-tree-list .file-tree-folder-list-inner,
+html[data-xin-skin] ul.file-tree-list ul[role="group"] {
+  position: relative !important;
+  border-left: 1px solid color-mix(in srgb, var(--xs-border) 90%, transparent) !important;
+  margin-left: 11px !important;
+  padding-left: 6px !important;
+  transition: border-left-color 0.15s ease !important;
+}
+html[data-xin-skin] ul.file-tree-list ul.file-tree-list:hover,
+html[data-xin-skin] ul.file-tree-list .file-tree-folder-list-inner:hover,
+html[data-xin-skin] ul.file-tree-list ul[role="group"]:hover {
+  border-left-color: color-mix(in srgb, var(--xs-accent) 42%, var(--xs-border)) !important;
+}
+
+/* 语义微色标：.tex 主题色 / .bib 暖琥珀 / .pdf & 图片 柔和灰蓝 / .sty 典雅紫 */
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] svg {
+  color: var(--xs-accent) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] svg {
+  color: var(--xs-tok-env) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] svg {
+  color: var(--xs-tok-cmd) !important;
+  opacity: 0.78 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
+  color: var(--xs-tok-math) !important;
+  opacity: 0.82 !important;
+}
+
+#xin-ft-collapse-btn {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: color 0.14s ease, background-color 0.14s ease !important;
+}
+#xin-ft-collapse-btn:hover {
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+#xin-ft-collapse-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.65 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+
 
 
 

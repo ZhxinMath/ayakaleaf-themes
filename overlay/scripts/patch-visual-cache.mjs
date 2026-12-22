@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 /**
  * Build-time overlay patcher for Ayakaleaf / Overleaf 6.3.4 Visual Editor:
- * Injects 3-layer synchronous rendering cache + idle pre-warming into the Visual Editor bundle:
+ * Injects:
  *   1. MathJax SVG DOM node LRU cache (4,000 entries, 0ms synchronous cloneNode in toDOM/updateDOM)
  *   2. Background requestIdleCallback pre-warmer for off-screen chapter formulas (yields to live viewport)
- *   3. Offscreen HiDPI canvas bitmap cache for PDF figures + memory cache for SVG/raster figures
+ *   3. Global `window.__xinRenderMathSvg(latex, displayMode, preamble)` bridge sharing the exact same cache & macros (for Hover Peek!)
+ *   4. Offscreen HiDPI canvas bitmap cache for PDF figures + memory cache for SVG/raster figures
+ *   5. Non-destructive display-only LaTeX escape cleanup (`\%` -> `%`, `\&` -> `&`, `\#` -> `#`, `\_` -> `_`) inside Visual Mode table cells
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,11 +18,47 @@ const ORIG_CLASS_C =
   'class C extends r.xO{destroyed=!1;cachedHeight=void 0;constructor(e,t,n){super(),this.math=e,this.displayMode=t,this.preamble=n}toDOM(e){this.destroyed=!1;const t=document.createElement(this.displayMode?"div":"span");return t.classList.add("ol-cm-math"),t.style.height=this.estimatedHeight+"px",this.displayMode&&t.addEventListener("mouseup",t=>{t.preventDefault(),e.dispatch((0,a.vU)(e,t))}),window.setTimeout(()=>{this.renderMath(t).catch(()=>{t.classList.add("ol-cm-math-error")}).finally(()=>{e.requestMeasure()})}),t}eq(e){return e.math===this.math&&e.displayMode===this.displayMode&&e.preamble===this.preamble}updateDOM(e,t){return this.destroyed=!1,this.renderMath(e).catch(()=>{e.classList.add("ol-cm-math-error")}).finally(()=>{t.requestMeasure()}),!0}ignoreEvent(e){return"mouseup"!==e.type&&!(!this.displayMode&&"mousedown"===e.type)}destroy(){this.destroyed=!0}get estimatedHeight(){return this.cachedHeight??40*this.math.split("\\n").length}coordsAt(e){return e.getBoundingClientRect()}async renderMath(e){const t=await(0,m.O)();if(this.destroyed)return;if(t.texReset([0]),this.preamble)try{await t.tex2svgPromise(this.preamble)}catch{}if(!e.isConnected)return;const n=await t.tex2svgPromise(this.math,{...t.getMetricsFor(e,this.displayMode),display:this.displayMode});e.replaceChildren(n),e.style.height="auto",this.cachedHeight=e.offsetHeight}}';
 
 const NEW_CLASS_C = `
-const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0});
+const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0});
 const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null];
-let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1;
+let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1,__XIN_LAST_PRE="";
 function __xinPutLRU(map,max,k,v){if(map.has(k))map.delete(k);map.set(k,v);if(map.size>max){const fk=map.keys().next().value;if(void 0!==fk)map.delete(fk)}}
 function __xinTouchLRU(map,k){const v=map.get(k);return void 0!==v&&(map.delete(k),map.set(k,v)),v}
+function __xinCleanTableText(root){
+  if(!root)return;
+  const wk=document.createTreeWalker(root,4);
+  let nd;
+  while((nd=wk.nextNode())){
+    const p=nd.parentElement;
+    if(p&&p.closest("mjx-container,svg,code,pre,input,textarea"))continue;
+    const v=nd.nodeValue;
+    if(v&&(v.includes("\\\\")||v.includes("--"))){
+      const nv=v.replace(/\\\\([%&#_$])/g,"$1").replace(/---/g,"—").replace(/--/g,"–");
+      if(nv!==v)nd.nodeValue=nv;
+    }
+  }
+}
+window.__xinRenderMathSvg=async function(latex,displayMode,customPreamble){
+  const math=String(latex||"").trim();
+  if(!math)return null;
+  const disp=!!displayMode;
+  const pre=void 0!==customPreamble?customPreamble:__XIN_LAST_PRE;
+  const ck=(disp?"D\\0":"I\\0")+(pre||"")+"\\0"+math;
+  const hit=__xinTouchLRU(__XIN_MC,ck);
+  if(hit){__XIN_STATS.mathHits++;return hit.tpl.cloneNode(!0)}
+  const mj=await(0,m.O)();
+  const slot=disp?1:0;
+  let met=__XIN_MET[slot];
+  if(!met){
+    const probe=document.querySelector(".cm-editor.ol-cm-parsed .cm-content")||document.body;
+    met=mj.getMetricsFor(probe,disp);
+  }
+  mj.texReset([0]);
+  if(pre)try{await mj.tex2svgPromise(pre)}catch{}
+  const svgNode=await mj.tex2svgPromise(math,{...met,display:disp});
+  __XIN_STATS.peekRenders++;
+  __xinPutLRU(__XIN_MC,4000,ck,{tpl:svgNode.cloneNode(!0),h:0});
+  return svgNode.cloneNode(!0);
+};
 function __xinSchedulePW(delay){
   if(__XIN_PWT||__XIN_PWR||0===__XIN_MQ.size)return;
   const run=()=>{__XIN_PWT=0;__xinRunPW()};
@@ -71,6 +109,7 @@ class C extends r.xO{
     this.math=e;
     this.displayMode=t;
     this.preamble=n;
+    if(n)__XIN_LAST_PRE=n;
     this._ck=(t?"D\\0":"I\\0")+(n||"")+"\\0"+e;
     const hit=__XIN_MC.get(this._ck);
     if(hit){if(hit.h>0)this.cachedHeight=hit.h}
@@ -152,7 +191,7 @@ class G extends r.xO{
     t.classList.add("ol-cm-environment-line");
     t.classList.toggle("ol-cm-environment-centered",this.centered);
     this.renderGraphic(t,e);
-    t.addEventListener("mouseup",ev=>{ev.preventDefault();e.dispatch((0,a.vU)(e,ev))});
+    t.addEventListener("mouseup",ev=>{if(ev.target instanceof HTMLElement&&ev.target.closest(".xin-ve-fig-zoom-btn"))return;ev.preventDefault();e.dispatch((0,a.vU)(e,ev))});
     return t;
   }
   eq(e){return e.filePath===this.filePath&&e.centered===this.centered&&(0,R.isEqual)(this.figureData,e.figureData)}
@@ -166,7 +205,7 @@ class G extends r.xO{
     }
     return!0;
   }
-  ignoreEvent(e){return"mouseup"!==e.type&&!(e.target instanceof HTMLElement&&e.target.closest(".ol-cm-graphics-edit-button"))}
+  ignoreEvent(e){return"mouseup"!==e.type&&!(e.target instanceof HTMLElement&&e.target.closest(".ol-cm-graphics-edit-button, .xin-ve-fig-zoom-btn"))}
   destroy(){this.destroyed=!0;if(this.pdfInstance){N(this.pdfInstance);this.pdfInstance=null}}
   coordsAt(e){return e.getBoundingClientRect()}
   get estimatedHeight(){return this.height}
@@ -335,6 +374,11 @@ class G extends r.xO{
   }
 }`;
 
+const ORIG_TABLE_TYPESET =
+  't&&(await e.typesetPromise([t]),w.requestMeasure(),e.typesetClear([t]))';
+const NEW_TABLE_TYPESET =
+  't&&(await e.typesetPromise([t]),__xinCleanTableText(t),w.requestMeasure(),e.typesetClear([t]))';
+
 const files = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
 let patchedCount = 0;
 
@@ -349,10 +393,14 @@ for (const f of files) {
   if (!src.includes(ORIG_CLASS_G)) {
     throw new Error(`[patch-visual-cache] Found ${f} but ORIG_CLASS_G did not match!`);
   }
+  if (!src.includes(ORIG_TABLE_TYPESET)) {
+    throw new Error(`[patch-visual-cache] Found ${f} but ORIG_TABLE_TYPESET did not match!`);
+  }
 
   const next = src
     .replace(ORIG_CLASS_C, () => NEW_CLASS_C)
-    .replace(ORIG_CLASS_G, () => NEW_CLASS_G);
+    .replace(ORIG_CLASS_G, () => NEW_CLASS_G)
+    .replace(ORIG_TABLE_TYPESET, () => NEW_TABLE_TYPESET);
 
   // Compile-check the patched JS bundle with V8 vm.Script to guarantee 100% valid JS syntax
   new vm.Script(next, { filename: f });

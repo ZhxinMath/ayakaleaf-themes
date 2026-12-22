@@ -74,7 +74,7 @@ server {
         proxy_hide_header Content-Security-Policy;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin2';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin3';
         sub_filter '</head>' '<link rel="stylesheet" href="/__theme/skin.css"><script defer src="/__theme/skin.js"></script><script defer src="/__theme/ai-history.js"></script></head>';
         sub_filter_once off;
 
