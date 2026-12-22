@@ -2348,14 +2348,14 @@ html[data-xin-skin] .content.content-alt {
   min-height: calc(100vh - 102px) !important;
   padding-bottom: 72px !important;
 }
-/* 营销/后台页右下角「皮肤」悬浮球上移至页脚上方，彻底不压页脚 */
+/* 营销/后台页右下角「皮肤」悬浮球与页脚右侧垂直居中对齐（页脚已留出 padding-right: 112px 绝不重叠） */
 body.thin-footer #xin-skin-fab {
-  bottom: 62px !important;
-  right: 20px !important;
+  bottom: 9px !important;
+  right: 18px !important;
 }
 body.thin-footer #xin-skin-panel {
-  bottom: 100px !important;
-  right: 20px !important;
+  bottom: 52px !important;
+  right: 18px !important;
 }
 
 /* 1. 传统 /admin 卡片、标题、选项卡与表单精修 */
@@ -2445,6 +2445,10 @@ html[data-xin-skin] .admin-panel-container input[type="search"] {
   padding: 6px 12px !important;
   box-shadow: none !important;
   transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .admin-panel-container input.form-control.form-control-offset-start,
+html[data-xin-skin] .project-ds-nav-main input.form-control.form-control-offset-start {
+  padding-left: 34px !important;
 }
 html[data-xin-mode="light"] #system-messages .form-control,
 html[data-xin-mode="light"] .admin-panel-container input.form-control {

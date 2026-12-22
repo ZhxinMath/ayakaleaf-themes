@@ -414,153 +414,8 @@
     return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
 
-  function injectStyles() {
-    if (document.getElementById('xin-ai-hist-style')) return;
-    const style = document.createElement('style');
-    style.id = 'xin-ai-hist-style';
-    style.textContent = `
-      #xin-ai-hist-fab,
-      #xin-ai-new-fab {
-        display: inline-flex !important; align-items: center !important; justify-content: center !important; gap: 4px !important;
-        width: auto !important; min-width: max-content !important; flex-shrink: 0 !important;
-        white-space: nowrap !important; word-break: keep-all !important;
-        height: 24px !important; padding: 0 8px !important; border-radius: 6px !important;
-        border: 1px solid var(--xs-border, rgba(128,128,128,0.28)) !important;
-        background: transparent !important; color: var(--xs-muted, #5c564d) !important;
-        font-size: 11.5px !important; font-weight: 500 !important; cursor: pointer !important;
-        font-family: inherit !important; line-height: 1 !important;
-        transition: all 0.15s ease !important;
-        margin-right: 3px !important;
-      }
-      #xin-ai-hist-fab:hover,
-      #xin-ai-hist-fab.open,
-      #xin-ai-new-fab:hover {
-        border-color: var(--xs-accent, #2d6a4f) !important;
-        color: var(--xs-accent, #2d6a4f) !important;
-        background: var(--xs-accent-soft, rgba(45,106,79,0.11)) !important;
-      }
-      #xin-ai-hist-fab.linked {
-        border-color: var(--xs-accent, #2d6a4f) !important;
-        color: var(--xs-accent, #2d6a4f) !important;
-      }
-      #xin-ai-hist-drawer {
-        position: absolute; top: 38px; left: 0; right: 0; bottom: 0; z-index: 45;
-        display: none; flex-direction: column; overflow: hidden;
-        background: var(--xs-bg, #fbfaf6); color: var(--xs-text, #1a1816);
-        font-family: inherit; font-size: 12.5px;
-      }
-      #xin-ai-hist-drawer.open { display: flex; }
-      .xah-head {
-        display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 8px 10px;
-        background: var(--xs-side, #f3efe6); border-bottom: 1px solid var(--xs-border, #e2dcd0); font-weight: 600;
-      }
-      .xah-head > span {
-        min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-      }
-      .xah-btn {
-        padding: 3px 8px; border-radius: 6px; border: 1px solid var(--xs-border, #d8d0c2);
-        background: var(--xs-bg, #fff); color: var(--xs-text, #1a1816); font-size: 11.5px; cursor: pointer;
-        font-family: inherit; transition: all 0.15s ease; white-space: nowrap; flex-shrink: 0;
-      }
-      .xah-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
-      .xah-btn.primary { background: var(--xs-accent, #2d6a4f); color: #fff; border-color: var(--xs-accent, #2d6a4f); }
-      .xah-btn.primary:hover { opacity: 0.92; color: #fff; }
-      .xah-body { flex: 1; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-      .xah-item {
-        padding: 10px 12px; border-radius: 10px; border: 1px solid var(--xs-border, #e2dcd0);
-        background: var(--xs-side, #f5f2eb); cursor: pointer; transition: border-color 0.15s ease;
-      }
-      .xah-item:hover { border-color: var(--xs-accent, #2d6a4f); }
-      .xah-item.active { border-color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.12)); }
-      .xah-item-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-weight: 600; }
-      .xah-item-meta { font-size: 11px; color: var(--xs-muted, #6b6358); margin-top: 5px; display: flex; justify-content: space-between; }
-      .xah-item-prev { font-size: 12px; color: var(--xs-muted, #6b6358); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .xah-msg { padding: 8px 11px; border-radius: 10px; line-height: 1.58; word-break: break-word; font-size: 12.5px; position: relative; }
-      .xah-msg-text { white-space: pre-wrap; }
-      .xah-msg.user { background: var(--xs-accent-soft, rgba(45,106,79,0.12)); align-self: flex-end; max-width: 90%; border-radius: 12px 12px 4px 12px; }
-      .xah-msg.assistant { background: var(--xs-side, #f3efe6); border: 1px solid var(--xs-border, #e2dcd0); align-self: flex-start; max-width: 96%; }
-      .xah-banner { padding: 6px 12px; font-size: 11.5px; background: var(--xs-accent-soft, rgba(45,106,79,0.12)); color: var(--xs-accent, #2d6a4f); border-bottom: 1px solid var(--xs-border, #e2dcd0); display: flex; justify-content: space-between; align-items: center; }
-      .xah-search-wrap {
-        display: flex; align-items: center; gap: 6px; padding: 8px 12px;
-        background: var(--xs-side, #f3efe6); border-bottom: 1px solid var(--xs-border, #e2dcd0);
-      }
-      .xah-search-input {
-        flex: 1; min-width: 0; padding: 6px 10px; border-radius: 8px;
-        border: 1px solid var(--xs-border, #d8d0c2); background: var(--xs-bg, #fff);
-        color: var(--xs-text, #1a1816); font-size: 12px; outline: none; font-family: inherit;
-      }
-      .xah-search-input:focus { border-color: var(--xs-accent, #2d6a4f); }
-      .xah-hl { background: var(--xs-accent-soft, rgba(45,106,79,0.22)); color: var(--xs-accent, #1b4332); padding: 0 2px; border-radius: 3px; font-weight: 600; }
-      .xin-ai-msg-actions {
-        display: flex; align-items: center; gap: 6px; margin-top: 2px;
-        opacity: 0.78; transition: opacity 0.15s ease;
-      }
-      .xin-ai-msg-actions:hover { opacity: 1; }
-      .xin-ai-copy-btn {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 3px 9px; border-radius: 6px; font-size: 11.5px; line-height: 1.5;
-        border: 1px solid var(--xs-border, rgba(128,128,128,0.28));
-        background: var(--xs-side, rgba(245,242,235,0.85)); color: var(--xs-muted, #5c564d);
-        cursor: pointer; transition: all 0.15s ease; font-family: inherit;
-      }
-      .xin-ai-copy-btn:hover { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); }
-      .xin-ai-copy-btn.copied { border-color: var(--xs-accent, #2d6a4f); color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.12)); }
-      .xin-svg-ico {
-        width: 13px; height: 13px; flex-shrink: 0;
-        stroke: currentColor; fill: none; stroke-width: 1.7;
-        stroke-linecap: round; stroke-linejoin: round;
-      }
-      .xin-user-ctx-wrap {
-        margin-bottom: 5px;
-      }
-      .xin-user-ctx-chip {
-        display: inline-flex; align-items: center; gap: 4px;
-        max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-        padding: 2px 7px; border-radius: 999px;
-        font-size: 11px; line-height: 1.4; font-weight: 500;
-        color: var(--xs-accent, #2d6a4f);
-        background: var(--xs-bg, #fbfaf6);
-        border: 1px solid var(--xs-border, #d8d0c2);
-        cursor: pointer; user-select: none;
-        transition: border-color 0.15s ease;
-      }
-      .xin-user-ctx-chip:hover {
-        border-color: var(--xs-accent, #2d6a4f);
-      }
-      .xin-user-ctx-snippet {
-        display: none;
-        margin-top: 5px; padding: 6px 8px; border-radius: 7px;
-        font-size: 11.5px; line-height: 1.5;
-        color: var(--xs-muted, #5c564d);
-        background: var(--xs-bg, #fbfaf6);
-        border: 1px solid var(--xs-border, #e2dcd0);
-        border-left: 2px solid var(--xs-accent, #2d6a4f);
-        white-space: pre-wrap; word-break: break-word;
-        max-height: 120px; overflow-y: auto;
-      }
-      .xin-user-ctx-snippet.open { display: block; }
-      .xin-steps-toggle {
-        display: flex; align-items: center; justify-content: space-between; gap: 6px;
-        width: 100%; padding: 6px 10px; border: none;
-        background: var(--xs-side, #f3efe6); color: var(--xs-muted, #6b6358);
-        font-family: inherit; font-size: 11.5px; font-weight: 500;
-        cursor: pointer; text-align: left;
-        border-bottom: 1px solid var(--xs-border, #e2dcd0);
-        transition: color 0.15s ease, background-color 0.15s ease;
-      }
-      .xin-steps-toggle:hover {
-        color: var(--xs-accent, #2d6a4f);
-        background: var(--xs-accent-soft, rgba(45,106,79,0.08));
-      }
-      .xin-steps-collapsed > .xin-steps-toggle {
-        border-bottom: none !important;
-      }
-      .xin-steps-collapsed > :not(.xin-steps-toggle) {
-        display: none !important;
-      }
-    `;
-    document.head.appendChild(style);
-  }
+  // Styles live centrally in themes/skin.css using unified --xs-* Design Tokens.
+  function injectStyles() {}
 
   function mountUI() {
     if (document.getElementById('xin-ai-hist-fab') || !document.querySelector('meta[name="ol-ExposedSettings"]')) return;
@@ -953,7 +808,7 @@
           });
         });
       } catch (err) {
-        bodyEl.innerHTML = `<div style="color:#c0392b;padding:16px;">读取失败：${escHtml(err.message)}</div>`;
+        bodyEl.innerHTML = `<div style="color:var(--xs-danger);padding:16px;">读取失败：${escHtml(err.message)}</div>`;
       }
     }
 
@@ -982,7 +837,7 @@
             <button id="xah-back" class="xah-btn" type="button">← 返回列表</button>
             <button id="xah-continue" class="xah-btn primary" type="button" style="flex:1;">${wasInterrupted ? '恢复中断并继续' : '带入此上下文续聊'}</button>
           </div>
-          ${wasInterrupted ? '<div style="font-size:11.5px;color:var(--xs-accent,#2d6a4f);background:var(--xs-accent-soft,rgba(45,106,79,0.1));padding:6px 9px;border-radius:8px;margin-bottom:4px;">检测到上次输出中途中断，点击上方按钮将自动修复中断步骤并继续生成。</div>' : ''}
+          ${wasInterrupted ? '<div style="font-size:11.5px;color:var(--xs-accent);background:var(--xs-accent-soft);padding:6px 9px;border-radius:8px;margin-bottom:4px;">检测到上次输出中途中断，点击上方按钮将自动修复中断步骤并继续生成。</div>' : ''}
           ${msgsHtml || '<div style="opacity:.6;">（上次在工具读取阶段中断，尚未输出正文）</div>'}
         `;
         bodyEl.querySelector('#xah-back').onclick = () => loadList();
@@ -1029,7 +884,7 @@
           fab.classList.remove('open');
         };
       } catch (err) {
-        bodyEl.innerHTML = `<div style="color:#c0392b;padding:16px;">加载失败：${escHtml(err.message)}</div>`;
+        bodyEl.innerHTML = `<div style="color:var(--xs-danger);padding:16px;">加载失败：${escHtml(err.message)}</div>`;
       }
     }
 
@@ -1306,7 +1161,7 @@
         }
         renderRefCode();
       } catch (err) {
-        codeEl.innerHTML = `<div style="padding:18px;color:#c0392b;">${zh ? '加载失败：' : 'Failed: '}${escHtml(err.message)}</div>`;
+        codeEl.innerHTML = `<div style="padding:18px;color:var(--xs-danger);">${zh ? '加载失败：' : 'Failed: '}${escHtml(err.message)}</div>`;
       }
     }
 
