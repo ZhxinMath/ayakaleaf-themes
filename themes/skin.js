@@ -10,33 +10,19 @@
     veClean: 'xin_ol_ve_clean'
   };
 
-  // Scientific Eye-Care Palette Table (22 calibrated themes: anti-halation, low-glare, APCA-balanced)
+  // Curated Scientific Eye-Care Palette Table (8 themes: 4 Light + 4 Dark, zero glare, anti-halation, WCAG/APCA calibrated)
   const THEMES = {
-    // --- Light Eye-Care (12, top 4 are ergonomic reading benchmarks) ---
-    'parchment-ivory':  { name: '羊皮纸·微暖',   mode: 'light', swatches: ['#fbf8f1','#2d6a4f','#9a5b25'], bg:'#fbf8f1', side:'#f2ede2', bar:'#f4efe5', rail:'#e9e3d5', pdf:'#e6dfd1', border:'#dfd8c9', text:'#28241e', muted:'#686055', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.12)', activeLine:'rgba(138,114,78,0.10)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#857c70' },
-    'flexoki-light':    { name: 'Flexoki 纸墨',  mode: 'light', swatches: ['#FFFCF0','#66800B','#205EA6'], bg:'#FFFCF0', side:'#F2F0E5', bar:'#F4F2E8', rail:'#E6E4D9', pdf:'#EAE7DC', border:'#DAD8CE', text:'#282726', muted:'#6F6E69', accent:'#24837B', accentHover:'#1D6A64', accentSoft:'rgba(36,131,123,0.12)', activeLine:'rgba(111,110,105,0.09)', tokCmd:'#205EA6', tokEnv:'#BC5215', tokMath:'#5E409D', tokStr:'#66800B', tokCom:'#878580' },
-    'everforest-light': { name: 'Everforest 晨露', mode: 'light', swatches: ['#FDF6E3','#5B7D44','#3A94C5'], bg:'#FDF6E3', side:'#F4F0D9', bar:'#F5F1DC', rail:'#EAE4CC', pdf:'#EBE5CE', border:'#DDD6BE', text:'#3B474E', muted:'#707D82', accent:'#4F7739', accentHover:'#3F602D', accentSoft:'rgba(79,119,57,0.12)', activeLine:'rgba(112,125,130,0.09)', tokCmd:'#2F789E', tokEnv:'#B36A22', tokMath:'#9B507A', tokStr:'#4F7739', tokCom:'#768074' },
-    'solarized-light':  { name: 'Solarized 暖纸', mode: 'light', swatches: ['#FDF6E3','#2AA198','#268BD2'], bg:'#FDF6E3', side:'#EEE8D5', bar:'#F2ECD9', rail:'#E5DFCC', pdf:'#E7E1CE', border:'#D8D1BD', text:'#3D5158', muted:'#6C7E84', accent:'#1B7D75', accentHover:'#156660', accentSoft:'rgba(27,125,117,0.12)', activeLine:'rgba(108,126,132,0.09)', tokCmd:'#2276B5', tokEnv:'#B84919', tokMath:'#6C5B9E', tokStr:'#6A8214', tokCom:'#73858A' },
-    'parchment-linen':  { name: '羊皮纸·亚麻',   mode: 'light', swatches: ['#f6f0e3','#2d6a4f','#9a5b25'], bg:'#f6f0e3', side:'#ebe3d2', bar:'#ede6d6', rail:'#e2d9c5', pdf:'#dfd5c1', border:'#d3c7b2', text:'#29241d', muted:'#6a6053', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.13)', activeLine:'rgba(138,114,78,0.11)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#847b6f' },
-    'editorial':        { name: '温润纸感·朱砂', mode: 'light', swatches: ['#FAF7F0','#C64928','#2E6F95'], bg:'#FAF7F0', side:'#F2EDE3', bar:'#ECE6DA', rail:'#E4DDD0', pdf:'#E5DFD2', border:'#DBD3C4', text:'#26231E', muted:'#6A6359', accent:'#C64928', accentHover:'#A83C1F', accentSoft:'rgba(198,73,40,0.12)', activeLine:'rgba(198,73,40,0.08)', tokCmd:'#2B678A', tokEnv:'#B84727', tokMath:'#7F4299', tokStr:'#277E54', tokCom:'#877F73' },
-    'matcha':           { name: '京都抹茶',      mode: 'light', swatches: ['#F5F8F1','#2F7A4D','#A87018'], bg:'#F5F8F1', side:'#ECF2E6', bar:'#E7EFE0', rail:'#DFE8D6', pdf:'#DEE6D6', border:'#D1DCC6', text:'#233026', muted:'#5C6D60', accent:'#2F7A4D', accentHover:'#24603C', accentSoft:'rgba(47,122,77,0.13)', activeLine:'rgba(47,122,77,0.09)', tokCmd:'#2B6A78', tokEnv:'#A86D18', tokMath:'#694C94', tokStr:'#2F7A4D', tokCom:'#728576' },
-    'sakura':           { name: '落樱和纸',      mode: 'light', swatches: ['#FDF7F8','#C2436B','#6E53C2'], bg:'#FDF7F8', side:'#F8EEF1', bar:'#F5E6EB', rail:'#EEDAE1', pdf:'#EDE0E5', border:'#E4CFD7', text:'#3A212C', muted:'#785A66', accent:'#C2436B', accentHover:'#A33457', accentSoft:'rgba(194,67,107,0.12)', activeLine:'rgba(194,67,107,0.08)', tokCmd:'#6A50BA', tokEnv:'#B84267', tokMath:'#A6591E', tokStr:'#247D5E', tokCom:'#927581' },
-    'latte':            { name: '焦糖拿铁',      mode: 'light', swatches: ['#F9F4EC','#A8551E','#3E6B7E'], bg:'#F9F4EC', side:'#F1E8DC', bar:'#EAE0D1', rail:'#E3D6C3', pdf:'#E2D6C5', border:'#D7C8B4', text:'#31251B', muted:'#756252', accent:'#A8551E', accentHover:'#8A4416', accentSoft:'rgba(168,85,30,0.13)', activeLine:'rgba(168,85,30,0.09)', tokCmd:'#3B6678', tokEnv:'#A8551E', tokMath:'#78446E', tokStr:'#3A7550', tokCom:'#8F7B6A' },
-    'mint':             { name: '薄荷海盐',      mode: 'light', swatches: ['#F3F8F8','#0F7D70','#1E74A8'], bg:'#F3F8F8', side:'#E9F2F1', bar:'#E1EDEC', rail:'#D6E6E4', pdf:'#D8E7E5', border:'#C8DCDA', text:'#18312F', muted:'#526E6B', accent:'#0F7D70', accentHover:'#0B6359', accentSoft:'rgba(15,125,112,0.13)', activeLine:'rgba(15,125,112,0.09)', tokCmd:'#1E70A0', tokEnv:'#A15316', tokMath:'#6636B0', tokStr:'#0F7D70', tokCom:'#688582' },
-    'lavender':         { name: '莫奈丁香',      mode: 'light', swatches: ['#F7F5FB','#6A44C4','#3A67C8'], bg:'#F7F5FB', side:'#EFEAF7', bar:'#E8E1F3', rail:'#E0D7EE', pdf:'#E2DBED', border:'#D5CBE5', text:'#2A2042', muted:'#685E80', accent:'#6A44C4', accentHover:'#5433A3', accentSoft:'rgba(106,68,196,0.12)', activeLine:'rgba(106,68,196,0.08)', tokCmd:'#3A65C2', tokEnv:'#6A44C4', tokMath:'#AD4573', tokStr:'#227D5A', tokCom:'#81779B' },
-    'eink':             { name: '墨水屏 E-Ink',  mode: 'light', swatches: ['#F6F6F2','#262624','#74736D'], bg:'#F6F6F2', side:'#EEEEEA', bar:'#E8E8E2', rail:'#E0E0DA', pdf:'#E3E3DC', border:'#D1D1C8', text:'#222220', muted:'#63635D', accent:'#2C2C29', accentHover:'#141412', accentSoft:'rgba(34,34,32,0.10)', activeLine:'rgba(34,34,32,0.06)', tokCmd:'#2E4D6E', tokEnv:'#783C20', tokMath:'#4B3D6B', tokStr:'#235C3F', tokCom:'#75756E' },
+    // --- Light Eye-Care (4 distinct tones) ---
+    'parchment-ivory':  { name: '羊皮纸·微暖',     mode: 'light', swatches: ['#fbf8f1','#2d6a4f','#9a5b25'], bg:'#fbf8f1', side:'#f2ede2', bar:'#f4efe5', rail:'#e9e3d5', pdf:'#e6dfd1', border:'#dfd8c9', text:'#28241e', muted:'#686055', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.12)', activeLine:'rgba(138,114,78,0.10)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#857c70' },
+    'flexoki-light':    { name: 'Flexoki 纸墨',    mode: 'light', swatches: ['#FFFCF0','#24837B','#BC5215'], bg:'#FFFCF0', side:'#F2F0E5', bar:'#F4F2E8', rail:'#E6E4D9', pdf:'#EAE7DC', border:'#DAD8CE', text:'#282726', muted:'#6F6E69', accent:'#24837B', accentHover:'#1D6A64', accentSoft:'rgba(36,131,123,0.12)', activeLine:'rgba(111,110,105,0.09)', tokCmd:'#205EA6', tokEnv:'#BC5215', tokMath:'#5E409D', tokStr:'#66800B', tokCom:'#878580' },
+    'everforest-light': { name: 'Everforest 晨露', mode: 'light', swatches: ['#FDF6E3','#4F7739','#2F789E'], bg:'#FDF6E3', side:'#F4F0D9', bar:'#F5F1DC', rail:'#EAE4CC', pdf:'#EBE5CE', border:'#DDD6BE', text:'#3B474E', muted:'#707D82', accent:'#4F7739', accentHover:'#3F602D', accentSoft:'rgba(79,119,57,0.12)', activeLine:'rgba(112,125,130,0.09)', tokCmd:'#2F789E', tokEnv:'#B36A22', tokMath:'#9B507A', tokStr:'#4F7739', tokCom:'#768074' },
+    'eink':             { name: '墨水屏 E-Ink',    mode: 'light', swatches: ['#F6F6F2','#2C2C29','#75756E'], bg:'#F6F6F2', side:'#EEEEEA', bar:'#E8E8E2', rail:'#E0E0DA', pdf:'#E3E3DC', border:'#D1D1C8', text:'#222220', muted:'#63635D', accent:'#2C2C29', accentHover:'#141412', accentSoft:'rgba(34,34,32,0.10)', activeLine:'rgba(34,34,32,0.06)', tokCmd:'#2E4D6E', tokEnv:'#783C20', tokMath:'#4B3D6B', tokStr:'#235C3F', tokCom:'#75756E' },
 
-    // --- Dark Eye-Care (10, top 3 are anti-halation ergonomic benchmarks; all lifted to safe dark luminance) ---
-    'everforest-dark':  { name: 'Everforest 深林', mode: 'dark', swatches: ['#2D353B','#A7C080','#D3C6AA'], bg:'#2D353B', side:'#272E33', bar:'#232A2E', rail:'#1E2428', pdf:'#232A2E', border:'#414B50', text:'#D3C6AA', muted:'#9DA9A0', accent:'#83A868', accentHover:'#709457', accentSoft:'rgba(167,192,128,0.16)', activeLine:'rgba(211,198,170,0.07)', tokCmd:'#7FBBB3', tokEnv:'#DBBC7F', tokMath:'#D699B6', tokStr:'#A7C080', tokCom:'#859289' },
-    'gruvbox-dark':     { name: 'Gruvbox 暖炭',  mode: 'dark', swatches: ['#282828','#B8BB26','#EBDBB2'], bg:'#282828', side:'#222222', bar:'#1E1E1E', rail:'#1A1A1A', pdf:'#1E1E1E', border:'#3C3836', text:'#EBDBB2', muted:'#A89984', accent:'#98971A', accentHover:'#7F7E15', accentSoft:'rgba(184,187,38,0.16)', activeLine:'rgba(235,219,178,0.07)', tokCmd:'#83A598', tokEnv:'#FABD2F', tokMath:'#D3869B', tokStr:'#B8BB26', tokCom:'#928374' },
-    'flexoki-dark':     { name: 'Flexoki 暗墨',  mode: 'dark', swatches: ['#1C1B1A','#3AA99F','#CECDC3'], bg:'#1C1B1A', side:'#171615', bar:'#141312', rail:'#100F0F', pdf:'#141312', border:'#343331', text:'#CECDC3', muted:'#878580', accent:'#3AA99F', accentHover:'#2D8E85', accentSoft:'rgba(58,169,159,0.16)', activeLine:'rgba(206,205,195,0.06)', tokCmd:'#4385BE', tokEnv:'#DA702C', tokMath:'#8B7EC8', tokStr:'#879A39', tokCom:'#7C7A74' },
-    'catppuccin':       { name: 'Catppuccin',    mode: 'dark', swatches: ['#1E1E2E','#CBA6F7','#A6E3A1'], bg:'#1E1E2E', side:'#191927', bar:'#161622', rail:'#13131E', pdf:'#161622', border:'#333447', text:'#D9E0EE', muted:'#9DA4BD', accent:'#B48EFE', accentHover:'#9F76F0', accentSoft:'rgba(180,142,254,0.17)', activeLine:'rgba(217,224,238,0.06)', tokCmd:'#89B4FA', tokEnv:'#EED49F', tokMath:'#E5B4D8', tokStr:'#A6D89E', tokCom:'#7F849C' },
-    'tokyo':            { name: 'Tokyo Night',   mode: 'dark', swatches: ['#1D202F','#7AA2F7','#BB9AF7'], bg:'#1D202F', side:'#181B28', bar:'#151824', rail:'#12141F', pdf:'#151824', border:'#2E344D', text:'#D5DCF0', muted:'#8F99BC', accent:'#6E93E0', accentHover:'#5A7FC9', accentSoft:'rgba(122,162,247,0.17)', activeLine:'rgba(213,220,240,0.06)', tokCmd:'#7DC3E8', tokEnv:'#D8AE70', tokMath:'#B596EB', tokStr:'#9BC472', tokCom:'#6E799C' },
-    'nord':             { name: 'Nord 冰蓝',     mode: 'dark', swatches: ['#2E3440','#88C0D0','#A3BE8C'], bg:'#2E3440', side:'#272C36', bar:'#242933', rail:'#1F242D', pdf:'#242933', border:'#404859', text:'#E2E7F0', muted:'#A3AEC2', accent:'#6792B5', accentHover:'#557E9E', accentSoft:'rgba(136,192,208,0.17)', activeLine:'rgba(226,231,240,0.07)', tokCmd:'#88C0D0', tokEnv:'#E2C78E', tokMath:'#B48EAD', tokStr:'#A3BE8C', tokCom:'#7E8B9E' },
-    'obsidian':         { name: '黑曜流金',      mode: 'dark', swatches: ['#1E1C19','#D4A94E','#79C9A5'], bg:'#1E1C19', side:'#191714', bar:'#151311', rail:'#12100E', pdf:'#151311', border:'#35302A', text:'#E5DEC9', muted:'#9E9587', accent:'#BD923E', accentHover:'#A37C31', accentSoft:'rgba(212,169,78,0.16)', activeLine:'rgba(229,222,201,0.07)', tokCmd:'#8DB6E0', tokEnv:'#D4A94E', tokMath:'#D98888', tokStr:'#7AC4A2', tokCom:'#847C6E' },
-    'aurora':           { name: '极光深海',      mode: 'dark', swatches: ['#1A2430','#4CC9A0','#6CBCE0'], bg:'#1A2430', side:'#151E29', bar:'#121A24', rail:'#0F161F', pdf:'#121A24', border:'#2C3D50', text:'#DCE7EC', muted:'#8AA3B2', accent:'#2FA883', accentHover:'#248C6C', accentSoft:'rgba(76,201,160,0.16)', activeLine:'rgba(220,231,236,0.07)', tokCmd:'#6CBCE0', tokEnv:'#DFB86B', tokMath:'#DF8C9B', tokStr:'#5EC4A0', tokCom:'#6F8897' },
-    'blueprint':        { name: '工程蓝图',      mode: 'dark', swatches: ['#1A2B45','#72C8E8','#DFC268'], bg:'#1A2B45', side:'#15243B', bar:'#111E33', rail:'#0E192B', pdf:'#111E33', border:'#2C456B', text:'#DEE8F5', muted:'#8FA9CC', accent:'#3B8EC2', accentHover:'#2E77A6', accentSoft:'rgba(114,200,232,0.16)', activeLine:'rgba(222,232,245,0.07)', tokCmd:'#72C8E8', tokEnv:'#DFC268', tokMath:'#DF91A0', tokStr:'#7CC9A6', tokCom:'#7894BA' },
-    'matrix':           { name: '森雾护眼',      mode: 'dark', swatches: ['#1B241E','#6CCB8A','#5CBFB0'], bg:'#1B241E', side:'#161E19', bar:'#131A15', rail:'#101612', pdf:'#131A15', border:'#2E3E33', text:'#D5E3D8', muted:'#849E8B', accent:'#3E9E62', accentHover:'#328250', accentSoft:'rgba(108,203,138,0.16)', activeLine:'rgba(213,227,216,0.07)', tokCmd:'#5CBFB0', tokEnv:'#CEB865', tokMath:'#82C99A', tokStr:'#92CF9E', tokCom:'#6D8775' }
+    // --- Dark Eye-Care (4 distinct anti-halation tones) ---
+    'everforest-dark':  { name: 'Everforest 深林', mode: 'dark', swatches: ['#2D353B','#83A868','#D3C6AA'], bg:'#2D353B', side:'#272E33', bar:'#232A2E', rail:'#1E2428', pdf:'#232A2E', border:'#414B50', text:'#D3C6AA', muted:'#9DA9A0', accent:'#83A868', accentHover:'#709457', accentSoft:'rgba(167,192,128,0.16)', activeLine:'rgba(211,198,170,0.07)', tokCmd:'#7FBBB3', tokEnv:'#DBBC7F', tokMath:'#D699B6', tokStr:'#A7C080', tokCom:'#859289' },
+    'gruvbox-dark':     { name: 'Gruvbox 暖炭',    mode: 'dark', swatches: ['#282828','#98971A','#EBDBB2'], bg:'#282828', side:'#222222', bar:'#1E1E1E', rail:'#1A1A1A', pdf:'#1E1E1E', border:'#3C3836', text:'#EBDBB2', muted:'#A89984', accent:'#98971A', accentHover:'#7F7E15', accentSoft:'rgba(184,187,38,0.16)', activeLine:'rgba(235,219,178,0.07)', tokCmd:'#83A598', tokEnv:'#FABD2F', tokMath:'#D3869B', tokStr:'#B8BB26', tokCom:'#928374' },
+    'nord':             { name: 'Nord 冰蓝',       mode: 'dark', swatches: ['#2E3440','#6792B5','#E2E7F0'], bg:'#2E3440', side:'#272C36', bar:'#242933', rail:'#1F242D', pdf:'#242933', border:'#404859', text:'#E2E7F0', muted:'#A3AEC2', accent:'#6792B5', accentHover:'#557E9E', accentSoft:'rgba(136,192,208,0.17)', activeLine:'rgba(226,231,240,0.07)', tokCmd:'#88C0D0', tokEnv:'#E2C78E', tokMath:'#B48EAD', tokStr:'#A3BE8C', tokCom:'#7E8B9E' },
+    'flexoki-dark':     { name: 'Flexoki 暗墨',    mode: 'dark', swatches: ['#1C1B1A','#3AA99F','#CECDC3'], bg:'#1C1B1A', side:'#171615', bar:'#141312', rail:'#100F0F', pdf:'#141312', border:'#343331', text:'#CECDC3', muted:'#878580', accent:'#3AA99F', accentHover:'#2D8E85', accentSoft:'rgba(58,169,159,0.16)', activeLine:'rgba(206,205,195,0.06)', tokCmd:'#4385BE', tokEnv:'#DA702C', tokMath:'#8B7EC8', tokStr:'#879A39', tokCom:'#7C7A74' }
   };
 
   const darkMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
@@ -46,10 +32,13 @@
     const autoPdf = localStorage.getItem(KEYS.autoPdf) !== 'false'; // default ON
     let skin = localStorage.getItem(KEYS.skin) || 'parchment-ivory';
     if (autoDayNight && darkMedia) {
+      const savedDark = localStorage.getItem(KEYS.lastDark);
+      const savedLight = localStorage.getItem(KEYS.lastLight);
       skin = darkMedia.matches
-        ? (localStorage.getItem(KEYS.lastDark) || 'everforest-dark')
-        : (localStorage.getItem(KEYS.lastLight) || 'parchment-ivory');
+        ? (THEMES[savedDark] ? savedDark : 'everforest-dark')
+        : (THEMES[savedLight] ? savedLight : 'parchment-ivory');
     }
+    if (skin !== 'default' && !THEMES[skin]) skin = 'parchment-ivory';
     let pdf = localStorage.getItem(KEYS.pdf) || 'warm';
     const theme = THEMES[skin];
     if (autoPdf && theme) {
@@ -126,22 +115,22 @@
     obs.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
 
     const fab = document.createElement('button');
-    fab.id = 'xin-skin-fab'; fab.type = 'button'; fab.title = '切换 Overleaf 皮肤 (18套主题)';
+    fab.id = 'xin-skin-fab'; fab.type = 'button'; fab.title = '切换护眼皮肤（8套精选）';
     fab.innerHTML = '<svg style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M8 8h6"/></svg><span>皮肤</span>';
 
     const panel = document.createElement('div');
     panel.id = 'xin-skin-panel';
     panel.innerHTML = `
       <div class="xs-title">
-        <span>护眼皮肤（22 套）</span>
+        <span>护眼皮肤（8 套精选）</span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="xs-default" class="xs-chip" data-skin="default" type="button">恢复原版</button>
           <button id="xs-close" type="button" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--xs-muted);">✕</button>
         </div>
       </div>
-      <div class="xs-label">浅色护眼（12 · 前4套为工效学标杆）</div>
+      <div class="xs-label">浅色护眼（4）</div>
       <div class="xs-grid">${renderSkinButtons('light')}</div>
-      <div class="xs-label">深色护眼（10 · 前3套为防光晕标杆）</div>
+      <div class="xs-label">深色护眼（4）</div>
       <div class="xs-grid">${renderSkinButtons('dark')}</div>
       <div class="xs-label">PDF 预览护眼滤镜</div>
       <div class="xs-row">
