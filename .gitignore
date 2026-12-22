@@ -1,0 +1,10 @@
+# Never commit secrets or real environment configs
+*.env
+!*.env.example
+*.rc
+!*.rc.example
+*.key
+*.pem
+.overleaf_htpasswd
+.DS_Store
+Thumbs.db

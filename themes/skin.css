@@ -1,0 +1,598 @@
+/* Xin Overleaf / Ayakaleaf Pro 6.3.4 Unified Multi-Skin Engine (18 Themes) */
+.review-mode-switcher-toggle-button,
+.review-mode-switcher-toggle-label,
+.ide-redesign-toolbar .menu-bar-toggle,
+.ide-redesign-toolbar button,
+.toolbar-header .btn,
+.pdf-toolbar .btn { white-space: nowrap !important; }
+.review-mode-switcher-toggle-button { width: auto !important; min-width: max-content !important; padding-left: 10px !important; padding-right: 10px !important; gap: 5px !important; }
+.review-mode-switcher-toggle-label { max-width: none !important; overflow: visible !important; }
+.rail-panel-header { padding: 5px 6px !important; gap: 4px !important; }
+.rail-panel-header h2, .rail-panel-header .rail-panel-header-title { white-space: nowrap !important; flex-shrink: 0 !important; font-size: 13px !important; }
+.rail-panel-header-actions { gap: 0 !important; flex-shrink: 1 !important; }
+.rail-panel-header-actions button, .rail-panel-header-actions .btn { padding: 2px !important; min-width: 22px !important; width: 24px !important; }
+
+html[data-xin-compact="true"] .ide-redesign-toolbar { height: 36px !important; min-height: 36px !important; }
+html[data-xin-compact="true"] .toolbar-header, html[data-xin-compact="true"] .pdf-toolbar { min-height: 34px !important; }
+html[data-xin-fontsize] .cm-editor, html[data-xin-fontsize] .cm-content, html[data-xin-fontsize] .cm-line, html[data-xin-fontsize] .cm-gutters { font-size: var(--xin-code-size) !important; }
+
+html[data-xin-skin], html[data-xin-skin] [data-theme] {
+  --bg-light-primary: var(--xs-bg) !important; --bg-light-secondary: var(--xs-side) !important; --bg-light-tertiary: var(--xs-bar) !important;
+  --bg-dark-primary: var(--xs-bg) !important; --bg-dark-secondary: var(--xs-side) !important; --bg-dark-tertiary: var(--xs-bar) !important;
+  --bg-primary-themed: var(--xs-bg) !important; --bg-secondary-themed: var(--xs-side) !important; --bg-tertiary-themed: var(--xs-bar) !important;
+  --ds-color-bg-default: var(--xs-bg) !important;
+  --content-primary: var(--xs-text) !important; --content-secondary: var(--xs-muted) !important;
+  --content-primary-dark: var(--xs-text) !important; --content-secondary-dark: var(--xs-muted) !important;
+  --content-primary-themed: var(--xs-text) !important; --content-secondary-themed: var(--xs-muted) !important;
+  --ds-color-text-primary: var(--xs-text) !important; --ds-color-text-secondary: var(--xs-muted) !important;
+  --border-primary: var(--xs-border) !important; --border-divider: var(--xs-border) !important;
+  --border-primary-dark: var(--xs-border) !important; --border-divider-dark: var(--xs-border) !important;
+  --border-primary-themed: var(--xs-border) !important; --border-divider-themed: var(--xs-border) !important;
+  --redesign-toolbar-background: var(--xs-bar) !important; --redesign-toolbar-border-divider: var(--xs-border) !important;
+  --redesign-toolbar-home-link-color: var(--xs-text) !important; --redesign-subdued-button-color: var(--xs-text) !important;
+  --ide-rail-background: var(--xs-rail) !important; --ide-rail-color: var(--xs-text) !important; --ide-rail-border-colour: var(--xs-border) !important;
+  --ide-rail-link-active-background: var(--xs-accent-soft) !important; --ide-rail-link-active-color: var(--xs-accent) !important;
+  --navbar-bg: var(--xs-bar) !important; --pdf-bg: var(--xs-pdf) !important;
+  --green-50: var(--xs-accent) !important; --green-60: var(--xs-accent-hover) !important; --green-70: var(--xs-accent) !important; --green-bright: var(--xs-accent) !important;
+  --bg-accent-01: var(--xs-accent) !important; --bg-accent-02: var(--xs-accent-hover) !important; --btn-primary-background: var(--xs-accent) !important;
+  --navbar-primary-bg: var(--xs-accent) !important; --navbar-primary-hover-bg: var(--xs-accent-hover) !important; --toolbar-btn-active-bg-color: var(--xs-accent) !important;
+}
+
+html[data-xin-skin] .ide-redesign-toolbar, html[data-xin-skin] .editor-tabs-container, html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .ol-cm-toolbar, html[data-xin-skin] .toolbar-editor, html[data-xin-skin] .pdf-toolbar {
+  background-color: var(--xs-bar) !important; border-color: var(--xs-border) !important;
+}
+html[data-xin-skin] .editor-tabs-row { scrollbar-width: none !important; }
+html[data-xin-skin] .editor-tabs-row::-webkit-scrollbar { display: none !important; height: 0 !important; }
+html[data-xin-skin] .editor-tabs-row [aria-selected="true"], html[data-xin-skin] .editor-tabs-row .active, html[data-xin-skin] .editor-tabs-row li[data-active="true"] {
+  background-color: var(--xs-bg) !important; box-shadow: inset 0 -2px 0 var(--xs-accent) !important; font-weight: 600 !important;
+}
+
+html[data-xin-skin] .file-tree, html[data-xin-skin] .file-tree-inner, html[data-xin-skin] .file-tree-outline-panel-group,
+html[data-xin-skin] .rail-panel-header, html[data-xin-skin] .outline-container, html[data-xin-skin] .outline-pane, html[data-xin-skin] .ide-react-panel {
+  background-color: var(--xs-side) !important;
+}
+html[data-xin-skin] .rail-tabs, html[data-xin-skin] .ide-react-rail { background-color: var(--xs-rail) !important; }
+html[data-xin-skin] ul.file-tree-list .entity-icon, html[data-xin-skin] ul.file-tree-list .material-symbols, html[data-xin-skin] ul.file-tree-list svg { opacity: 0.55 !important; }
+html[data-xin-skin] ul.file-tree-list li.selected > .entity { background-color: var(--xs-accent-soft) !important; border-radius: 6px !important; margin-left: 4px !important; margin-right: 4px !important; }
+html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name { color: var(--xs-accent) !important; font-weight: 600 !important; }
+
+html[data-xin-skin] .horizontal-resize-handle { background-color: transparent !important; width: 5px !important; box-shadow: inset 1px 0 0 var(--xs-border) !important; }
+html[data-xin-skin] .horizontal-resize-handle:hover { box-shadow: inset 2px 0 0 var(--xs-accent) !important; }
+html[data-xin-skin] .horizontal-resize-handle::before, html[data-xin-skin] .horizontal-resize-handle::after,
+html[data-xin-skin] .vertical-resize-handle::before, html[data-xin-skin] .vertical-resize-handle::after { display: none !important; background-image: none !important; }
+html[data-xin-skin] .vertical-resize-handle { background-color: transparent !important; height: 5px !important; box-shadow: inset 0 1px 0 var(--xs-border) !important; }
+
+html[data-xin-skin] .cm-editor, html[data-xin-skin] .cm-scroller, html[data-xin-skin] .cm-content, html[data-xin-skin] .cm-line {
+  background-color: var(--xs-bg) !important; color: var(--xs-text) !important;
+  font-family: "DM Mono", "Source Code Pro", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", monospace !important;
+  line-height: 1.78 !important; -webkit-font-smoothing: antialiased !important;
+}
+html[data-xin-skin] .cm-line, html[data-xin-skin] .cm-line span { font-style: normal !important; filter: none !important; }
+html[data-xin-skin] .cm-gutters { background-color: var(--xs-side) !important; color: var(--xs-muted) !important; border-right: 1px solid var(--xs-border) !important; font-family: "DM Mono", "Source Code Pro", monospace !important; line-height: 1.78 !important; }
+html[data-xin-skin] .cm-editor .cm-activeLine, html[data-xin-skin] .cm-editor.cm-focused .cm-activeLine { background-color: var(--xs-active-line) !important; }
+html[data-xin-skin] .cm-editor .cm-activeLineGutter { background-color: var(--xs-active-line) !important; color: var(--xs-text) !important; font-weight: 600 !important; }
+html[data-xin-skin] .cm-cursor, html[data-xin-skin] .cm-dropCursor { border-left-color: var(--xs-accent) !important; border-left-width: 2px !important; }
+html[data-xin-skin] .cm-selectionBackground, html[data-xin-skin] ::selection { background-color: var(--xs-accent-soft) !important; }
+
+html[data-xin-skin] .cm-editor .tok-typeName, html[data-xin-skin] .cm-editor .tok-keyword { color: var(--xs-tok-cmd) !important; }
+html[data-xin-skin] .cm-editor .tok-attributeValue, html[data-xin-skin] .cm-editor .tok-tagName { color: var(--xs-tok-env) !important; }
+html[data-xin-skin] .cm-editor .tok-literal { color: var(--xs-tok-math) !important; font-weight: 500 !important; }
+html[data-xin-skin] .cm-editor .tok-string { color: var(--xs-tok-str) !important; }
+html[data-xin-skin] .cm-editor .tok-comment { color: var(--xs-tok-com) !important; }
+html[data-xin-skin] .cm-editor .tok-punctuation { color: var(--xs-muted) !important; }
+
+html[data-xin-mode="light"], html[data-xin-mode="light"] body, html[data-xin-mode="light"] .cm-scroller, html[data-xin-mode="light"] .pdfjs-viewer { color-scheme: light !important; scrollbar-color: var(--xs-border) transparent !important; scrollbar-width: thin !important; }
+html[data-xin-mode="dark"], html[data-xin-mode="dark"] body, html[data-xin-mode="dark"] .cm-scroller, html[data-xin-mode="dark"] .pdfjs-viewer { color-scheme: dark !important; scrollbar-color: rgba(255,255,255,0.22) transparent !important; scrollbar-width: thin !important; }
+html[data-xin-skin] *::-webkit-scrollbar { width: 7px !important; height: 7px !important; }
+html[data-xin-skin] *::-webkit-scrollbar-track { background: transparent !important; }
+html[data-xin-mode="light"] *::-webkit-scrollbar-thumb { background-color: var(--xs-border) !important; border-radius: 9999px !important; }
+html[data-xin-mode="dark"] *::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.20) !important; border-radius: 9999px !important; }
+
+html[data-xin-skin] .modal-content, html[data-xin-skin] .modal-body, html[data-xin-skin] .dropdown-menu, html[data-xin-skin] .card { background-color: var(--xs-bg) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; }
+html[data-xin-skin] .modal-header, html[data-xin-skin] .modal-footer { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; }
+html[data-xin-mode="dark"] .modal-content .btn-close { filter: invert(1) brightness(1.8) !important; opacity: 0.85 !important; }
+html[data-xin-mode="dark"] .modal-content [aria-selected="true"], html[data-xin-mode="dark"] .modal-content [aria-current="page"], html[data-xin-mode="dark"] .modal-content .nav-link.active, html[data-xin-mode="dark"] .project-list-sidebar .nav-link.active { background-color: var(--xs-accent-soft) !important; color: var(--xs-text) !important; }
+html[data-xin-mode="dark"] .modal-content select, html[data-xin-mode="dark"] .modal-content input { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; white-space: nowrap !important; padding-right: 28px !important; }
+html[data-xin-mode="dark"] .modal-content .form-check-input:checked { background-color: var(--xs-accent) !important; border-color: var(--xs-accent) !important; }
+html[data-xin-skin] .hotkeys-modal .combination, html[data-xin-skin] kbd { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border: 1px solid var(--xs-border) !important; box-shadow: 0 1px 0 var(--xs-border) !important; border-radius: 5px !important; padding: 2px 7px !important; font-family: "DM Mono", "Source Code Pro", monospace !important; font-size: 12px !important; font-weight: 500 !important; }
+html[data-xin-skin] .hotkeys-modal .description { color: var(--xs-text) !important; }
+
+html[data-xin-pdf="warm"] .pdfjs-viewer .page { filter: sepia(11%) brightness(99%) contrast(98%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.09) !important; }
+html[data-xin-pdf="sepia"] .pdfjs-viewer .page { filter: sepia(22%) brightness(97%) contrast(96%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.12) !important; }
+html[data-xin-pdf="dark"] .pdfjs-viewer .page { filter: invert(88%) hue-rotate(180deg) brightness(96%) contrast(92%) !important; border-radius: 5px; }
+
+#xin-skin-fab { position: fixed; right: 16px; bottom: 16px; z-index: 99999; display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--xs-border, rgba(128,128,128,0.28)); background: var(--xs-side, rgba(250,248,244,0.94)); color: var(--xs-text, #1a1816); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.16); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; transition: transform 0.15s ease, opacity 0.15s ease; opacity: 0.86; }
+#xin-skin-fab:hover { opacity: 1; transform: translateY(-1px); }
+#xin-skin-panel { position: fixed; right: 16px; bottom: 54px; z-index: 99999; width: 320px; max-height: 78vh; overflow-y: auto; padding: 13px 14px; border-radius: 13px; border: 1px solid var(--xs-border, rgba(128,128,128,0.25)); background: var(--xs-bg, rgba(252,250,246,0.98)); color: var(--xs-text, #1a1816); box-shadow: 0 16px 40px rgba(0,0,0,0.24); backdrop-filter: blur(14px); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; display: none; }
+#xin-skin-panel.open { display: block; }
+#xin-skin-panel .xs-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+#xin-skin-panel .xs-label { font-size: 11px; color: var(--xs-muted, #6e6559); margin: 9px 0 5px; font-weight: 500; }
+#xin-skin-panel .xs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#xin-skin-panel .xs-btn { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--xs-border, #dfd9cd); background: var(--xs-side, #fff); color: var(--xs-text, #1a1816); font-size: 11.5px; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; }
+#xin-skin-panel .xs-btn:hover { border-color: var(--xs-accent, #2d6a4f); }
+#xin-skin-panel .xs-btn.active { border-color: var(--xs-accent, #2d6a4f); background: var(--xs-accent-soft, rgba(45,106,79,0.14)); color: var(--xs-accent, #1b4332); font-weight: 600; }
+#xin-skin-panel .xs-swatches { display: inline-flex; gap: 2px; flex-shrink: 0; }
+#xin-skin-panel .xs-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.28); }
+#xin-skin-panel .xs-row { display: flex; gap: 5px; flex-wrap: wrap; }
+#xin-skin-panel .xs-chip { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--xs-border, #dfd9cd); background: var(--xs-side, #fff); color: var(--xs-text, #1a1816); font-size: 11px; cursor: pointer; }
+#xin-skin-panel .xs-chip.active { background: var(--xs-accent, #2d6a4f); color: #fff; border-color: var(--xs-accent, #2d6a4f); }
+#xin-skin-panel .xs-slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+#xin-skin-panel .xs-slider-row input[type="range"] { flex: 1; cursor: pointer; accent-color: var(--xs-accent, #2d6a4f); }
+#xin-skin-panel .xs-size-val { font-family: monospace; font-size: 11px; min-width: 34px; text-align: right; }
+#xin-skin-panel .xs-switch { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--xs-border, #e6e0d4); }
+/* === 精致现代按钮精修（重新编译 / 共享 / 代码可视化开关 / 编辑胶囊） === */
+html[data-xin-skin] .compile-button-group {
+  border-radius: 7px !important;
+  overflow: visible !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.10), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  height: 28px !important;
+  align-items: stretch !important;
+}
+html[data-xin-skin] .compile-button-group .compile-button {
+  border-radius: 7px 0 0 7px !important;
+  padding: 0 12px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  height: 28px !important;
+  line-height: 28px !important;
+  border: none !important;
+  box-shadow: none !important;
+  transition: background-color 0.16s ease, filter 0.16s ease !important;
+}
+html[data-xin-skin] .compile-button-group .compile-dropdown-toggle {
+  border-radius: 0 7px 7px 0 !important;
+  padding: 0 7px !important;
+  height: 28px !important;
+  border: none !important;
+  border-left: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .compile-button-group .compile-button:hover,
+html[data-xin-skin] .compile-button-group .compile-dropdown-toggle:hover {
+  filter: brightness(1.06) !important;
+}
+
+/* 顶部「共享」主按钮同步精致现代圆角 */
+html[data-xin-skin] .ide-redesign-toolbar .btn-primary {
+  border-radius: 7px !important;
+  height: 26px !important;
+  padding: 0 11px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.02em !important;
+  border: none !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.09), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+}
+
+/* 「代码 | 可视化」分段开关精修 */
+html[data-xin-skin] .toggle-switch {
+  border-radius: 7px !important;
+  padding: 2px !important;
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+}
+html[data-xin-skin] .toggle-switch-label {
+  border-radius: 5px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 2px 9px !important;
+}
+
+/* 「编辑 ▾」模式切换胶囊精修 */
+html[data-xin-skin] .review-mode-switcher-toggle-button {
+  border-radius: 7px !important;
+  height: 26px !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  border: 1px solid var(--xs-border) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
+}
+
+/* === 修复 CodeMirror 6 鼠标拖拽选中底色被 .cm-content/.cm-line 遮挡的问题 === */
+html[data-xin-skin] .cm-scroller,
+html[data-xin-skin] .cm-content,
+html[data-xin-skin] .cm-line {
+  background-color: transparent !important;
+}
+html[data-xin-skin] .cm-editor .cm-activeLine,
+html[data-xin-skin] .cm-editor.cm-focused .cm-activeLine {
+  background-color: var(--xs-active-line) !important;
+}
+html[data-xin-mode="light"] .cm-editor .cm-selectionBackground,
+html[data-xin-mode="light"] .cm-editor.cm-focused .cm-selectionBackground,
+html[data-xin-mode="light"] .cm-editor ::selection {
+  background-color: color-mix(in srgb, var(--xs-accent) 26%, transparent) !important;
+}
+html[data-xin-mode="dark"] .cm-editor .cm-selectionBackground,
+html[data-xin-mode="dark"] .cm-editor.cm-focused .cm-selectionBackground,
+html[data-xin-mode="dark"] .cm-editor ::selection {
+  background-color: color-mix(in srgb, var(--xs-accent) 38%, transparent) !important;
+}
+
+/* === 顶部栏全元素绝对垂直居中对齐精修 === */
+html[data-xin-skin] .ide-redesign-toolbar {
+  display: flex !important;
+  align-items: center !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html[data-xin-skin] .ide-redesign-toolbar > *,
+html[data-xin-skin] .ide-redesign-toolbar-menu,
+html[data-xin-skin] .ide-redesign-toolbar-right,
+html[data-xin-skin] .ide-redesign-toolbar-left,
+html[data-xin-skin] .ide-redesign-toolbar .btn-group,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown {
+  display: flex !important;
+  align-items: center !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+html[data-xin-skin] .ide-redesign-toolbar button,
+html[data-xin-skin] .ide-redesign-toolbar a,
+html[data-xin-skin] .ide-redesign-toolbar .menu-bar-toggle,
+html[data-xin-skin] .ide-redesign-toolbar .btn-primary {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  height: 26px !important;
+  line-height: 1 !important;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  vertical-align: middle !important;
+}
+html[data-xin-skin] .ide-redesign-toolbar .material-symbols,
+html[data-xin-skin] .ide-redesign-toolbar svg {
+  display: inline-flex !important;
+  align-items: center !important;
+  vertical-align: middle !important;
+  line-height: 1 !important;
+}
+
+/* === 修复可视化与代码模式下选中出现双层叠色重影的问题 === */
+/* CodeMirror 6 使用 .cm-selectionBackground 独立绘制选区，必须保持原生 ::selection 透明，避免双层叠加错位 */
+html[data-xin-skin] .cm-content ::selection,
+html[data-xin-skin] .cm-line ::selection {
+  background-color: transparent !important;
+}
+html[data-xin-mode="light"] .cm-editor .cm-selectionBackground,
+html[data-xin-mode="light"] .cm-editor.cm-focused .cm-selectionBackground {
+  background-color: color-mix(in srgb, var(--xs-accent) 22%, transparent) !important;
+  border-radius: 3px !important;
+}
+html[data-xin-mode="dark"] .cm-editor .cm-selectionBackground,
+html[data-xin-mode="dark"] .cm-editor.cm-focused .cm-selectionBackground {
+  background-color: color-mix(in srgb, var(--xs-accent) 32%, transparent) !important;
+  border-radius: 3px !important;
+}
+
+/* === 侧边栏图标去白块 + 样机同款透明柔和态 + 底部对齐精修 === */
+html[data-xin-skin],
+html[data-xin-skin] [data-theme],
+html[data-xin-skin] body {
+  --ide-rail-link-background: transparent !important;
+  --ide-rail-link-hover-background: var(--xs-accent-soft) !important;
+  --ide-rail-color: var(--xs-muted) !important;
+  --ide-rail-link-hover-color: var(--xs-text) !important;
+  --ide-rail-link-active-background: var(--xs-accent-soft) !important;
+  --ide-rail-link-active-color: var(--xs-accent) !important;
+}
+
+/* 彻底清除左侧图标栏（含底部 ? 与 设置 图标）的白色方块底色，对齐居中 */
+html[data-xin-skin] .rail-tabs button,
+html[data-xin-skin] .ide-react-rail button,
+html[data-xin-skin] .rail-links button,
+html[data-xin-skin] .rail-links a {
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-xin-skin] .rail-tabs button:hover,
+html[data-xin-skin] .ide-react-rail button:hover,
+html[data-xin-skin] .rail-links button:hover,
+html[data-xin-skin] .rail-links a:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .rail-tabs button[aria-selected="true"],
+html[data-xin-skin] .rail-tabs button.active,
+html[data-xin-skin] .ide-react-rail button[aria-selected="true"],
+html[data-xin-skin] .ide-react-rail button.active {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+/* 去掉激活图标下方那条生硬的粗底条，对齐样机纯圆角柔底 */
+html[data-xin-skin] .rail-tabs button::after,
+html[data-xin-skin] .ide-react-rail button::after {
+  display: none !important;
+}
+
+/* 底部「> 文件大纲」去掉突兀白底块，无缝融入侧栏，与底部对齐 */
+html[data-xin-skin] .outline-header,
+html[data-xin-skin] .outline-pane-header,
+html[data-xin-skin] .file-tree-outline-panel-group .outline-header,
+html[data-xin-skin] .file-tree-outline-panel-group [class*="outline"] button {
+  background-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* 右下角「🎨 皮肤」按钮略微上移，避开 PDF 底部横向滚动条 */
+#xin-skin-fab {
+  bottom: 24px !important;
+  right: 20px !important;
+}
+#xin-skin-panel {
+  bottom: 62px !important;
+  right: 20px !important;
+}
+
+/* === 全局中英文字体分开统一 + 全局字号控制 === */
+html[data-xin-font],
+html[data-xin-font] body,
+html[data-xin-font] .ide-redesign-toolbar,
+html[data-xin-font] .file-tree,
+html[data-xin-font] .editor-tabs-row,
+html[data-xin-font] .modal-content {
+  font-family: var(--xin-ui-font) !important;
+}
+html[data-xin-font] .cm-editor,
+html[data-xin-font] .cm-scroller,
+html[data-xin-font] .cm-content,
+html[data-xin-font] .cm-line {
+  font-family: var(--xin-code-font) !important;
+}
+html[data-xin-font] .cm-gutters {
+  font-family: var(--xin-en-font), monospace !important;
+}
+html[data-xin-fontsize] body,
+html[data-xin-fontsize] .file-tree,
+html[data-xin-fontsize] .editor-tabs-row,
+html[data-xin-fontsize] .ide-redesign-toolbar .menu-bar-toggle,
+html[data-xin-fontsize] .modal-body {
+  font-size: var(--xin-ui-size) !important;
+}
+html[data-xin-fontsize] .cm-editor,
+html[data-xin-fontsize] .cm-content,
+html[data-xin-fontsize] .cm-line,
+html[data-xin-fontsize] .cm-gutters {
+  font-size: var(--xin-code-size) !important;
+}
+#xin-skin-panel .xs-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+#xin-skin-panel .xs-select {
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--xs-border, #dfd9cd);
+  background: var(--xs-side, #fff);
+  color: var(--xs-text, #1a1816);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+/* === 16. 彻底消除分隔条白缝 + 自动隐藏 < 按钮 + 底部 ⚙ 与「文件大纲」水平对齐 === */
+html[data-xin-skin] .ide-redesign-main,
+html[data-xin-skin] .ide-react-main {
+  background-color: var(--xs-bg) !important;
+}
+
+/* 竖向分隔条：消除透明露白缝，改为 1px 细线 + 悬停才显露折叠 < 按钮 */
+html[data-xin-skin] .horizontal-resize-handle {
+  width: 1px !important;
+  min-width: 1px !important;
+  background-color: var(--xs-border) !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+html[data-xin-skin] .horizontal-resize-handle:hover {
+  background-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 1px var(--xs-accent) !important;
+}
+html[data-xin-skin] .horizontal-resize-handle .custom-toggler {
+  opacity: 0 !important;
+  background-color: var(--xs-accent) !important;
+  color: #ffffff !important;
+  border-radius: 9999px !important;
+  transition: opacity 0.16s ease !important;
+}
+html[data-xin-skin] .horizontal-resize-handle:hover .custom-toggler,
+html[data-xin-skin] .horizontal-resize-handle .custom-toggler:hover {
+  opacity: 0.92 !important;
+}
+
+/* 横向分隔条（文件树与文件大纲之间）：去掉灰色胶囊块，改为 1px 细线 */
+html[data-xin-skin] .vertical-resize-handle {
+  height: 1px !important;
+  min-height: 1px !important;
+  background-color: var(--xs-border) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .vertical-resize-handle > * {
+  opacity: 0 !important;
+  transition: opacity 0.15s ease !important;
+}
+html[data-xin-skin] .vertical-resize-handle:hover > * {
+  opacity: 0.7 !important;
+}
+
+/* 底部 ⚙ 图标与「> 文件大纲」同一水平线对齐 */
+html[data-xin-skin] .outline-header,
+html[data-xin-skin] .outline-pane-header,
+html[data-xin-skin] .file-tree-outline-panel-group [class*="outline-header"] {
+  height: 36px !important;
+  min-height: 36px !important;
+  display: flex !important;
+  align-items: center !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+html[data-xin-skin] .ide-react-rail .rail-links,
+html[data-xin-skin] .rail-tabs + div {
+  padding-bottom: 4px !important;
+}
+
+/* === 17. 全局 UI 按键、菜单、标签页与侧边栏字体与字号完全统一（13px + 现代中英无衬线） === */
+html[data-xin-skin] .ide-redesign-toolbar,
+html[data-xin-skin] .ide-redesign-toolbar button,
+html[data-xin-skin] .ide-redesign-toolbar a,
+html[data-xin-skin] .ide-redesign-toolbar .menu-bar-toggle,
+html[data-xin-skin] .ide-redesign-toolbar .btn-primary,
+html[data-xin-skin] .editor-tabs-container,
+html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .editor-tabs-row button,
+html[data-xin-skin] .editor-tabs-row a,
+html[data-xin-skin] .compile-button-group .compile-button,
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .pdf-toolbar button,
+html[data-xin-skin] .toggle-switch-label,
+html[data-xin-skin] .review-mode-switcher-toggle-button,
+html[data-xin-skin] .review-mode-switcher-toggle-label,
+html[data-xin-skin] .file-tree,
+html[data-xin-skin] .file-tree .entity-name,
+html[data-xin-skin] .rail-panel-header,
+html[data-xin-skin] .outline-header {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif !important;
+  font-size: 13px !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* 统一按钮字重（避免「代码|可视化」过粗而「共享/菜单」偏细） */
+html[data-xin-skin] .compile-button-group .compile-button,
+html[data-xin-skin] .ide-redesign-toolbar .btn-primary,
+html[data-xin-skin] .toggle-switch-label,
+html[data-xin-skin] .review-mode-switcher-toggle-button {
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .ide-redesign-toolbar .menu-bar-toggle,
+html[data-xin-skin] .editor-tabs-row button,
+html[data-xin-skin] .file-tree .entity-name {
+  font-weight: 400 !important;
+}
+html[data-xin-skin] .editor-tabs-row [aria-selected="true"],
+html[data-xin-skin] .editor-tabs-row .active,
+html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name {
+  font-weight: 500 !important;
+}
+/* === 18. 全站中英文彻底统一：所有英文=DM Mono，所有中文=微软雅黑/苹方，全站等大 13px（不破坏图标字体） === */
+html[data-xin-skin],
+html[data-xin-skin] body,
+html[data-xin-skin] button:not(.material-symbols),
+html[data-xin-skin] input,
+html[data-xin-skin] select,
+html[data-xin-skin] textarea,
+html[data-xin-skin] .ide-redesign-toolbar,
+html[data-xin-skin] .ide-redesign-toolbar button,
+html[data-xin-skin] .ide-redesign-toolbar a,
+html[data-xin-skin] .ide-redesign-toolbar span:not(.material-symbols),
+html[data-xin-skin] .editor-tabs-container,
+html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .editor-tabs-row button,
+html[data-xin-skin] .editor-tabs-row span:not(.material-symbols),
+html[data-xin-skin] .compile-button-group .compile-button,
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .pdf-toolbar button,
+html[data-xin-skin] .pdf-toolbar span:not(.material-symbols),
+html[data-xin-skin] .toggle-switch-label,
+html[data-xin-skin] .review-mode-switcher-toggle-button,
+html[data-xin-skin] .review-mode-switcher-toggle-label,
+html[data-xin-skin] .file-tree,
+html[data-xin-skin] .file-tree span:not(.material-symbols),
+html[data-xin-skin] .rail-panel-header,
+html[data-xin-skin] .outline-header,
+html[data-xin-skin] .outline-pane,
+html[data-xin-skin] .modal-content,
+html[data-xin-skin] .cm-editor,
+html[data-xin-skin] .cm-scroller,
+html[data-xin-skin] .cm-content,
+html[data-xin-skin] .cm-line,
+html[data-xin-skin] .cm-gutters {
+  font-family: "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+  font-size: 13px !important;
+}
+
+/* === 19. 精准复刻样机文件标签页 (.editor-file-tab.tab-selected .editor-file-tab-content) === */
+html[data-xin-skin] .editor-file-tab,
+html[data-xin-skin] .editor-file-tab.tab-selected,
+html[data-xin-skin] .editor-tabs-row [aria-selected="true"] {
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border-right: none !important;
+  padding: 4px 3px 0 3px !important;
+}
+html[data-xin-skin] .editor-file-tab .editor-file-tab-content {
+  background-color: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 7px 7px 0 0 !important;
+  color: var(--xs-muted) !important;
+  padding: 4px 10px !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+html[data-xin-skin] .editor-file-tab:not(.tab-selected) .editor-file-tab-content:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .editor-file-tab.tab-selected .editor-file-tab-content {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: none !important;
+  border-bottom: 2px solid var(--xs-accent) !important;
+  border-radius: 7px 7px 0 0 !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .editor-file-tab .editor-file-tab-icon {
+  opacity: 0.55 !important;
+}
+
+/* === 20. 统一所有绿色主按钮及其内部 span 的字重（重新编译 / 共享 / 代码|可视化） === */
+html[data-xin-skin] .btn-primary,
+html[data-xin-skin] .btn-primary span:not(.material-symbols),
+html[data-xin-skin] .compile-button-group .compile-button,
+html[data-xin-skin] .compile-button-group .compile-button span:not(.material-symbols),
+html[data-xin-skin] .toggle-switch-input:checked + .toggle-switch-label {
+  font-weight: 600 !important;
+}
+
+/* === 21. 修复「重新编译 ▾」下拉菜单被裁切 + 箭头绝对居中 + 最后 4 处细节收尾 === */
+html[data-xin-skin] .compile-button-group {
+  overflow: visible !important;
+}
+html[data-xin-skin] .compile-button-group .compile-dropdown-toggle {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 7px !important;
+  line-height: 1 !important;
+}
+html[data-xin-skin] .compile-button-group .compile-dropdown-toggle .material-symbols,
+html[data-xin-skin] .compile-button-group .compile-dropdown-toggle svg {
+  margin: 0 !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* 多标签页右边缘柔和渐隐 */
+html[data-xin-skin] .editor-tabs-row {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
+}
+
+/* 皮肤面板细节：复选框跟随主题色 + 名称与色点间距 */
+#xin-skin-panel #xs-compact {
+  accent-color: var(--xs-accent, #2d6a4f) !important;
+}
+#xin-skin-panel .xs-swatches {
+  margin-left: 6px !important;
+}

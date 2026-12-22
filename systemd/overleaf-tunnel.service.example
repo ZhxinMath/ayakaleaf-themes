@@ -1,0 +1,15 @@
+[Unit]
+Description=Overleaf reverse SSH tunnel to public cloud proxy
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=YOUR_LOCAL_USER
+Group=YOUR_LOCAL_USER
+Environment=AUTOSSH_GATETIME=0
+ExecStart=/usr/bin/autossh -M 0 -N -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -i /home/YOUR_LOCAL_USER/.ssh/overleaf_tunnel_ed25519 -R 127.0.0.1:18088:127.0.0.1:8088 YOUR_CLOUD_USER@YOUR_CLOUD_IP
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
