@@ -388,6 +388,11 @@
         contentObserver.disconnect();
         observedContent = content;
         contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
+        const scroller = content.closest('.cm-scroller');
+        if (scroller && !scroller.__xinVeScroll) {
+          scroller.__xinVeScroll = true;
+          scroller.addEventListener('scroll', scheduleScan, { passive: true });
+        }
         scheduleScan();
       } else if (!content && observedContent) {
         contentObserver.disconnect();
