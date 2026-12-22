@@ -726,6 +726,10 @@ html[data-xin-skin] [data-assistant-panel] .rail-panel-title {
   font-weight: 600 !important;
   color: var(--xs-text) !important;
   margin: 0 !important;
+  min-width: 0 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
 }
 html[data-xin-skin] [data-assistant-panel] .rail-panel-title::before {
   content: "" !important;
@@ -778,10 +782,10 @@ html[data-xin-skin] [data-assistant-panel] .rounded.overflow-hidden {
   border-radius: 10px !important;
 }
 
-/* 开场快捷提示：自适应 1~2 列圆角卡片网格（窄侧栏自动单列绝不裁切，宽面板自动双列） */
+/* 开场快捷提示：自适应 1~N 列圆角卡片网格（即使侧栏拉到极窄 < 175px 也 100% 不溢出） */
 html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden {
   display: grid !important;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)) !important;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr)) !important;
   gap: 8px !important;
   background-color: transparent !important;
   border: none !important;
@@ -1237,17 +1241,21 @@ html[data-xin-zen] #xin-bottom-dock {
   flex-shrink: 0;
 }
 .xbr-select {
-  max-width: 240px;
-  min-width: 140px;
-  height: 24px;
-  padding: 0 6px;
-  border-radius: 6px;
-  border: 1px solid var(--xs-border, #d8d0c2);
-  background: var(--xs-bg, #fff);
-  color: var(--xs-text, #1a1816);
-  font-family: inherit;
-  font-size: 12px;
-  outline: none;
+  max-width: 280px !important;
+  min-width: 160px !important;
+  height: 26px !important;
+  line-height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--xs-border, #d8d0c2) !important;
+  background: var(--xs-bg, #fff) !important;
+  color: var(--xs-text, #1a1816) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  outline: none !important;
 }
 .xbr-select:focus {
   border-color: var(--xs-accent, #2d6a4f);
@@ -1318,12 +1326,12 @@ html[data-xin-zen] #xin-bottom-dock {
   word-break: break-word;
 }
 .xbr-cmd {
-  color: var(--xs-accent, #2d6a4f);
-  font-weight: 500;
+  color: var(--xs-accent, #2d6a4f) !important;
+  font-weight: 500 !important;
 }
 .xbr-com {
-  color: var(--xs-muted, #8a8174);
-  opacity: 0.78;
+  color: var(--xs-muted, #8a8174) !important;
+  opacity: 0.78 !important;
 }
 
 
