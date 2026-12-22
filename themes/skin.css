@@ -2249,6 +2249,248 @@ html[data-xin-skin] .xah-msg {
   font-size: 13px !important;
 }
 
+/* === 34. 管理后台全套页面 (/admin, /admin/user, /admin/project) 极简美学重构 === */
+/* 修复 /admin 顶栏品牌名近乎不可见 + 统一所有后台页面顶栏按钮风格 */
+html[data-xin-skin] {
+  --navbar-title-color: var(--xs-text) !important;
+}
+html[data-xin-skin] .navbar-main .navbar-brand,
+html[data-xin-skin] .navbar-main .navbar-brand .navbar-title,
+html[data-xin-skin] .navbar-main .navbar-brand * {
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-weight: 600 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn,
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn-primary,
+html[data-xin-skin] .navbar-main .nav-link {
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  padding: 5px 11px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn:hover,
+html[data-xin-skin] .navbar-main .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-accent) !important;
+}
+
+/* 兼容 /admin 的 <div id="main-content" class="content content-alt"> */
+html[data-xin-skin] #main-content.content.content-alt,
+html[data-xin-skin] .content.content-alt {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  min-height: calc(100vh - 102px) !important;
+  padding-bottom: 72px !important;
+}
+/* 营销/后台页右下角「皮肤」悬浮球上移至页脚上方，彻底不压页脚 */
+body.thin-footer #xin-skin-fab {
+  bottom: 62px !important;
+  right: 20px !important;
+}
+body.thin-footer #xin-skin-panel {
+  bottom: 100px !important;
+  right: 20px !important;
+}
+
+/* 1. 传统 /admin 卡片、标题、选项卡与表单精修 */
+html[data-xin-skin] #main-content > .container {
+  max-width: 960px !important;
+  padding-top: 28px !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) > .card-body {
+  padding: 24px 28px 28px !important;
+}
+html[data-xin-skin] #main-content .page-header {
+  border-bottom: none !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+html[data-xin-skin] #main-content .page-header h1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 !important;
+}
+
+/* 选项卡栏（System Messages / Open Sockets / Open/Close Editor） */
+html[data-xin-skin] .ol-tabs .nav-tabs,
+html[data-xin-skin] nav.admin-panel-tabs.nav {
+  border-bottom: 1px solid var(--xs-border) !important;
+  gap: 6px !important;
+  margin-bottom: 20px !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link {
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 7px 7px 0 0 !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: color 0.14s ease, background-color 0.14s ease !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link:hover,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link:hover {
+  color: var(--xs-text) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link.active,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link.active {
+  color: var(--xs-accent) !important;
+  border-bottom: 2px solid var(--xs-accent) !important;
+  font-weight: 600 !important;
+}
+
+/* 去掉 System Messages 顶部多余的第一条 <hr> 造成的双横线 */
+html[data-xin-skin] #system-messages > hr:first-child {
+  display: none !important;
+}
+html[data-xin-skin] #system-messages hr {
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 20px 0 !important;
+}
+html[data-xin-skin] #system-messages .form-group {
+  margin-bottom: 14px !important;
+}
+html[data-xin-skin] #system-messages .form-label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] #system-messages .form-control,
+html[data-xin-skin] .admin-panel-container input.form-control,
+html[data-xin-skin] .admin-panel-container input[type="search"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 6px 12px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] #system-messages .form-control,
+html[data-xin-mode="light"] .admin-panel-container input.form-control {
+  background-color: #ffffff !important;
+}
+html[data-xin-skin] #system-messages .form-control:focus,
+html[data-xin-skin] .admin-panel-container input.form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: 0 0 0 3px var(--xs-accent-soft) !important;
+}
+
+/* Open Sockets 空状态提示 */
+html[data-xin-skin] #open-sockets:empty::after {
+  content: "当前暂无活跃的实时编辑 Socket 连接。";
+  display: block;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--xs-muted);
+  background: var(--xs-bg);
+  border: 1px dashed var(--xs-border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+/* Open/Close Editor 操作区块卡片化 + 区分危险/恢复按钮色 */
+html[data-xin-skin] #open-close-editor .row-spaced {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html[data-xin-skin] #open-close-editor .row-spaced p.small {
+  margin: 0 !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+/* 后台所有按钮统一 8px 圆角（告别大胶囊） */
+html[data-xin-skin] #main-content .btn-primary,
+html[data-xin-skin] .admin-panel-container .btn-primary,
+html[data-xin-skin] #open-close-editor form[action="/admin/openEditor"] .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: #ffffff !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] #main-content .btn-danger,
+html[data-xin-skin] .admin-panel-container .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: rgba(192, 57, 43, 0.08) !important;
+  border: 1px solid rgba(192, 57, 43, 0.36) !important;
+  color: #c0392b !important;
+  box-shadow: none !important;
+  transition: all 0.15s ease !important;
+}
+html[data-xin-skin] #main-content .btn-danger:hover,
+html[data-xin-skin] .admin-panel-container .btn-danger:hover {
+  background-color: #c0392b !important;
+  border-color: #c0392b !important;
+  color: #ffffff !important;
+}
+/* 弹窗禁用主按钮提高可读性（修复「创建账户」弹窗按钮对比度过低） */
+html[data-xin-skin] .modal-content .btn-primary:disabled {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.78 !important;
+  box-shadow: none !important;
+}
+
+/* 2. React 后台页 (/admin/user, /admin/project) 分页底栏与链接统一 */
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link) {
+  color: var(--xs-accent) !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link):hover {
+  text-decoration: underline !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper > div:last-child:has(.admin-panel-pagination) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 14px !important;
+  margin-top: 10px !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper .admin-panel-muted {
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+}
+
+
 /* === 34. 三栏 38px 通栏水平对齐 + 编辑器 1.78 舒适行高 + AI 列表与输入框微对齐 === */
 /* 1. 左栏标题栏 / 中栏标签栏 / 右栏 PDF 工具栏严格统一 38px 高度与底线对齐 */
 html[data-xin-skin] .rail-panel-header,
