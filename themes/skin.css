@@ -1102,17 +1102,19 @@ html[data-xin-zen="split"] .cm-content {
   stroke-linejoin: round !important;
 }
 
-/* 编辑器容器在开启底部停靠时平滑变为上下弹性布局 */
+/* 编辑器容器在开启底部停靠时平滑变为上下弹性布局（保持顶部标签栏固定 36px，仅压缩编辑内容区） */
 .ide-redesign-editor-container {
   display: flex !important;
   flex-direction: column !important;
   height: 100% !important;
   min-height: 0 !important;
 }
-.ide-redesign-editor-container > :not(#xin-bottom-splitter):not(#xin-bottom-dock) {
+html[data-xin-bottom-open="1"] .ide-redesign-editor-container > .editor-tabs-container {
+  flex: 0 0 auto !important;
+  height: auto !important;
   min-height: 0 !important;
 }
-html[data-xin-bottom-open="1"] .ide-redesign-editor-container > :first-child {
+html[data-xin-bottom-open="1"] .ide-redesign-editor-container > .ide-redesign-editor-content {
   flex: 1 1 0 !important;
   min-height: 120px !important;
   overflow: hidden !important;

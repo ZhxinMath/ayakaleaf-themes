@@ -1124,10 +1124,11 @@
         aiSlot.appendChild(host);
         aiDockedBottom = true;
         activeTab = 'ai';
-        // If AI was docked in left rail, close/switch the now-empty left rail pane cleanly
-        const leftRailClose = document.querySelector('.ide-react-rail button[aria-label*="AI" i][aria-selected="true"], .rail-tabs button[aria-selected="true"]');
-        if (savedAiParent && savedAiParent.closest('[data-panel-id="ide-redesign-rail-panel"]')) {
-          const ftBtn = document.querySelector('button[aria-label*="文件树"], button[aria-label*="File tree" i]');
+        // If AI was docked in left sidebar, switch the left sidebar cleanly to File Tree so no blank column remains
+        if (savedAiParent && savedAiParent.closest('[id^="ide-redesign-sidebar-panel-"]')) {
+          const ftBtn =
+            document.querySelector('.ide-react-rail button[aria-label*="文件"], .ide-react-rail button[aria-label*="File" i]') ||
+            document.querySelector('.rail-tabs button:first-of-type, .ide-react-rail button:first-of-type');
           if (ftBtn) ftBtn.click();
         }
         syncDockUI();
@@ -1139,13 +1140,21 @@
       aiDockedBottom = false;
       if (savedAiHost && savedAiParent && document.contains(savedAiParent)) {
         savedAiParent.appendChild(savedAiHost);
+      } else if (savedAiHost) {
+        const aiRailBtn = document.querySelector('.ide-react-rail button[aria-label*="AI" i], .rail-tabs button[aria-label*="AI" i]');
+        if (aiRailBtn) {
+          aiRailBtn.click();
+          setTimeout(() => {
+            const slot = document.querySelector('[id="ide-redesign-sidebar-panel-workbench"] .h-100');
+            if (slot && savedAiHost) slot.appendChild(savedAiHost);
+          }, 120);
+        }
       }
       syncDockUI();
     }
 
     // --- 2. Bottom Reference File Split ---
     function collectDocsFromFiber() {
-      const roots = [document.getElementById('ide-root'), document.getElementById('root'), document.body.firstElementChild];
       const flatten = (folder, prefix = '') => {
         const out = [];
         for (const d of (folder.docs || [])) {
@@ -1156,31 +1165,32 @@
         }
         return out;
       };
-      for (const rootEl of roots) {
-        let start = getFiberFromEl(rootEl);
-        if (!start) continue;
-        while (start.return) start = start.return;
-        const queue = [start];
-        let visited = 0;
-        while (queue.length && visited < 5000) {
-          const node = queue.shift();
-          visited++;
-          const mp = node.memoizedProps;
+      const anchors = [
+        document.querySelector('.ide-redesign-editor-container'),
+        document.querySelector('.ide-redesign-main'),
+        document.querySelector('[data-assistant-panel]'),
+      ].filter(Boolean);
+      for (const el of anchors) {
+        let f = getFiberFromEl(el);
+        let depth = 0;
+        while (f && depth < 120) {
+          const mp = f.memoizedProps;
           if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
             return flatten(mp.value.fileTreeData);
           }
-          let h = node.memoizedState;
+          let h = f.memoizedState;
           let s = 0;
           while (h && s < 25) {
             const v = h.memoizedState;
-            if (v && typeof v === 'object' && Array.isArray(v.docs) && Array.isArray(v.folders)) {
-              return flatten(v);
+            if (v && typeof v === 'object') {
+              if (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) return flatten(v.fileTreeData);
+              if (Array.isArray(v.docs) && Array.isArray(v.folders)) return flatten(v);
             }
             h = h.next;
             s++;
           }
-          if (node.child) queue.push(node.child);
-          if (node.sibling) queue.push(node.sibling);
+          f = f.return;
+          depth++;
         }
       }
       return [];
