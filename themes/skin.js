@@ -1,38 +1,81 @@
 (function () {
-  const KEYS = { skin: 'xin_ol_skin', pdf: 'xin_ol_pdf', compact: 'xin_ol_compact' };
-
-  const THEMES = {
-    'parchment-ivory': { name: '羊皮纸·微暖', mode: 'light', swatches: ['#fbfaf6','#2d6a4f','#9a5b25'], bg:'#fbfaf6', side:'#f3efe6', bar:'#f4f1ea', rail:'#ebe5d8', pdf:'#e7e1d5', border:'#e2dcd0', text:'#1a1816', muted:'#6b6358', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.12)', activeLine:'rgba(138,114,78,0.10)', tokCmd:'#1f5c73', tokEnv:'#9a5b25', tokMath:'#7c3a67', tokStr:'#2d6a4f', tokCom:'#8a8175' },
-    'editorial':       { name: '温润纸感·朱砂', mode: 'light', swatches: ['#F6F3EC','#D94F2A','#2E6F95'], bg:'#FAF8F4', side:'#F3EFE6', bar:'#ECE7DC', rail:'#E5DFD2', pdf:'#E6E0D3', border:'#DDD6C7', text:'#1A1816', muted:'#6C655B', accent:'#D94F2A', accentHover:'#B93E1E', accentSoft:'rgba(217,79,42,0.12)', activeLine:'rgba(217,79,42,0.08)', tokCmd:'#2E6F95', tokEnv:'#D94F2A', tokMath:'#8E44AD', tokStr:'#1E8E5A', tokCom:'#8C8478' },
-    'matcha':          { name: '京都抹茶', mode: 'light', swatches: ['#F2F5EE','#2F7A4D','#B97A18'], bg:'#F7FAF4', side:'#EFF4EA', bar:'#E8EFE2', rail:'#E0E9D8', pdf:'#DFE7D8', border:'#D3DEC9', text:'#1F2E23', muted:'#5B6D5F', accent:'#2F7A4D', accentHover:'#24603C', accentSoft:'rgba(47,122,77,0.13)', activeLine:'rgba(47,122,77,0.09)', tokCmd:'#2B6E7D', tokEnv:'#B97A18', tokMath:'#6B4C9A', tokStr:'#2F7A4D', tokCom:'#748778' },
-    'sakura':          { name: '落樱和纸', mode: 'light', swatches: ['#FDF5F7','#D64572','#7B5CD6'], bg:'#FFF9FA', side:'#FDF2F5', bar:'#F9E8EE', rail:'#F4DCE4', pdf:'#F1E1E7', border:'#EAD4DC', text:'#381A27', muted:'#7D5B69', accent:'#D64572', accentHover:'#B5335C', accentSoft:'rgba(214,69,114,0.12)', activeLine:'rgba(214,69,114,0.08)', tokCmd:'#7B5CD6', tokEnv:'#D64572', tokMath:'#B85D19', tokStr:'#1E8E68', tokCom:'#9A7987' },
-    'latte':           { name: '焦糖拿铁', mode: 'light', swatches: ['#F7F1E8','#B85A1E','#3E6B7E'], bg:'#FAF5EE', side:'#F3EBDF', bar:'#ECE2D3', rail:'#E5D8C5', pdf:'#E4D8C7', border:'#DACBB7', text:'#2F2218', muted:'#786454', accent:'#B85A1E', accentHover:'#964714', accentSoft:'rgba(184,90,30,0.13)', activeLine:'rgba(184,90,30,0.09)', tokCmd:'#3E6B7E', tokEnv:'#B85A1E', tokMath:'#7C4372', tokStr:'#3B7D54', tokCom:'#947F6E' },
-    'mint':            { name: '薄荷海盐', mode: 'light', swatches: ['#EDF7F6','#0D8A7B','#0284C7'], bg:'#F4FAFA', side:'#EBF5F4', bar:'#E2F0EE', rail:'#D7EAE7', pdf:'#D9EAE8', border:'#C9E0DD', text:'#0F2D2B', muted:'#4F706D', accent:'#0D8A7B', accentHover:'#096E62', accentSoft:'rgba(13,138,123,0.13)', activeLine:'rgba(13,138,123,0.09)', tokCmd:'#0284C7', tokEnv:'#B45309', tokMath:'#6D28D9', tokStr:'#0D8A7B', tokCom:'#668784' },
-    'lavender':        { name: '莫奈丁香', mode: 'light', swatches: ['#F4F1FA','#7348D8','#3B6FE0'], bg:'#F8F6FC', side:'#F1ECF9', bar:'#E9E2F5', rail:'#E1D7F2', pdf:'#E4DCF0', border:'#D7CCE8', text:'#251A42', muted:'#695E84', accent:'#7348D8', accentHover:'#5B34B8', accentSoft:'rgba(115,72,216,0.12)', activeLine:'rgba(115,72,216,0.08)', tokCmd:'#3B6FE0', tokEnv:'#7348D8', tokMath:'#C0487B', tokStr:'#1E8E62', tokCom:'#8378A0' },
-    'nordic':          { name: '北欧清透', mode: 'light', swatches: ['#EEF2F8','#2563EB','#7C3AED'], bg:'#F6F8FC', side:'#EDF1F8', bar:'#E5EBF5', rail:'#DCE4F2', pdf:'#E0E7F1', border:'#CFD9E8', text:'#0F172A', muted:'#64748B', accent:'#2563EB', accentHover:'#1D4ED8', accentSoft:'rgba(37,99,235,0.12)', activeLine:'rgba(37,99,235,0.08)', tokCmd:'#2563EB', tokEnv:'#7C3AED', tokMath:'#B45309', tokStr:'#059669', tokCom:'#7C8BA1' },
-    'eink':            { name: '墨水屏 E-Ink', mode: 'light', swatches: ['#F7F7F5','#111110','#76756F'], bg:'#F9F9F7', side:'#F2F2EE', bar:'#EBEBE6', rail:'#E4E4DE', pdf:'#E6E6E0', border:'#D4D4CC', text:'#111110', muted:'#666660', accent:'#1F1F1D', accentHover:'#000000', accentSoft:'rgba(17,17,16,0.10)', activeLine:'rgba(17,17,16,0.06)', tokCmd:'#2B4C6F', tokEnv:'#7C3A1D', tokMath:'#4A3B6B', tokStr:'#1E5E3E', tokCom:'#76756F' },
-    'parchment-linen': { name: '羊皮纸·亚麻', mode: 'light', swatches: ['#f8f3e7','#2d6a4f','#9a5b25'], bg:'#f8f3e7', side:'#ede6d6', bar:'#efe9db', rail:'#e4dbc7', pdf:'#e1d8c5', border:'#d5cab6', text:'#1d1914', muted:'#6d6255', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.13)', activeLine:'rgba(138,114,78,0.11)', tokCmd:'#1f5c73', tokEnv:'#9a5b25', tokMath:'#7c3a67', tokStr:'#2d6a4f', tokCom:'#8a8175' },
-    'catppuccin':      { name: 'Catppuccin', mode: 'dark', swatches: ['#1e1e2e','#cba6f7','#a6e3a1'], bg:'#1e1e2e', side:'#181825', bar:'#181825', rail:'#11111b', pdf:'#11111b', border:'#313244', text:'#e4e9fb', muted:'#a6adc8', accent:'#8839ef', accentHover:'#722bd1', accentSoft:'rgba(203,166,247,0.18)', activeLine:'rgba(255,255,255,0.07)', tokCmd:'#89b4fa', tokEnv:'#f9e2af', tokMath:'#f5c2e7', tokStr:'#a6e3a1', tokCom:'#7f849c' },
-    'tokyo':           { name: 'Tokyo Night', mode: 'dark', swatches: ['#131624','#7DCFFF','#BB9AF7'], bg:'#1a1b26', side:'#16161e', bar:'#131624', rail:'#10121c', pdf:'#10121c', border:'#29304A', text:'#E6ECFF', muted:'#8C96BA', accent:'#7aa2f7', accentHover:'#5d87e6', accentSoft:'rgba(122,162,247,0.18)', activeLine:'rgba(255,255,255,0.06)', tokCmd:'#7DCFFF', tokEnv:'#E0AF68', tokMath:'#BB9AF7', tokStr:'#9ECE6A', tokCom:'#687399' },
-    'nord':            { name: 'Nord 冰蓝', mode: 'dark', swatches: ['#2e3440','#88c0d0','#a3be8c'], bg:'#2e3440', side:'#252a34', bar:'#242933', rail:'#1e222a', pdf:'#20242c', border:'#3b4252', text:'#f2f5fa', muted:'#a9b4c7', accent:'#5e81ac', accentHover:'#4c6d96', accentSoft:'rgba(136,192,208,0.18)', activeLine:'rgba(255,255,255,0.07)', tokCmd:'#88c0d0', tokEnv:'#ebcb8b', tokMath:'#b48ead', tokStr:'#a3be8c', tokCom:'#7b88a1' },
-    'obsidian':        { name: '黑曜流金', mode: 'dark', swatches: ['#090908','#E5B85C','#6EE7B7'], bg:'#12110F', side:'#0D0C0A', bar:'#090908', rail:'#060605', pdf:'#090908', border:'#2A2620', text:'#F9F5EC', muted:'#9C9384', accent:'#C6953B', accentHover:'#A87C2C', accentSoft:'rgba(229,184,92,0.18)', activeLine:'rgba(229,184,92,0.08)', tokCmd:'#93C5FD', tokEnv:'#E5B85C', tokMath:'#F87171', tokStr:'#6EE7B7', tokCom:'#7D7567' },
-    'aurora':          { name: '极光深海', mode: 'dark', swatches: ['#060D14','#2EE6A6','#38BDF8'], bg:'#0C1622', side:'#09121C', bar:'#060D14', rail:'#04090F', pdf:'#060D14', border:'#1B2E42', text:'#EDF8F7', muted:'#82A1B2', accent:'#10B981', accentHover:'#059669', accentSoft:'rgba(46,230,166,0.16)', activeLine:'rgba(56,189,248,0.08)', tokCmd:'#38BDF8', tokEnv:'#FBBF24', tokMath:'#FB7185', tokStr:'#2EE6A6', tokCom:'#628091' },
-    'blueprint':       { name: '工程蓝图', mode: 'dark', swatches: ['#0B1B36','#5CE1FF','#FACC15'], bg:'#0E2244', side:'#0B1B36', bar:'#08152B', rail:'#061022', pdf:'#08152B', border:'#1E3A66', text:'#EBF4FF', muted:'#86A8D6', accent:'#0284C7', accentHover:'#0369A1', accentSoft:'rgba(92,225,255,0.18)', activeLine:'rgba(92,225,255,0.09)', tokCmd:'#5CE1FF', tokEnv:'#FACC15', tokMath:'#FB7185', tokStr:'#6EE7B7', tokCom:'#6D8FBA' },
-    'zelda':           { name: '海拉鲁夜', mode: 'dark', swatches: ['#101B3D','#3CD3FC','#F4DF91'], bg:'#111A36', side:'#0C1329', bar:'#090F22', rail:'#070C1B', pdf:'#090F22', border:'#243259', text:'#E9E1D1', muted:'#9AA3B8', accent:'#2596BE', accentHover:'#1D7A9C', accentSoft:'rgba(60,211,252,0.16)', activeLine:'rgba(244,223,145,0.08)', tokCmd:'#3CD3FC', tokEnv:'#F4DF91', tokMath:'#9EE8FF', tokStr:'#6FD49C', tokCom:'#7C87A1' },
-    'matrix':          { name: '黑客矩阵', mode: 'dark', swatches: ['#040905','#22FF66','#00D4AA'], bg:'#09120B', side:'#060D08', bar:'#040905', rail:'#020603', pdf:'#040905', border:'#17301C', text:'#E6FFEC', muted:'#6CA87C', accent:'#16A34A', accentHover:'#15803D', accentSoft:'rgba(34,255,102,0.16)', activeLine:'rgba(34,255,102,0.08)', tokCmd:'#00D4AA', tokEnv:'#EAB308', tokMath:'#22FF66', tokStr:'#86EFAC', tokCom:'#4E825C' }
+  const KEYS = {
+    skin: 'xin_ol_skin',
+    pdf: 'xin_ol_pdf',
+    compact: 'xin_ol_compact',
+    autoPdf: 'xin_ol_auto_pdf',
+    autoDayNight: 'xin_ol_auto_dn',
+    lastLight: 'xin_ol_last_light',
+    lastDark: 'xin_ol_last_dark'
   };
 
+  // Scientific Eye-Care Palette Table (22 calibrated themes: anti-halation, low-glare, APCA-balanced)
+  const THEMES = {
+    // --- Light Eye-Care (12, top 4 are ergonomic reading benchmarks) ---
+    'parchment-ivory':  { name: '羊皮纸·微暖',   mode: 'light', swatches: ['#fbf8f1','#2d6a4f','#9a5b25'], bg:'#fbf8f1', side:'#f2ede2', bar:'#f4efe5', rail:'#e9e3d5', pdf:'#e6dfd1', border:'#dfd8c9', text:'#28241e', muted:'#686055', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.12)', activeLine:'rgba(138,114,78,0.10)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#857c70' },
+    'flexoki-light':    { name: 'Flexoki 纸墨',  mode: 'light', swatches: ['#FFFCF0','#66800B','#205EA6'], bg:'#FFFCF0', side:'#F2F0E5', bar:'#F4F2E8', rail:'#E6E4D9', pdf:'#EAE7DC', border:'#DAD8CE', text:'#282726', muted:'#6F6E69', accent:'#24837B', accentHover:'#1D6A64', accentSoft:'rgba(36,131,123,0.12)', activeLine:'rgba(111,110,105,0.09)', tokCmd:'#205EA6', tokEnv:'#BC5215', tokMath:'#5E409D', tokStr:'#66800B', tokCom:'#878580' },
+    'everforest-light': { name: 'Everforest 晨露', mode: 'light', swatches: ['#FDF6E3','#5B7D44','#3A94C5'], bg:'#FDF6E3', side:'#F4F0D9', bar:'#F5F1DC', rail:'#EAE4CC', pdf:'#EBE5CE', border:'#DDD6BE', text:'#3B474E', muted:'#707D82', accent:'#4F7739', accentHover:'#3F602D', accentSoft:'rgba(79,119,57,0.12)', activeLine:'rgba(112,125,130,0.09)', tokCmd:'#2F789E', tokEnv:'#B36A22', tokMath:'#9B507A', tokStr:'#4F7739', tokCom:'#768074' },
+    'solarized-light':  { name: 'Solarized 暖纸', mode: 'light', swatches: ['#FDF6E3','#2AA198','#268BD2'], bg:'#FDF6E3', side:'#EEE8D5', bar:'#F2ECD9', rail:'#E5DFCC', pdf:'#E7E1CE', border:'#D8D1BD', text:'#3D5158', muted:'#6C7E84', accent:'#1B7D75', accentHover:'#156660', accentSoft:'rgba(27,125,117,0.12)', activeLine:'rgba(108,126,132,0.09)', tokCmd:'#2276B5', tokEnv:'#B84919', tokMath:'#6C5B9E', tokStr:'#6A8214', tokCom:'#73858A' },
+    'parchment-linen':  { name: '羊皮纸·亚麻',   mode: 'light', swatches: ['#f6f0e3','#2d6a4f','#9a5b25'], bg:'#f6f0e3', side:'#ebe3d2', bar:'#ede6d6', rail:'#e2d9c5', pdf:'#dfd5c1', border:'#d3c7b2', text:'#29241d', muted:'#6a6053', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.13)', activeLine:'rgba(138,114,78,0.11)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#847b6f' },
+    'editorial':        { name: '温润纸感·朱砂', mode: 'light', swatches: ['#FAF7F0','#C64928','#2E6F95'], bg:'#FAF7F0', side:'#F2EDE3', bar:'#ECE6DA', rail:'#E4DDD0', pdf:'#E5DFD2', border:'#DBD3C4', text:'#26231E', muted:'#6A6359', accent:'#C64928', accentHover:'#A83C1F', accentSoft:'rgba(198,73,40,0.12)', activeLine:'rgba(198,73,40,0.08)', tokCmd:'#2B678A', tokEnv:'#B84727', tokMath:'#7F4299', tokStr:'#277E54', tokCom:'#877F73' },
+    'matcha':           { name: '京都抹茶',      mode: 'light', swatches: ['#F5F8F1','#2F7A4D','#A87018'], bg:'#F5F8F1', side:'#ECF2E6', bar:'#E7EFE0', rail:'#DFE8D6', pdf:'#DEE6D6', border:'#D1DCC6', text:'#233026', muted:'#5C6D60', accent:'#2F7A4D', accentHover:'#24603C', accentSoft:'rgba(47,122,77,0.13)', activeLine:'rgba(47,122,77,0.09)', tokCmd:'#2B6A78', tokEnv:'#A86D18', tokMath:'#694C94', tokStr:'#2F7A4D', tokCom:'#728576' },
+    'sakura':           { name: '落樱和纸',      mode: 'light', swatches: ['#FDF7F8','#C2436B','#6E53C2'], bg:'#FDF7F8', side:'#F8EEF1', bar:'#F5E6EB', rail:'#EEDAE1', pdf:'#EDE0E5', border:'#E4CFD7', text:'#3A212C', muted:'#785A66', accent:'#C2436B', accentHover:'#A33457', accentSoft:'rgba(194,67,107,0.12)', activeLine:'rgba(194,67,107,0.08)', tokCmd:'#6A50BA', tokEnv:'#B84267', tokMath:'#A6591E', tokStr:'#247D5E', tokCom:'#927581' },
+    'latte':            { name: '焦糖拿铁',      mode: 'light', swatches: ['#F9F4EC','#A8551E','#3E6B7E'], bg:'#F9F4EC', side:'#F1E8DC', bar:'#EAE0D1', rail:'#E3D6C3', pdf:'#E2D6C5', border:'#D7C8B4', text:'#31251B', muted:'#756252', accent:'#A8551E', accentHover:'#8A4416', accentSoft:'rgba(168,85,30,0.13)', activeLine:'rgba(168,85,30,0.09)', tokCmd:'#3B6678', tokEnv:'#A8551E', tokMath:'#78446E', tokStr:'#3A7550', tokCom:'#8F7B6A' },
+    'mint':             { name: '薄荷海盐',      mode: 'light', swatches: ['#F3F8F8','#0F7D70','#1E74A8'], bg:'#F3F8F8', side:'#E9F2F1', bar:'#E1EDEC', rail:'#D6E6E4', pdf:'#D8E7E5', border:'#C8DCDA', text:'#18312F', muted:'#526E6B', accent:'#0F7D70', accentHover:'#0B6359', accentSoft:'rgba(15,125,112,0.13)', activeLine:'rgba(15,125,112,0.09)', tokCmd:'#1E70A0', tokEnv:'#A15316', tokMath:'#6636B0', tokStr:'#0F7D70', tokCom:'#688582' },
+    'lavender':         { name: '莫奈丁香',      mode: 'light', swatches: ['#F7F5FB','#6A44C4','#3A67C8'], bg:'#F7F5FB', side:'#EFEAF7', bar:'#E8E1F3', rail:'#E0D7EE', pdf:'#E2DBED', border:'#D5CBE5', text:'#2A2042', muted:'#685E80', accent:'#6A44C4', accentHover:'#5433A3', accentSoft:'rgba(106,68,196,0.12)', activeLine:'rgba(106,68,196,0.08)', tokCmd:'#3A65C2', tokEnv:'#6A44C4', tokMath:'#AD4573', tokStr:'#227D5A', tokCom:'#81779B' },
+    'eink':             { name: '墨水屏 E-Ink',  mode: 'light', swatches: ['#F6F6F2','#262624','#74736D'], bg:'#F6F6F2', side:'#EEEEEA', bar:'#E8E8E2', rail:'#E0E0DA', pdf:'#E3E3DC', border:'#D1D1C8', text:'#222220', muted:'#63635D', accent:'#2C2C29', accentHover:'#141412', accentSoft:'rgba(34,34,32,0.10)', activeLine:'rgba(34,34,32,0.06)', tokCmd:'#2E4D6E', tokEnv:'#783C20', tokMath:'#4B3D6B', tokStr:'#235C3F', tokCom:'#75756E' },
+
+    // --- Dark Eye-Care (10, top 3 are anti-halation ergonomic benchmarks; all lifted to safe dark luminance) ---
+    'everforest-dark':  { name: 'Everforest 深林', mode: 'dark', swatches: ['#2D353B','#A7C080','#D3C6AA'], bg:'#2D353B', side:'#272E33', bar:'#232A2E', rail:'#1E2428', pdf:'#232A2E', border:'#414B50', text:'#D3C6AA', muted:'#9DA9A0', accent:'#83A868', accentHover:'#709457', accentSoft:'rgba(167,192,128,0.16)', activeLine:'rgba(211,198,170,0.07)', tokCmd:'#7FBBB3', tokEnv:'#DBBC7F', tokMath:'#D699B6', tokStr:'#A7C080', tokCom:'#859289' },
+    'gruvbox-dark':     { name: 'Gruvbox 暖炭',  mode: 'dark', swatches: ['#282828','#B8BB26','#EBDBB2'], bg:'#282828', side:'#222222', bar:'#1E1E1E', rail:'#1A1A1A', pdf:'#1E1E1E', border:'#3C3836', text:'#EBDBB2', muted:'#A89984', accent:'#98971A', accentHover:'#7F7E15', accentSoft:'rgba(184,187,38,0.16)', activeLine:'rgba(235,219,178,0.07)', tokCmd:'#83A598', tokEnv:'#FABD2F', tokMath:'#D3869B', tokStr:'#B8BB26', tokCom:'#928374' },
+    'flexoki-dark':     { name: 'Flexoki 暗墨',  mode: 'dark', swatches: ['#1C1B1A','#3AA99F','#CECDC3'], bg:'#1C1B1A', side:'#171615', bar:'#141312', rail:'#100F0F', pdf:'#141312', border:'#343331', text:'#CECDC3', muted:'#878580', accent:'#3AA99F', accentHover:'#2D8E85', accentSoft:'rgba(58,169,159,0.16)', activeLine:'rgba(206,205,195,0.06)', tokCmd:'#4385BE', tokEnv:'#DA702C', tokMath:'#8B7EC8', tokStr:'#879A39', tokCom:'#7C7A74' },
+    'catppuccin':       { name: 'Catppuccin',    mode: 'dark', swatches: ['#1E1E2E','#CBA6F7','#A6E3A1'], bg:'#1E1E2E', side:'#191927', bar:'#161622', rail:'#13131E', pdf:'#161622', border:'#333447', text:'#D9E0EE', muted:'#9DA4BD', accent:'#B48EFE', accentHover:'#9F76F0', accentSoft:'rgba(180,142,254,0.17)', activeLine:'rgba(217,224,238,0.06)', tokCmd:'#89B4FA', tokEnv:'#EED49F', tokMath:'#E5B4D8', tokStr:'#A6D89E', tokCom:'#7F849C' },
+    'tokyo':            { name: 'Tokyo Night',   mode: 'dark', swatches: ['#1D202F','#7AA2F7','#BB9AF7'], bg:'#1D202F', side:'#181B28', bar:'#151824', rail:'#12141F', pdf:'#151824', border:'#2E344D', text:'#D5DCF0', muted:'#8F99BC', accent:'#6E93E0', accentHover:'#5A7FC9', accentSoft:'rgba(122,162,247,0.17)', activeLine:'rgba(213,220,240,0.06)', tokCmd:'#7DC3E8', tokEnv:'#D8AE70', tokMath:'#B596EB', tokStr:'#9BC472', tokCom:'#6E799C' },
+    'nord':             { name: 'Nord 冰蓝',     mode: 'dark', swatches: ['#2E3440','#88C0D0','#A3BE8C'], bg:'#2E3440', side:'#272C36', bar:'#242933', rail:'#1F242D', pdf:'#242933', border:'#404859', text:'#E2E7F0', muted:'#A3AEC2', accent:'#6792B5', accentHover:'#557E9E', accentSoft:'rgba(136,192,208,0.17)', activeLine:'rgba(226,231,240,0.07)', tokCmd:'#88C0D0', tokEnv:'#E2C78E', tokMath:'#B48EAD', tokStr:'#A3BE8C', tokCom:'#7E8B9E' },
+    'obsidian':         { name: '黑曜流金',      mode: 'dark', swatches: ['#1E1C19','#D4A94E','#79C9A5'], bg:'#1E1C19', side:'#191714', bar:'#151311', rail:'#12100E', pdf:'#151311', border:'#35302A', text:'#E5DEC9', muted:'#9E9587', accent:'#BD923E', accentHover:'#A37C31', accentSoft:'rgba(212,169,78,0.16)', activeLine:'rgba(229,222,201,0.07)', tokCmd:'#8DB6E0', tokEnv:'#D4A94E', tokMath:'#D98888', tokStr:'#7AC4A2', tokCom:'#847C6E' },
+    'aurora':           { name: '极光深海',      mode: 'dark', swatches: ['#1A2430','#4CC9A0','#6CBCE0'], bg:'#1A2430', side:'#151E29', bar:'#121A24', rail:'#0F161F', pdf:'#121A24', border:'#2C3D50', text:'#DCE7EC', muted:'#8AA3B2', accent:'#2FA883', accentHover:'#248C6C', accentSoft:'rgba(76,201,160,0.16)', activeLine:'rgba(220,231,236,0.07)', tokCmd:'#6CBCE0', tokEnv:'#DFB86B', tokMath:'#DF8C9B', tokStr:'#5EC4A0', tokCom:'#6F8897' },
+    'blueprint':        { name: '工程蓝图',      mode: 'dark', swatches: ['#1A2B45','#72C8E8','#DFC268'], bg:'#1A2B45', side:'#15243B', bar:'#111E33', rail:'#0E192B', pdf:'#111E33', border:'#2C456B', text:'#DEE8F5', muted:'#8FA9CC', accent:'#3B8EC2', accentHover:'#2E77A6', accentSoft:'rgba(114,200,232,0.16)', activeLine:'rgba(222,232,245,0.07)', tokCmd:'#72C8E8', tokEnv:'#DFC268', tokMath:'#DF91A0', tokStr:'#7CC9A6', tokCom:'#7894BA' },
+    'matrix':           { name: '森雾护眼',      mode: 'dark', swatches: ['#1B241E','#6CCB8A','#5CBFB0'], bg:'#1B241E', side:'#161E19', bar:'#131A15', rail:'#101612', pdf:'#131A15', border:'#2E3E33', text:'#D5E3D8', muted:'#849E8B', accent:'#3E9E62', accentHover:'#328250', accentSoft:'rgba(108,203,138,0.16)', activeLine:'rgba(213,227,216,0.07)', tokCmd:'#5CBFB0', tokEnv:'#CEB865', tokMath:'#82C99A', tokStr:'#92CF9E', tokCom:'#6D8775' }
+  };
+
+  const darkMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+
   function getState() {
+    const autoDayNight = localStorage.getItem(KEYS.autoDayNight) === 'true';
+    const autoPdf = localStorage.getItem(KEYS.autoPdf) !== 'false'; // default ON
+    let skin = localStorage.getItem(KEYS.skin) || 'parchment-ivory';
+    if (autoDayNight && darkMedia) {
+      skin = darkMedia.matches
+        ? (localStorage.getItem(KEYS.lastDark) || 'everforest-dark')
+        : (localStorage.getItem(KEYS.lastLight) || 'parchment-ivory');
+    }
+    let pdf = localStorage.getItem(KEYS.pdf) || 'warm';
+    const theme = THEMES[skin];
+    if (autoPdf && theme) {
+      pdf = theme.mode === 'dark' ? 'dark' : 'warm';
+    }
     return {
-      skin: localStorage.getItem(KEYS.skin) || 'default',
-      pdf: localStorage.getItem(KEYS.pdf) || 'paper',
-      compact: localStorage.getItem(KEYS.compact) === 'true'
+      skin,
+      pdf,
+      compact: localStorage.getItem(KEYS.compact) === 'true',
+      autoPdf,
+      autoDayNight
     };
   }
   function syncBodyTheme(mode) {
     if (!document.body || !mode) return;
     if (document.body.getAttribute('data-theme') !== mode) document.body.setAttribute('data-theme', mode);
     if (mode === 'light') document.body.classList.remove('ds-theme-dark');
+  }
+  function pickOnAccent(hex) {
+    const h = (hex || '').replace('#', '');
+    if (h.length !== 6) return '#ffffff';
+    const [r, g, b] = [0, 2, 4].map(i => {
+      const v = parseInt(h.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return L > 0.23 ? '#181816' : '#ffffff';
   }
   function applyState(st) {
     const root = document.documentElement;
@@ -46,6 +89,7 @@
       const map = {
         '--xs-bg': theme.bg, '--xs-side': theme.side, '--xs-bar': theme.bar, '--xs-rail': theme.rail,
         '--xs-pdf': theme.pdf, '--xs-border': theme.border, '--xs-text': theme.text, '--xs-muted': theme.muted,
+        '--xs-on-accent': pickOnAccent(theme.accent),
         '--xs-accent': theme.accent, '--xs-accent-hover': theme.accentHover, '--xs-accent-soft': theme.accentSoft,
         '--xs-active-line': theme.activeLine, '--xs-tok-cmd': theme.tokCmd, '--xs-tok-env': theme.tokEnv,
         '--xs-tok-math': theme.tokMath, '--xs-tok-str': theme.tokStr, '--xs-tok-com': theme.tokCom
@@ -56,7 +100,7 @@
       root.removeAttribute('data-xin-skin');
       root.removeAttribute('data-xin-mode');
       ['--xs-bg','--xs-side','--xs-bar','--xs-rail','--xs-pdf','--xs-border','--xs-text','--xs-muted',
-       '--xs-accent','--xs-accent-hover','--xs-accent-soft','--xs-active-line','--xs-tok-cmd',
+       '--xs-on-accent','--xs-accent','--xs-accent-hover','--xs-accent-soft','--xs-active-line','--xs-tok-cmd',
        '--xs-tok-env','--xs-tok-math','--xs-tok-str','--xs-tok-com'].forEach(k => root.style.removeProperty(k));
     }
     if (st.pdf && st.pdf !== 'paper') root.setAttribute('data-xin-pdf', st.pdf); else root.removeAttribute('data-xin-pdf');
@@ -86,15 +130,15 @@
     panel.id = 'xin-skin-panel';
     panel.innerHTML = `
       <div class="xs-title">
-        <span>主题皮肤（18 套）</span>
+        <span>护眼皮肤（22 套）</span>
         <div style="display:flex;gap:8px;align-items:center;">
           <button id="xs-default" class="xs-chip" data-skin="default" type="button">恢复原版</button>
-          <button id="xs-close" type="button" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--xs-muted,#6e6559);">✕</button>
+          <button id="xs-close" type="button" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--xs-muted);">✕</button>
         </div>
       </div>
-      <div class="xs-label">浅色护眼（10）</div>
+      <div class="xs-label">浅色护眼（12 · 前4套为工效学标杆）</div>
       <div class="xs-grid">${renderSkinButtons('light')}</div>
-      <div class="xs-label">深色沉浸（8）</div>
+      <div class="xs-label">深色护眼（10 · 前3套为防光晕标杆）</div>
       <div class="xs-grid">${renderSkinButtons('dark')}</div>
       <div class="xs-label">PDF 预览护眼滤镜</div>
       <div class="xs-row">
@@ -104,6 +148,14 @@
         <button class="xs-chip" data-pdf="dark">暗夜反色</button>
       </div>
       <div class="xs-switch">
+        <span>皮肤自动联动 PDF 滤镜</span>
+        <input id="xs-autopdf" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>跟随系统日夜自动切换</span>
+        <input id="xs-autodn" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
         <span>紧凑顶栏模式</span>
         <input id="xs-compact" type="checkbox" style="cursor:pointer;" />
       </div>`;
@@ -139,6 +191,8 @@
       panel.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('active', b.dataset.skin === st.skin));
       panel.querySelectorAll('[data-pdf]').forEach(b => b.classList.toggle('active', b.dataset.pdf === st.pdf));
       panel.querySelector('#xs-compact').checked = st.compact;
+      panel.querySelector('#xs-autopdf').checked = st.autoPdf;
+      panel.querySelector('#xs-autodn').checked = st.autoDayNight;
     }
     fab.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); syncActive(); });
     panel.querySelector('#xs-close').addEventListener('click', () => panel.classList.remove('open'));
@@ -147,11 +201,35 @@
     panel.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => {
       const prev = localStorage.getItem(KEYS.skin), next = b.dataset.skin;
       localStorage.setItem(KEYS.skin, next);
+      const t = THEMES[next];
+      if (t) {
+        if (t.mode === 'light') localStorage.setItem(KEYS.lastLight, next);
+        else localStorage.setItem(KEYS.lastDark, next);
+      }
       if (next === 'default' && prev && prev !== 'default') { location.reload(); return; }
       applyState(getState()); syncActive();
     }));
-    panel.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => { localStorage.setItem(KEYS.pdf, b.dataset.pdf); applyState(getState()); syncActive(); }));
+    panel.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => {
+      localStorage.setItem(KEYS.autoPdf, 'false');
+      localStorage.setItem(KEYS.pdf, b.dataset.pdf);
+      applyState(getState()); syncActive();
+    }));
+    panel.querySelector('#xs-autopdf').addEventListener('change', (e) => {
+      localStorage.setItem(KEYS.autoPdf, e.target.checked ? 'true' : 'false');
+      applyState(getState()); syncActive();
+    });
+    panel.querySelector('#xs-autodn').addEventListener('change', (e) => {
+      localStorage.setItem(KEYS.autoDayNight, e.target.checked ? 'true' : 'false');
+      applyState(getState()); syncActive();
+    });
     panel.querySelector('#xs-compact').addEventListener('change', (e) => { localStorage.setItem(KEYS.compact, e.target.checked ? 'true' : 'false'); applyState(getState()); });
+    if (darkMedia && darkMedia.addEventListener) {
+      darkMedia.addEventListener('change', () => {
+        if (localStorage.getItem(KEYS.autoDayNight) === 'true') {
+          applyState(getState()); syncActive();
+        }
+      });
+    }
     syncActive();
     mountZenFullscreen();
     mountFigureLightbox();

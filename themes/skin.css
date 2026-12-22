@@ -1,4 +1,4 @@
-/* Xin Overleaf / Ayakaleaf Pro 6.3.4 Unified Multi-Skin Engine (18 Themes) */
+/* Xin Overleaf / Ayakaleaf Pro 6.3.4 Unified Multi-Skin Engine (22 Scientific Eye-Care Themes) */
 /* ==========================================================================
    0. UNIFIED DESIGN TOKENS (Single Source of Truth: Surfaces, Text, Status)
    ========================================================================== */
@@ -9,7 +9,7 @@
   --xs-bar: #f4f1ea;
   --xs-rail: #ebe5d8;
   --xs-pdf: #e7e1d5;
-  --xs-elevated: #ffffff;
+  --xs-elevated: color-mix(in srgb, var(--xs-bg) 52%, #ffffff 48%);
   --xs-border: #e2dcd0;
 
   /* Text Hierarchy (ALL visible text colors are governed by these 5 tokens) */
@@ -158,9 +158,9 @@ html[data-xin-mode="dark"] .modal-content .form-check-input:checked { background
 html[data-xin-skin] .hotkeys-modal .combination, html[data-xin-skin] kbd { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border: 1px solid var(--xs-border) !important; box-shadow: 0 1px 0 var(--xs-border) !important; border-radius: 5px !important; padding: 2px 7px !important; font-family: "DM Mono", "Source Code Pro", monospace !important; font-size: 12px !important; font-weight: 500 !important; }
 html[data-xin-skin] .hotkeys-modal .description { color: var(--xs-text) !important; }
 
-html[data-xin-pdf="warm"] .pdfjs-viewer .page { filter: sepia(11%) brightness(99%) contrast(98%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.09) !important; }
-html[data-xin-pdf="sepia"] .pdfjs-viewer .page { filter: sepia(22%) brightness(97%) contrast(96%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.12) !important; }
-html[data-xin-pdf="dark"] .pdfjs-viewer .page { filter: invert(88%) hue-rotate(180deg) brightness(96%) contrast(92%) !important; border-radius: 5px; }
+html[data-xin-pdf="warm"] .pdfjs-viewer .page { filter: sepia(9%) brightness(98%) contrast(97%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.08) !important; }
+html[data-xin-pdf="sepia"] .pdfjs-viewer .page { filter: sepia(20%) brightness(95%) contrast(95%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.11) !important; }
+html[data-xin-pdf="dark"] .pdfjs-viewer .page { filter: invert(84%) hue-rotate(180deg) sepia(10%) brightness(94%) contrast(90%) !important; border-radius: 5px; }
 
 #xin-skin-fab { position: fixed; right: 16px; bottom: 16px; z-index: 99999; display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--xs-border); background: var(--xs-side); color: var(--xs-text); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.16); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; transition: transform 0.15s ease, opacity 0.15s ease; opacity: 0.86; }
 #xin-skin-fab:hover { opacity: 1; transform: translateY(-1px); }
