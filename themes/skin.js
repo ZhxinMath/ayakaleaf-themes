@@ -865,20 +865,33 @@
           zBtn = document.createElement('button');
           zBtn.type = 'button';
           zBtn.className = 'xin-ve-fig-zoom-btn';
-          const lbl = zh ? '全屏放大查看（支持滚轮缩放与拖动，也可双击图片）' : 'Fullscreen Zoom Preview (or double-click figure)';
+          const lbl = zh ? '全屏放大查看（支持滚轮缩放与拖动）' : 'Fullscreen Zoom Preview';
           zBtn.title = lbl;
           zBtn.setAttribute('aria-label', lbl);
           zBtn.innerHTML = ZOOM_ICON_SVG;
-          zBtn.addEventListener('mousedown', (e) => {
+          const triggerZoom = (e) => {
             e.preventDefault();
             e.stopPropagation();
-          });
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+            const curMedia = figEl.querySelector('canvas.ol-cm-graphics, img.ol-cm-graphics');
+            if (curMedia) openTargetInLightbox(curMedia, figEl.dataset.filepath || fp);
+          };
+          zBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+          }, true);
+          zBtn.addEventListener('mousedown', triggerZoom, true);
+          zBtn.addEventListener('mouseup', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+          }, true);
           zBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
-            const curMedia = figEl.querySelector('canvas.ol-cm-graphics, img.ol-cm-graphics');
-            if (curMedia) openTargetInLightbox(curMedia, figEl.dataset.filepath || fp);
-          });
+            if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+          }, true);
           figEl.appendChild(zBtn);
         }
         zBtn.classList.toggle('has-edit-btn', !!editBtn);
@@ -2020,9 +2033,9 @@
       });
 
       // Inject "一键收起全部文件夹 / 展开章节" button into File Tree header actions
-      const ftRoot = tree.closest('.ide-react-file-tree-panel, .file-tree')?.parentElement || document;
+      const ftRoot = tree.closest('.ide-react-file-tree-panel, .file-tree-outline-panel-group, .file-tree')?.parentElement || document;
       const newFileBtn = ftRoot.querySelector(
-        'button[aria-label*="新建文件"], button[aria-label*="New file" i], .rail-panel-header-actions button:first-child'
+        '.file-tree-toolbar-action-buttons button:first-child, button.file-tree-toolbar-action-button:first-child, button[aria-label*="新建文件"], button[aria-label*="New file" i], .rail-panel-header-actions button:first-child'
       );
       const actionsHost = newFileBtn && newFileBtn.parentElement;
       if (actionsHost && !actionsHost.querySelector('#xin-ft-collapse-btn')) {
