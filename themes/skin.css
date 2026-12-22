@@ -2969,7 +2969,7 @@ html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar {
   background-color: var(--xs-bar) !important;
   opacity: 0 !important;
   overflow: hidden !important;
-  transition: max-height 0.18s ease, min-height 0.18s ease, opacity 0.16s ease, padding 0.18s ease, border-color 0.18s ease !important;
+  transition: max-height 0.22s ease 0.45s, min-height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, padding 0.22s ease 0.45s, border-color 0.2s ease 0.45s !important;
 }
 html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:hover,
 html[data-xin-skin]:not([data-xin-zen]) .ol-cm-toolbar:focus-within,
@@ -2985,12 +2985,13 @@ html[data-xin-skin]:not([data-xin-zen]) :has(> .editor-tabs-container:hover) .ol
   border-bottom-color: var(--xs-border) !important;
   opacity: 1 !important;
   overflow: visible !important;
+  transition: max-height 0.18s ease 0s, min-height 0.18s ease 0s, opacity 0.16s ease 0s, padding 0.18s ease 0s, border-color 0.16s ease 0s !important;
 }
 
-/* 2. SyncTeX 双向跳转交换键（.synctex-controls）：平时隐藏，鼠标靠近中缝或悬停时显现 */
+/* 2. SyncTeX 双向跳转交换键（.synctex-controls）：平时隐藏，鼠标靠近中缝或悬停时显现，移开后 450ms 缓冲再淡出 */
 html[data-xin-skin] .synctex-controls {
   opacity: 0 !important;
-  transition: opacity 0.18s ease !important;
+  transition: opacity 0.22s ease 0.45s !important;
 }
 html[data-xin-skin] .synctex-controls::before {
   content: "";
@@ -3001,6 +3002,7 @@ html[data-xin-skin] .synctex-controls::before {
 html[data-xin-skin] .synctex-controls:hover,
 html[data-xin-skin] .synctex-controls:focus-within {
   opacity: 1 !important;
+  transition: opacity 0.15s ease 0s !important;
 }
 
 /* 3. 文件树滚动条：平时完全隐藏（含 Windows 上下箭头），悬停文件树时才显示细滚动条 */
