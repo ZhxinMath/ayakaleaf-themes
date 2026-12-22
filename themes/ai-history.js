@@ -1126,10 +1126,10 @@
         activeTab = 'ai';
         // If AI was docked in left sidebar, switch the left sidebar cleanly to File Tree so no blank column remains
         if (savedAiParent && savedAiParent.closest('[id^="ide-redesign-sidebar-panel-"]')) {
-          const ftBtn =
-            document.querySelector('.ide-react-rail button[aria-label*="文件"], .ide-react-rail button[aria-label*="File" i]') ||
-            document.querySelector('.rail-tabs button:first-of-type, .ide-react-rail button:first-of-type');
-          if (ftBtn) ftBtn.click();
+          const ftTab =
+            document.querySelector('[role="tab"][aria-label*="文件"], [role="tab"][aria-label*="File" i]') ||
+            document.querySelector('.ide-rail-tab-link');
+          if (ftTab) ftTab.click();
         }
         syncDockUI();
       }
@@ -1141,7 +1141,7 @@
       if (savedAiHost && savedAiParent && document.contains(savedAiParent)) {
         savedAiParent.appendChild(savedAiHost);
       } else if (savedAiHost) {
-        const aiRailBtn = document.querySelector('.ide-react-rail button[aria-label*="AI" i], .rail-tabs button[aria-label*="AI" i]');
+        const aiRailBtn = document.querySelector('[role="tab"][aria-label*="AI" i], button[aria-label*="AI" i]');
         if (aiRailBtn) {
           aiRailBtn.click();
           setTimeout(() => {
@@ -1233,8 +1233,18 @@
       try {
         const r = await origFetch(`/project/${PROJECT_ID}/doc/${encodeURIComponent(docId)}/download`, { cache: 'no-store' });
         if (!r.ok) throw new Error('HTTP ' + r.status);
-        const data = await r.json();
-        currentRefText = typeof data.message === 'string' ? data.message : '';
+        const ct = (r.headers.get('content-type') || '').toLowerCase();
+        const raw = await r.text();
+        if (ct.includes('application/json')) {
+          try {
+            const data = JSON.parse(raw);
+            currentRefText = typeof data.message === 'string' ? data.message : raw;
+          } catch (_) {
+            currentRefText = raw;
+          }
+        } else {
+          currentRefText = raw;
+        }
         renderRefCode();
       } catch (err) {
         codeEl.innerHTML = `<div style="padding:18px;color:#c0392b;">${zh ? '加载失败：' : 'Failed: '}${escHtml(err.message)}</div>`;
