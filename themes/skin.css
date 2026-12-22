@@ -863,8 +863,8 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  width: 28px !important;
-  height: 28px !important;
+  width: 24px !important;
+  height: 24px !important;
   padding: 0 !important;
   margin-left: 2px !important;
   border: 1px solid transparent !important;
@@ -880,8 +880,8 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p {
   color: var(--xs-accent, #2d6a4f) !important;
 }
 #xin-zen-btn svg {
-  width: 15px !important;
-  height: 15px !important;
+  width: 14px !important;
+  height: 14px !important;
   stroke: currentColor !important;
   fill: none !important;
   stroke-width: 1.8 !important;
@@ -989,7 +989,14 @@ html[data-xin-zen="1"] .cm-content {
   padding: 56px 32px 120px !important;
 }
 
-/* 双栏 PDF 全屏：50/50 极简编辑 + 干净 PDF（仍隐藏顶栏与侧栏） */
+/* 双栏 PDF 全屏：50/50 极简编辑 + 干净 PDF（悬浮条移至底部居中，彻底避开 PDF 顶栏） */
+html[data-xin-zen="split"] #xin-zen-bar {
+  top: auto !important;
+  right: auto !important;
+  bottom: 16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
 html[data-xin-zen="split"] [data-panel-id="ide-redesign-editor-panel"] {
   flex: 1 1 50% !important;
 }
