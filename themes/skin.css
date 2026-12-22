@@ -1101,7 +1101,7 @@ html[data-xin-zen] [data-panel-id="ide-redesign-editor-and-pdf-panel"] {
   height: 100vh !important;
 }
 
-/* 纯写作全屏：隐藏 PDF 与分隔条，编辑区居中 840px 沉浸画布 */
+/* 纯写作全屏：隐藏 PDF 与分隔条，编辑区居中宽幅沉浸画布（适配 1080p/2K/超宽屏，告别两侧过大留白；同时覆盖可视化模式原生 95ch 窄边距） */
 html[data-xin-zen="1"] [data-panel-id="ide-redesign-pdf-panel"],
 html[data-xin-zen="1"] .horizontal-resize-handle {
   display: none !important;
@@ -1117,10 +1117,13 @@ html[data-xin-zen="1"] .cm-gutters {
 html[data-xin-zen="1"] .cm-scroller {
   background-color: var(--xs-bg) !important;
 }
-html[data-xin-zen="1"] .cm-content {
-  max-width: 840px !important;
+html[data-xin-zen="1"] .cm-content,
+html[data-xin-zen="1"] .cm-editor.ol-cm-parsed .cm-content.cm-content {
+  width: 100% !important;
+  max-width: min(1240px, 84vw) !important;
   margin: 0 auto !important;
-  padding: 56px 32px 120px !important;
+  padding: 44px 40px 120px !important;
+  box-sizing: border-box !important;
 }
 
 /* 双栏 PDF 全屏：50/50 极简编辑 + 干净 PDF（悬浮条移至底部居中，彻底避开 PDF 顶栏） */
@@ -1137,8 +1140,12 @@ html[data-xin-zen="split"] [data-panel-id="ide-redesign-editor-panel"] {
 html[data-xin-zen="split"] [data-panel-id="ide-redesign-pdf-panel"] {
   flex: 1 1 50% !important;
 }
-html[data-xin-zen="split"] .cm-content {
-  padding: 28px 24px 96px !important;
+html[data-xin-zen="split"] .cm-content,
+html[data-xin-zen="split"] .cm-editor.ol-cm-parsed .cm-content.cm-content {
+  max-width: min(1040px, 94%) !important;
+  margin: 0 auto !important;
+  padding: 28px 28px 96px !important;
+  box-sizing: border-box !important;
 }
 
 /* === 27. 编辑器底部停靠区（AI 助手底部停靠 + 第二 .tex 文件上下对照分屏） === */
