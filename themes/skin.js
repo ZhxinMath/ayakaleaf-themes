@@ -108,7 +108,32 @@
         <input id="xs-compact" type="checkbox" style="cursor:pointer;" />
       </div>`;
 
-    document.body.appendChild(fab); document.body.appendChild(panel);
+        function dockButton(btn, panelEl) {
+      const tryDock = () => {
+        const bar = document.querySelector('.ide-redesign-toolbar');
+        if (!bar) return false;
+        let box = bar.querySelector('.xin-topbar-tools');
+        if (!box) {
+          box = document.createElement('div');
+          box.className = 'xin-topbar-tools';
+          const rightGroup = bar.lastElementChild;
+          if (rightGroup && rightGroup !== bar.firstElementChild) {
+            rightGroup.insertBefore(box, rightGroup.firstChild);
+          } else {
+            bar.appendChild(box);
+          }
+        }
+        box.appendChild(btn);
+        panelEl.classList.add('docked-top');
+        return true;
+      };
+      if (!tryDock()) {
+        document.body.appendChild(btn);
+        const t = setInterval(() => { if (tryDock()) clearInterval(t); }, 400);
+        setTimeout(() => clearInterval(t), 12000);
+      }
+    }
+    dockButton(fab, panel); document.body.appendChild(panel);
     function syncActive() {
       const st = getState();
       panel.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('active', b.dataset.skin === st.skin));

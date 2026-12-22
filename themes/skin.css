@@ -635,3 +635,36 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
   color: #ffffff !important;
   opacity: 0.92 !important;
 }
+/* === 24. 将「🎨 皮肤」与「🕘 AI 历史」原生停靠至顶部栏右侧，彻底不遮挡 AI 发送键与 PDF === */
+.xin-topbar-tools {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-right: 4px !important;
+}
+.xin-topbar-tools #xin-skin-fab,
+.xin-topbar-tools #xin-ai-hist-fab {
+  position: static !important;
+  right: auto !important;
+  bottom: auto !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  opacity: 0.92 !important;
+  background: transparent !important;
+  border: 1px solid var(--xs-border, rgba(128,128,128,0.28)) !important;
+  transform: none !important;
+}
+.xin-topbar-tools #xin-skin-fab:hover,
+.xin-topbar-tools #xin-ai-hist-fab:hover {
+  background: var(--xs-accent-soft, rgba(45,106,79,0.12)) !important;
+  border-color: var(--xs-accent, #2d6a4f) !important;
+  opacity: 1 !important;
+}
+#xin-skin-panel.docked-top,
+#xin-ai-hist-drawer.docked-top {
+  top: 42px !important;
+  bottom: auto !important;
+  right: 16px !important;
+}

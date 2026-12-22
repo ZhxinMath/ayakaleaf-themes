@@ -154,7 +154,32 @@
       <div id="xah-body" class="xah-body"></div>
     `;
 
-    document.body.appendChild(fab);
+        function dockButton(btn, panelEl) {
+      const tryDock = () => {
+        const bar = document.querySelector('.ide-redesign-toolbar');
+        if (!bar) return false;
+        let box = bar.querySelector('.xin-topbar-tools');
+        if (!box) {
+          box = document.createElement('div');
+          box.className = 'xin-topbar-tools';
+          const rightGroup = bar.lastElementChild;
+          if (rightGroup && rightGroup !== bar.firstElementChild) {
+            rightGroup.insertBefore(box, rightGroup.firstChild);
+          } else {
+            bar.appendChild(box);
+          }
+        }
+        box.appendChild(btn);
+        panelEl.classList.add('docked-top');
+        return true;
+      };
+      if (!tryDock()) {
+        document.body.appendChild(btn);
+        const t = setInterval(() => { if (tryDock()) clearInterval(t); }, 400);
+        setTimeout(() => clearInterval(t), 12000);
+      }
+    }
+    dockButton(fab, drawer);
     document.body.appendChild(drawer);
 
     const bodyEl = drawer.querySelector('#xah-body');
