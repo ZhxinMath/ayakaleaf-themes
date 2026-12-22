@@ -3912,10 +3912,8 @@ html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
   html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="关闭"],
   html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="Close" i],
   html[data-xin-mobile="1"] [data-xin-rail-close="1"],
-  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="关闭"],
-  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="Close" i],
-  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="隐藏"],
-  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label*="Hide" i],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label="关闭"],
+  html[data-xin-mobile="1"] #ide-rail-tabs-tabpane-file-tree button[aria-label="Close" i],
   html[data-xin-mobile="1"] .rail-panel-header button[aria-label="关闭"],
   html[data-xin-mobile="1"] .rail-panel-header button[aria-label="Close" i] {
     display: none !important;
