@@ -516,7 +516,14 @@ html[data-xin-skin] .editor-tabs-row .active,
 html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name {
   font-weight: 500 !important;
 }
-/* === 18. 全站中英文彻底统一：所有英文=DM Mono，所有中文=微软雅黑/苹方，全站等大 13px（不破坏图标字体） === */
+/* === 18. 方案 B 字体体系：UI 与正文英文=Inter，代码/文件名/数字/快捷键=DM Mono，中文统一微软雅黑/苹方 === */
+html[data-xin-skin] {
+  --xin-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --xin-mono: "DM Mono", "PingFang SC", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+}
 html[data-xin-skin],
 html[data-xin-skin] body,
 html[data-xin-skin] button:not(.material-symbols),
@@ -527,29 +534,46 @@ html[data-xin-skin] .ide-redesign-toolbar,
 html[data-xin-skin] .ide-redesign-toolbar button,
 html[data-xin-skin] .ide-redesign-toolbar a,
 html[data-xin-skin] .ide-redesign-toolbar span:not(.material-symbols),
-html[data-xin-skin] .editor-tabs-container,
-html[data-xin-skin] .editor-tabs-row,
-html[data-xin-skin] .editor-tabs-row button,
-html[data-xin-skin] .editor-tabs-row span:not(.material-symbols),
 html[data-xin-skin] .compile-button-group .compile-button,
-html[data-xin-skin] .pdf-toolbar,
-html[data-xin-skin] .pdf-toolbar button,
-html[data-xin-skin] .pdf-toolbar span:not(.material-symbols),
 html[data-xin-skin] .toggle-switch-label,
 html[data-xin-skin] .review-mode-switcher-toggle-button,
 html[data-xin-skin] .review-mode-switcher-toggle-label,
-html[data-xin-skin] .file-tree,
-html[data-xin-skin] .file-tree span:not(.material-symbols),
 html[data-xin-skin] .rail-panel-header,
 html[data-xin-skin] .outline-header,
 html[data-xin-skin] .outline-pane,
 html[data-xin-skin] .modal-content,
+html[data-xin-skin] .dropdown-menu,
+html[data-xin-skin] [data-assistant-panel],
+html[data-xin-skin] #settings-page-root,
+html[data-xin-skin] .project-ds-nav-main,
+html[data-xin-skin] .project-list-sidebar-wrapper-react,
+html[data-xin-skin] .navbar-main,
+html[data-xin-skin] .site-footer {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+}
+/* 代码、文件名、标签页、页码缩放、快捷键、行内代码统一 DM Mono */
 html[data-xin-skin] .cm-editor,
 html[data-xin-skin] .cm-scroller,
 html[data-xin-skin] .cm-content,
 html[data-xin-skin] .cm-line,
-html[data-xin-skin] .cm-gutters {
-  font-family: "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+html[data-xin-skin] .cm-gutters,
+html[data-xin-skin] .xbr-code,
+html[data-xin-skin] .xbr-ln,
+html[data-xin-skin] .xbr-txt,
+html[data-xin-skin] .file-tree .entity-name,
+html[data-xin-skin] .editor-tabs-container,
+html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .editor-tabs-row button,
+html[data-xin-skin] .editor-tabs-row span:not(.material-symbols),
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .pdf-toolbar button,
+html[data-xin-skin] .pdf-toolbar span:not(.material-symbols),
+html[data-xin-skin] code,
+html[data-xin-skin] pre,
+html[data-xin-skin] kbd,
+html[data-xin-skin] .hotkeys-modal .combination {
+  font-family: var(--xin-mono) !important;
   font-size: 13px !important;
 }
 
@@ -2183,6 +2207,48 @@ html[data-xin-skin] .navbar-main .nav-link,
 html[data-xin-skin] .navbar-main .dropdown-toggle {
   font-weight: 500 !important;
 }
+
+/* === 33. 方案 B 收尾：全站两档字号（13px 主体 / 11.5px 辅助）与 AI 长文阅读呼吸感 === */
+html[data-xin-skin] [data-assistant-panel] {
+  font-family: var(--xin-sans) !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+  line-height: 1.68 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] code {
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .xin-steps-toggle,
+html[data-xin-skin] .xin-ai-copy-btn,
+html[data-xin-skin] .xah-item-meta,
+html[data-xin-skin] .ide-setting-description,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p,
+html[data-xin-skin] .site-footer {
+  font-size: 11.5px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] #settings-page-root table td:first-child {
+  font-family: var(--xin-mono) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item,
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button,
+html[data-xin-skin] #xin-ai-hist-drawer,
+html[data-xin-skin] .xah-msg {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+}
+
 
 
 
