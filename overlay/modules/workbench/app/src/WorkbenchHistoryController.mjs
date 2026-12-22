@@ -59,14 +59,31 @@ function derivePreview(messages) {
   return ''
 }
 
+/** Strip null/undefined optional metadata fields that MongoDB BSON turns into null (which Zod in ai@6 rejects). */
+function stripNullPartFields(part) {
+  if (!part || typeof part !== 'object') return part
+  const clean = {}
+  for (const [k, v] of Object.entries(part)) {
+    if (v === undefined) continue
+    if (v === null && k !== 'output') continue
+    clean[k] = v
+  }
+  return clean
+}
+
 /** Avoid storing huge inline base64 PDFs/images in MongoDB history documents. */
 function sanitizeMessagesForStorage(messages) {
   return (messages || []).map(msg => {
     if (!msg || typeof msg !== 'object') return msg
-    if (!Array.isArray(msg.parts)) return msg
+    const cleanMsg = {}
+    for (const [k, v] of Object.entries(msg)) {
+      if (v !== undefined && v !== null) cleanMsg[k] = v
+    }
+    if (!Array.isArray(cleanMsg.parts)) return cleanMsg
     return {
-      ...msg,
-      parts: msg.parts.map(part => {
+      ...cleanMsg,
+      parts: cleanMsg.parts.map(rawPart => {
+        const part = stripNullPartFields(rawPart)
         if (
           part &&
           part.type === 'file' &&
@@ -214,6 +231,9 @@ const getThread = expressify(async (req, res) => {
     { projection: { _id: 0 } }
   )
   if (!doc) return res.status(404).json({ error: 'not_found' })
+  if (Array.isArray(doc.messages)) {
+    doc.messages = sanitizeMessagesForStorage(doc.messages)
+  }
   res.set('Cache-Control', 'no-store')
   return res.json({ thread: doc })
 })

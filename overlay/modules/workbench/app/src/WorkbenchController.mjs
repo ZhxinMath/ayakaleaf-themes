@@ -132,22 +132,35 @@ async function chat(req, res) {
     system += `\n\nsearch_docs searches the help pages of this editor. Use it, rather than web_search, when the user asks how the editor itself works (its features, settings, projects, accounts or administration), and link the pages you used.`
   }
 
+function stripNullFields(obj) {
+  if (!obj || typeof obj !== 'object') return obj
+  const out = {}
+  for (const [k, v] of Object.entries(obj)) {
+    if (v === undefined) continue
+    if (v === null && k !== 'output') continue
+    out[k] = v
+  }
+  return out
+}
+
 function repairDanglingToolCalls(messages) {
-  return (messages || []).map(msg => {
-    if (!msg || msg.role !== 'assistant' || !Array.isArray(msg.parts)) return msg
-    let changed = false
-    const parts = msg.parts.map(part => {
+  return (messages || []).map(rawMsg => {
+    if (!rawMsg || typeof rawMsg !== 'object') return rawMsg
+    const msg = stripNullFields(rawMsg)
+    if (!Array.isArray(msg.parts)) return msg
+    const parts = msg.parts.map(rawPart => {
+      const part = stripNullFields(rawPart)
       if (!part || typeof part !== 'object') return part
       const isTool =
         (typeof part.type === 'string' && part.type.startsWith('tool-')) ||
         part.type === 'dynamic-tool'
       if (
+        msg.role === 'assistant' &&
         isTool &&
         part.state !== 'output-available' &&
         part.state !== 'output-error' &&
         part.state !== 'output-denied'
       ) {
-        changed = true
         return {
           ...part,
           state: 'output-error',
@@ -156,7 +169,17 @@ function repairDanglingToolCalls(messages) {
       }
       return part
     })
-    return changed ? { ...msg, parts } : msg
+    return { ...msg, parts }
+  })
+}
+
+function cleanModelMessages(modelMessages) {
+  return (modelMessages || []).map(m => {
+    if (!m || !Array.isArray(m.content)) return m
+    return {
+      ...m,
+      content: m.content.map(p => stripNullFields(p)),
+    }
   })
 }
 
@@ -165,7 +188,7 @@ function repairDanglingToolCalls(messages) {
   try {
     const safeMessages = repairDanglingToolCalls(messages)
     condensed = condenseOldToolOutputs(safeMessages)
-    modelMessages = await convertWorkbenchMessages(condensed, tools)
+    modelMessages = cleanModelMessages(await convertWorkbenchMessages(condensed, tools))
   } catch (err) {
     logger.warn({ err, userId }, 'workbench chat: could not parse messages')
     return res.status(400).json({ error: 'invalid_messages' })
@@ -182,7 +205,7 @@ function repairDanglingToolCalls(messages) {
   if (compaction) {
     history = compaction.messages
     historySummary = compaction.summary
-    modelMessages = await convertWorkbenchMessages(history, tools)
+    modelMessages = cleanModelMessages(await convertWorkbenchMessages(history, tools))
   }
   if (historySummary) {
     system += `\n\nThe earlier part of this conversation was summarized:\n\n${historySummary}`

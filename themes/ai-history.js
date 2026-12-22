@@ -243,9 +243,21 @@
     return null;
   }
 
+  function stripNullPartFields(part) {
+    if (!part || typeof part !== 'object') return part;
+    const out = {};
+    for (const [k, v] of Object.entries(part)) {
+      if (v === undefined) continue;
+      if (v === null && k !== 'output') continue;
+      out[k] = v;
+    }
+    return out;
+  }
+
   function repairDanglingToolParts(parts) {
     if (!Array.isArray(parts)) return [];
-    return parts.map(part => {
+    return parts.map(rawPart => {
+      const part = stripNullPartFields(rawPart);
       if (!part || typeof part !== 'object') return part;
       const isTool = (typeof part.type === 'string' && part.type.startsWith('tool-')) || part.type === 'dynamic-tool';
       if (isTool && part.state !== 'output-available' && part.state !== 'output-error' && part.state !== 'output-denied') {
@@ -267,7 +279,9 @@
         const rawParts = Array.isArray(m.parts) && m.parts.length > 0
           ? m.parts
           : (typeof m.content === 'string' && m.content ? [{ type: 'text', text: m.content }] : []);
-        const parts = m.role === 'assistant' ? repairDanglingToolParts(rawParts) : rawParts;
+        const parts = m.role === 'assistant'
+          ? repairDanglingToolParts(rawParts)
+          : rawParts.map(stripNullPartFields);
         return {
           id: m.id || `hist_${i}_${Date.now().toString(36)}`,
           role: m.role,
@@ -751,14 +765,20 @@
         const { thread } = await r.json();
         titleEl.textContent = thread.title || '历史会话';
         const msgs = (thread.messages || []).map(msg => ({ role: msg.role, text: extractMsgText(msg) })).filter(x => x.text);
+        const lastRaw = (thread.messages || []).at(-1);
+        const wasInterrupted = !!(lastRaw && lastRaw.role === 'assistant' && Array.isArray(lastRaw.parts) && (
+          lastRaw.parts.some(p => p && ((typeof p.type === 'string' && p.type.startsWith('tool-')) || p.type === 'dynamic-tool') && p.state !== 'output-available' && p.state !== 'output-error' && p.state !== 'output-denied')
+          || !extractMsgText(lastRaw)
+        ));
         const msgsHtml = msgs.map((m, idx) => `<div class="xah-msg ${m.role === 'user' ? 'user' : 'assistant'}"><div class="xah-msg-text">${highlightText(m.text, currentQuery)}</div>${m.role === 'assistant' ? `<div style="margin-top:6px;display:flex;justify-content:flex-end;"><button class="xah-btn xah-copy-msg" data-idx="${idx}" type="button">复制</button></div>` : ''}</div>`).join('');
 
         bodyEl.innerHTML = `
-          <div style="display:flex;gap:6px;margin-bottom:6px;">
+          <div style="display:flex;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
             <button id="xah-back" class="xah-btn" type="button">← 返回列表</button>
-            <button id="xah-continue" class="xah-btn primary" type="button" style="flex:1;">带入此上下文续聊</button>
+            <button id="xah-continue" class="xah-btn primary" type="button" style="flex:1;">${wasInterrupted ? '恢复中断并继续' : '带入此上下文续聊'}</button>
           </div>
-          ${msgsHtml || '<div style="opacity:.6;">（无文本消息）</div>'}
+          ${wasInterrupted ? '<div style="font-size:11.5px;color:var(--xs-accent,#2d6a4f);background:var(--xs-accent-soft,rgba(45,106,79,0.1));padding:6px 9px;border-radius:8px;margin-bottom:4px;">检测到上次输出中途中断，点击上方按钮将自动修复中断步骤并继续生成。</div>' : ''}
+          ${msgsHtml || '<div style="opacity:.6;">（上次在工具读取阶段中断，尚未输出正文）</div>'}
         `;
         bodyEl.querySelector('#xah-back').onclick = () => loadList();
         bodyEl.querySelectorAll('.xah-copy-msg').forEach(btn => {
@@ -775,17 +795,33 @@
           loadedContextThread = thread;
           currentThreadId = thread.threadId;
           sessionStorage.setItem(THREAD_KEY, currentThreadId);
+          const triggerResume = () => {
+            if (!wasInterrupted) return;
+            const chat = findNativeChat();
+            if (chat && typeof chat.sendMessage === 'function') {
+              setTimeout(() => {
+                try {
+                  chat.sendMessage({ text: isZhLocale() ? '请接着刚才中断的地方继续完成。' : 'Please continue from where you were interrupted.', files: [] });
+                } catch (_) {}
+              }, 150);
+            }
+          };
           const hydrated = setNativeChatMessages(thread.messages || []);
           if (!hydrated) {
-            // Try opening the AI Assistant panel if it's currently closed, then hydrate
             const aiBtn = document.querySelector('button[aria-label*="AI" i], button[title*="AI" i]');
             if (aiBtn) {
               aiBtn.click();
-              setTimeout(() => setNativeChatMessages(thread.messages || []), 280);
+              setTimeout(() => {
+                setNativeChatMessages(thread.messages || []);
+                triggerResume();
+              }, 280);
             }
+          } else {
+            triggerResume();
           }
           updateBanner();
           drawer.classList.remove('open');
+          fab.classList.remove('open');
         };
       } catch (err) {
         bodyEl.innerHTML = `<div style="color:#c0392b;padding:16px;">加载失败：${escHtml(err.message)}</div>`;
