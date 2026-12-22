@@ -1025,6 +1025,370 @@
     updateBanner();
     startAiI18nObserver();
     startCopyButtonObserver();
+    mountBottomDock();
+  }
+
+  // === Unified Bottom Dock: (1) AI Assistant Bottom Docking + (2) Second .tex Reference Split ===
+  function mountBottomDock() {
+    if (document.getElementById('xin-bottom-dock')) return;
+    const zh = isZhLocale();
+    const HEIGHT_KEY = `xin_bottom_dock_h_${PROJECT_ID}`;
+    const REF_DOC_KEY = `xin_bottom_ref_doc_${PROJECT_ID}`;
+
+    const splitter = document.createElement('div');
+    splitter.id = 'xin-bottom-splitter';
+    splitter.title = zh ? '上下拖动调节高度' : 'Drag to resize height';
+
+    const dock = document.createElement('div');
+    dock.id = 'xin-bottom-dock';
+    const savedH = localStorage.getItem(HEIGHT_KEY);
+    if (savedH) dock.style.height = savedH;
+
+    dock.innerHTML = `
+      <div id="xin-bottom-tabs">
+        <button type="button" class="xbd-tab" data-btab="ai">${zh ? 'AI 助手' : 'AI Assistant'}</button>
+        <button type="button" class="xbd-tab" data-btab="ref">${zh ? '对照文件' : 'Reference'}</button>
+      </div>
+      <div id="xin-bottom-ai-slot"></div>
+      <div id="xin-bottom-ref-pane">
+        <div class="xbr-head">
+          <select id="xbr-select" class="xbr-select" title="${zh ? '选择要在底部对照查看的文件' : 'Choose reference file'}"></select>
+          <input id="xbr-search" class="xbr-search" type="search" placeholder="${zh ? '搜索此文件…' : 'Search file…'}" autocomplete="off" />
+          <span style="flex:1;"></span>
+          <button id="xbr-refresh" class="xbr-btn" type="button">${zh ? '刷新' : 'Reload'}</button>
+          <button id="xbr-copy" class="xbr-btn" type="button">${zh ? '复制' : 'Copy'}</button>
+          <button id="xbr-close" class="xbr-btn" type="button" title="${zh ? '关闭底部对照' : 'Close'}">✕</button>
+        </div>
+        <div id="xbr-code" class="xbr-code"></div>
+      </div>
+    `;
+
+    const tabsEl = dock.querySelector('#xin-bottom-tabs');
+    const aiSlot = dock.querySelector('#xin-bottom-ai-slot');
+    const refPane = dock.querySelector('#xin-bottom-ref-pane');
+    const selectEl = dock.querySelector('#xbr-select');
+    const searchEl = dock.querySelector('#xbr-search');
+    const codeEl = dock.querySelector('#xbr-code');
+
+    let aiDockedBottom = false;
+    let refOpen = false;
+    let activeTab = 'ref'; // 'ai' | 'ref'
+    let savedAiParent = null;
+    let savedAiHost = null;
+    let currentRefText = '';
+    let docsCache = [];
+
+    function ensureDockMounted() {
+      const container = document.querySelector('.ide-redesign-editor-container');
+      if (!container) return false;
+      if (splitter.parentElement !== container) container.appendChild(splitter);
+      if (dock.parentElement !== container) container.appendChild(dock);
+      return true;
+    }
+
+    function syncDockUI() {
+      const anyOpen = aiDockedBottom || refOpen;
+      document.documentElement.setAttribute('data-xin-bottom-open', anyOpen ? '1' : '0');
+      if (!anyOpen) document.documentElement.removeAttribute('data-xin-bottom-open');
+      document.documentElement.toggleAttribute('data-xin-ai-bottom', aiDockedBottom);
+
+      if (aiDockedBottom && refOpen) {
+        tabsEl.classList.add('visible');
+      } else {
+        tabsEl.classList.remove('visible');
+        if (aiDockedBottom) activeTab = 'ai';
+        else if (refOpen) activeTab = 'ref';
+      }
+
+      aiSlot.classList.toggle('active', aiDockedBottom && activeTab === 'ai');
+      refPane.classList.toggle('active', refOpen && activeTab === 'ref');
+      tabsEl.querySelectorAll('.xbd-tab').forEach(b => b.classList.toggle('active', b.dataset.btab === activeTab));
+
+      const aiBtn = document.getElementById('xin-ai-dock-bottom-btn');
+      if (aiBtn) aiBtn.classList.toggle('active', aiDockedBottom);
+      const refBtn = document.getElementById('xin-ref-split-btn');
+      if (refBtn) refBtn.classList.toggle('active', refOpen);
+
+      setTimeout(() => window.dispatchEvent(new Event('resize')), 50);
+    }
+
+    // --- 1. AI Assistant Bottom Docking ---
+    function dockAiToBottom() {
+      if (!ensureDockMounted()) return;
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (!panel || !panel.parentElement) return;
+      const host = panel.parentElement;
+      if (!aiDockedBottom) {
+        savedAiHost = host;
+        savedAiParent = host.parentElement;
+        aiSlot.appendChild(host);
+        aiDockedBottom = true;
+        activeTab = 'ai';
+        // If AI was docked in left rail, close/switch the now-empty left rail pane cleanly
+        const leftRailClose = document.querySelector('.ide-react-rail button[aria-label*="AI" i][aria-selected="true"], .rail-tabs button[aria-selected="true"]');
+        if (savedAiParent && savedAiParent.closest('[data-panel-id="ide-redesign-rail-panel"]')) {
+          const ftBtn = document.querySelector('button[aria-label*="文件树"], button[aria-label*="File tree" i]');
+          if (ftBtn) ftBtn.click();
+        }
+        syncDockUI();
+      }
+    }
+
+    function undockAiFromBottom() {
+      if (!aiDockedBottom) return;
+      aiDockedBottom = false;
+      if (savedAiHost && savedAiParent && document.contains(savedAiParent)) {
+        savedAiParent.appendChild(savedAiHost);
+      }
+      syncDockUI();
+    }
+
+    // --- 2. Bottom Reference File Split ---
+    function collectDocsFromFiber() {
+      const roots = [document.getElementById('ide-root'), document.getElementById('root'), document.body.firstElementChild];
+      const flatten = (folder, prefix = '') => {
+        const out = [];
+        for (const d of (folder.docs || [])) {
+          if (d && d._id && d.name) out.push({ id: d._id, path: prefix + d.name });
+        }
+        for (const sub of (folder.folders || [])) {
+          if (sub && sub.name) out.push(...flatten(sub, `${prefix}${sub.name}/`));
+        }
+        return out;
+      };
+      for (const rootEl of roots) {
+        let start = getFiberFromEl(rootEl);
+        if (!start) continue;
+        while (start.return) start = start.return;
+        const queue = [start];
+        let visited = 0;
+        while (queue.length && visited < 5000) {
+          const node = queue.shift();
+          visited++;
+          const mp = node.memoizedProps;
+          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
+            return flatten(mp.value.fileTreeData);
+          }
+          let h = node.memoizedState;
+          let s = 0;
+          while (h && s < 25) {
+            const v = h.memoizedState;
+            if (v && typeof v === 'object' && Array.isArray(v.docs) && Array.isArray(v.folders)) {
+              return flatten(v);
+            }
+            h = h.next;
+            s++;
+          }
+          if (node.child) queue.push(node.child);
+          if (node.sibling) queue.push(node.sibling);
+        }
+      }
+      return [];
+    }
+
+    function highlightLatexLine(line, q) {
+      let safe = escHtml(line);
+      // Comments
+      const comIdx = safe.indexOf('%');
+      let body = safe, comment = '';
+      if (comIdx !== -1 && (comIdx === 0 || safe[comIdx - 1] !== '\\')) {
+        body = safe.slice(0, comIdx);
+        comment = `<span class="xbr-com">${safe.slice(comIdx)}</span>`;
+      }
+      body = body.replace(/(\\[a-zA-Z@]+(?:\*)?)/g, '<span class="xbr-cmd">$1</span>');
+      let out = body + comment;
+      if (q) {
+        const escQ = escHtml(q).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp(`(${escQ})`, 'gi'), '<mark class="xah-hl">$1</mark>');
+      }
+      return out || '&nbsp;';
+    }
+
+    function renderRefCode() {
+      const q = searchEl.value.trim();
+      const lines = (currentRefText || '').split('\n');
+      codeEl.innerHTML = lines.map((ln, idx) =>
+        `<div class="xbr-line"><span class="xbr-ln">${idx + 1}</span><span class="xbr-txt">${highlightLatexLine(ln, q)}</span></div>`
+      ).join('');
+      if (q) {
+        const firstMark = codeEl.querySelector('mark');
+        if (firstMark) firstMark.scrollIntoView({ block: 'center' });
+      }
+    }
+
+    async function loadRefDoc(docId) {
+      if (!docId) return;
+      localStorage.setItem(REF_DOC_KEY, docId);
+      codeEl.innerHTML = `<div style="padding:18px;opacity:.65;text-align:center;">${zh ? '正在加载文件内容…' : 'Loading file…'}</div>`;
+      try {
+        const r = await origFetch(`/project/${PROJECT_ID}/doc/${encodeURIComponent(docId)}/download`, { cache: 'no-store' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const data = await r.json();
+        currentRefText = typeof data.message === 'string' ? data.message : '';
+        renderRefCode();
+      } catch (err) {
+        codeEl.innerHTML = `<div style="padding:18px;color:#c0392b;">${zh ? '加载失败：' : 'Failed: '}${escHtml(err.message)}</div>`;
+      }
+    }
+
+    function populateDocSelect() {
+      const docs = collectDocsFromFiber();
+      if (docs.length) docsCache = docs;
+      if (!docsCache.length) {
+        selectEl.innerHTML = `<option value="">${zh ? '（未找到可读取文件）' : '(No docs)'}</option>`;
+        return;
+      }
+      const prev = selectEl.value || localStorage.getItem(REF_DOC_KEY) || '';
+      selectEl.innerHTML = docsCache.map(d =>
+        `<option value="${escHtml(d.id)}">${escHtml(d.path)}</option>`
+      ).join('');
+      if (prev && docsCache.some(d => d.id === prev)) {
+        selectEl.value = prev;
+      } else {
+        // Default to a different file than the currently active tab if possible
+        const activeTabName = (document.querySelector('.editor-file-tab.tab-selected')?.textContent || '').trim();
+        const other = docsCache.find(d => !activeTabName || !d.path.endsWith(activeTabName));
+        selectEl.value = (other || docsCache[0]).id;
+      }
+    }
+
+    function toggleRefSplit() {
+      if (!ensureDockMounted()) return;
+      if (refOpen && activeTab === 'ref') {
+        refOpen = false;
+        syncDockUI();
+        return;
+      }
+      refOpen = true;
+      activeTab = 'ref';
+      syncDockUI();
+      populateDocSelect();
+      if (selectEl.value) loadRefDoc(selectEl.value);
+    }
+
+    // Event bindings for bottom dock
+    tabsEl.querySelectorAll('.xbd-tab').forEach(b => {
+      b.addEventListener('click', () => {
+        activeTab = b.dataset.btab;
+        syncDockUI();
+      });
+    });
+    selectEl.addEventListener('change', () => loadRefDoc(selectEl.value));
+    searchEl.addEventListener('input', () => renderRefCode());
+    dock.querySelector('#xbr-refresh').addEventListener('click', () => loadRefDoc(selectEl.value));
+    dock.querySelector('#xbr-copy').addEventListener('click', async (e) => {
+      const btn = e.currentTarget;
+      const sel = window.getSelection ? window.getSelection().toString() : '';
+      const ok = await copyToClipboard(sel || currentRefText);
+      if (ok) {
+        btn.textContent = zh ? '已复制' : 'Copied';
+        setTimeout(() => { btn.textContent = zh ? '复制' : 'Copy'; }, 1400);
+      }
+    });
+    dock.querySelector('#xbr-close').addEventListener('click', () => {
+      refOpen = false;
+      syncDockUI();
+    });
+
+    // Vertical drag resizing
+    let dragging = false, startY = 0, startH = 0;
+    splitter.addEventListener('mousedown', (e) => {
+      e.preventDefault();
+      dragging = true;
+      startY = e.clientY;
+      startH = dock.getBoundingClientRect().height;
+      splitter.classList.add('dragging');
+      document.body.style.cursor = 'row-resize';
+      document.body.style.userSelect = 'none';
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!dragging) return;
+      const container = dock.parentElement;
+      const maxH = container ? container.getBoundingClientRect().height * 0.75 : window.innerHeight * 0.7;
+      const nextH = Math.max(150, Math.min(maxH, startH + (startY - e.clientY)));
+      dock.style.height = Math.round(nextH) + 'px';
+    });
+    document.addEventListener('mouseup', () => {
+      if (!dragging) return;
+      dragging = false;
+      splitter.classList.remove('dragging');
+      document.body.style.cursor = '';
+      document.body.style.userSelect = '';
+      localStorage.setItem(HEIGHT_KEY, dock.style.height);
+      window.dispatchEvent(new Event('resize'));
+    });
+
+    // Inject buttons:
+    // (a) "底部对照分屏" button next to search/zen button in .ol-cm-toolbar
+    // (b) "停靠到底部" button inside [data-assistant-panel] .rail-panel-header-actions
+    const SPLIT_BOTTOM_SVG = '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="2" y1="9.5" x2="14" y2="9.5"/></svg>';
+    const DOCK_BOTTOM_SVG = '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><rect x="2.5" y="9.5" width="11" height="3.5" fill="currentColor" opacity="0.35" stroke="none"/><line x1="2" y1="9.5" x2="14" y2="9.5"/></svg>';
+
+    function injectDockButtons() {
+      // (a) Editor toolbar button for Reference File Split
+      const toolbar = document.querySelector('.ol-cm-toolbar');
+      if (toolbar && !toolbar.querySelector('#xin-ref-split-btn')) {
+        const zenBtn = toolbar.querySelector('#xin-zen-btn');
+        const searchBtn = toolbar.querySelector('button[aria-label*="搜索"], button[aria-label*="查找"], button[aria-label*="Search" i], button[aria-label*="Find" i]');
+        const anchor = zenBtn || searchBtn;
+        const host = (anchor && anchor.parentElement) || toolbar.lastElementChild || toolbar;
+        const btn = document.createElement('button');
+        btn.id = 'xin-ref-split-btn';
+        btn.type = 'button';
+        btn.className = refOpen ? 'active' : '';
+        btn.title = zh ? '底部对照分屏（同时查看另一个 .tex 文件）' : 'Bottom Reference Split';
+        btn.setAttribute('aria-label', btn.title);
+        btn.innerHTML = SPLIT_BOTTOM_SVG;
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleRefSplit();
+        });
+        if (anchor && anchor.parentElement === host) {
+          anchor.insertAdjacentElement('afterend', btn);
+        } else {
+          host.appendChild(btn);
+        }
+      }
+
+      // (b) AI Assistant header button for Bottom Docking
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (panel) {
+        const actions = panel.querySelector('.rail-panel-header-actions');
+        if (actions && !actions.querySelector('#xin-ai-dock-bottom-btn')) {
+          const btn = document.createElement('button');
+          btn.id = 'xin-ai-dock-bottom-btn';
+          btn.type = 'button';
+          btn.className = aiDockedBottom ? 'active' : '';
+          btn.title = zh ? '停靠到底部 / 恢复侧栏' : 'Dock to bottom / restore sidebar';
+          btn.setAttribute('aria-label', btn.title);
+          btn.innerHTML = DOCK_BOTTOM_SVG;
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (aiDockedBottom) undockAiFromBottom();
+            else dockAiToBottom();
+          });
+          // Insert right after our 历史 button if present
+          const histBtn = actions.querySelector('#xin-ai-hist-fab');
+          if (histBtn) histBtn.insertAdjacentElement('afterend', btn);
+          else actions.insertBefore(btn, actions.firstChild);
+        }
+        // If user clicks native left/right dock or close while AI is docked bottom, cleanly undock first
+        actions?.querySelectorAll('button').forEach(b => {
+          if (b.id === 'xin-ai-hist-fab' || b.id === 'xin-ai-dock-bottom-btn' || b.dataset.xinUndockBound) return;
+          const lbl = (b.getAttribute('aria-label') || '').toLowerCase();
+          if (lbl.includes('左') || lbl.includes('右') || lbl.includes('left') || lbl.includes('right') || lbl.includes('关闭') || lbl.includes('close')) {
+            b.dataset.xinUndockBound = '1';
+            b.addEventListener('click', () => {
+              if (aiDockedBottom) undockAiFromBottom();
+            }, true);
+          }
+        });
+      }
+    }
+
+    injectDockButtons();
+    const mo = new MutationObserver(() => injectDockButtons());
+    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI);
