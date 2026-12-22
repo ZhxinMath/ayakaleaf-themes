@@ -229,8 +229,8 @@ html[data-xin-skin] .ide-redesign-toolbar .dropdown {
   margin-top: 0 !important;
   margin-bottom: 0 !important;
 }
-html[data-xin-skin] .ide-redesign-toolbar button,
-html[data-xin-skin] .ide-redesign-toolbar a,
+html[data-xin-skin] .ide-redesign-toolbar button:not(.dropdown-item):not([role="menuitem"]),
+html[data-xin-skin] .ide-redesign-toolbar a:not(.dropdown-item):not([role="menuitem"]),
 html[data-xin-skin] .ide-redesign-toolbar .menu-bar-toggle,
 html[data-xin-skin] .ide-redesign-toolbar .btn-primary {
   display: inline-flex !important;
@@ -1343,5 +1343,84 @@ html[data-xin-zen] #xin-bottom-dock {
   color: var(--xs-muted, #8a8174) !important;
   opacity: 0.78 !important;
 }
+
+/* === 28. 顶部菜单栏下拉弹窗精修（左对齐 + 去白块 + 柔和高亮 + 18 套皮肤联动） === */
+html[data-xin-skin] .dropdown-menu,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu,
+html[data-xin-skin] [role="menu"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 5px !important;
+  min-width: 192px !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item,
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu button,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [role="menu"] button,
+html[data-xin-skin] [role="menu"] a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  text-align: left !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 6px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--xs-text) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  gap: 12px !important;
+  transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:hover,
+html[data-xin-skin] .dropdown-menu .dropdown-item:focus,
+html[data-xin-skin] .dropdown-menu button:hover:not(:disabled),
+html[data-xin-skin] .dropdown-menu a:hover,
+html[data-xin-skin] [role="menu"] [role="menuitem"]:hover,
+html[data-xin-skin] [role="menu"] button:hover:not(:disabled),
+html[data-xin-skin] [role="menu"] a:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu button:disabled,
+html[data-xin-skin] .dropdown-menu .dropdown-item.disabled,
+html[data-xin-skin] [role="menu"] [aria-disabled="true"] {
+  opacity: 0.42 !important;
+  color: var(--xs-muted) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-divider,
+html[data-xin-skin] .dropdown-menu hr,
+html[data-xin-skin] [role="menu"] [role="separator"],
+html[data-xin-skin] [role="menu"] hr {
+  margin: 4px 6px !important;
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [role="menu"] kbd {
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-left: auto !important;
+  opacity: 0.78 !important;
+}
+
 
 
