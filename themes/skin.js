@@ -209,20 +209,21 @@
       lbX = 0; lbY = 0;
       renderLb();
     }
-    function openLightbox(src, title, natW, natH) {
+    function openLightbox(src, title) {
       titleEl.textContent = title || (zh ? '图片预览' : 'Figure Preview');
-      lbImg.src = src;
-      baseW = natW || 0;
-      baseH = natH || 0;
+      baseW = 0;
+      baseH = 0;
       lb.classList.add('open');
-      if (baseW && baseH) {
+      lbImg.onload = () => {
+        baseW = lbImg.naturalWidth || 800;
+        baseH = lbImg.naturalHeight || 600;
         fitLb();
-      } else {
-        lbImg.onload = () => {
-          baseW = lbImg.naturalWidth || 800;
-          baseH = lbImg.naturalHeight || 600;
-          fitLb();
-        };
+      };
+      lbImg.src = src;
+      if (lbImg.complete && lbImg.naturalWidth > 0) {
+        baseW = lbImg.naturalWidth;
+        baseH = lbImg.naturalHeight;
+        fitLb();
       }
     }
     function closeLightbox() {
@@ -276,7 +277,13 @@
     let inlineScale = 1;
     function getActiveFigureTitle() {
       const tab = document.querySelector('.editor-file-tab.tab-selected');
-      return (tab && tab.textContent ? tab.textContent.replace(/×/g, '').trim() : '') || (zh ? '图表预览' : 'Figure');
+      if (tab) {
+        const clone = tab.cloneNode(true);
+        clone.querySelectorAll('.material-symbols, .material-icons, svg, button').forEach(n => n.remove());
+        const name = (clone.textContent || '').trim();
+        if (name) return name;
+      }
+      return zh ? '图表预览' : 'Figure';
     }
 
     function applyInlineScale(viewRoot, scale) {
@@ -318,12 +325,10 @@
       if (target.tagName === 'CANVAS') {
         try {
           const url = target.toDataURL('image/png');
-          const bw = parseFloat(target.dataset.xinBaseW) || target.getBoundingClientRect().width;
-          const bh = parseFloat(target.dataset.xinBaseH) || target.getBoundingClientRect().height;
-          openLightbox(url, getActiveFigureTitle(), bw, bh);
+          openLightbox(url, getActiveFigureTitle());
         } catch (_) {}
       } else if (target.tagName === 'IMG' && target.src) {
-        openLightbox(target.src, target.alt || getActiveFigureTitle(), target.naturalWidth, target.naturalHeight);
+        openLightbox(target.src, target.alt || getActiveFigureTitle());
       }
     }
 
