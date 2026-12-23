@@ -1,8 +1,19 @@
+# 隐藏 Nginx 版本号指纹，防止针对特定版本的自动化漏洞匹配
+server_tokens off;
+
 # WebSocket 与 HTTP 长连接复用自动映射（普通请求置空 Connection 以复用 upstream keepalive 连接池）
 map $http_upgrade $connection_upgrade {
     default upgrade;
     ''      "";
 }
+
+# 仅对 POST 登录提交启用基于真实客户端 IP 的限流键（GET 访问登录页返回空键，100% 不限流）
+map $request_method $overleaf_login_limit_key {
+    POST    $binary_remote_addr;
+    default "";
+}
+
+limit_req_zone $overleaf_login_limit_key zone=overleaf_login_limit:10m rate=6r/m;
 
 # 云端/网关 600MB 边缘静态资源磁盘缓存（将新设备冷启动 15MB+ 静态包直接从网关本地 SSD 毫秒级直出）
 proxy_cache_path /var/cache/nginx/overleaf_static
@@ -43,6 +54,10 @@ server {
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
+    # 注：若前端经过本机 Nginx stream SNI 分流层，请改用：
+    # listen 127.0.0.1:4444 ssl http2 proxy_protocol;
+    # set_real_ip_from 127.0.0.1;
+    # real_ip_header proxy_protocol;
     server_name overleaf.example.com;
     port_in_redirect off;
 
@@ -50,6 +65,16 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/overleaf.example.com/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
     ssl_session_cache shared:SSL:10m;
+
+    # 全站标准 Web 安全响应头（HSTS + 防点击劫持 + 防 MIME 嗅探 + Referrer 收敛）
+    proxy_hide_header Strict-Transport-Security;
+    proxy_hide_header X-Frame-Options;
+    proxy_hide_header X-Content-Type-Options;
+    proxy_hide_header Referrer-Policy;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     client_max_body_size 200M;
 
@@ -75,11 +100,28 @@ server {
         font/otf
         application/vnd.ms-fontobject;
 
+    # 恶意漏洞扫描器与敏感路径嗅探直接静默掐断 TCP 连接（零带宽响应、不穿透内网隧道）
+    location ~* ^/(?:\.env|\.git|\.svn|\.DS_Store|wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|myadmin|adminer|actuator|vendor/phpunit|solr|boaform|HNAP1|evox|sdk|cgi-bin)(?:/|$) {
+        access_log off;
+        log_not_found off;
+        return 444;
+    }
+
+    location ~* ^/(?!project/)[^?]*\.(?:php|asp|aspx|jsp|cgi)$ {
+        access_log off;
+        log_not_found off;
+        return 444;
+    }
+
     # 全站作用域 Service Worker（支持 PWA 离线壳与静态包本地秒开）
     location = /sw.js {
         alias /etc/nginx/custom-themes/sw.js;
         default_type application/javascript;
         charset utf-8;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Service-Worker-Allowed "/" always;
         add_header Cache-Control "no-cache" always;
     }
@@ -88,6 +130,10 @@ server {
     location ^~ /__theme/ {
         alias /etc/nginx/custom-themes/;
         charset utf-8;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Cache-Control "no-cache" always;
     }
 
@@ -102,6 +148,10 @@ server {
         proxy_cache_valid 200 1s;
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_hide_header Cache-Control;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Cache-Control "no-cache" always;
         add_header X-Edge-Cache $upstream_cache_status always;
     }
@@ -121,6 +171,10 @@ server {
         proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_ignore_headers Set-Cookie;
         proxy_hide_header Set-Cookie;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header X-Edge-Cache $upstream_cache_status always;
     }
 
@@ -167,6 +221,38 @@ server {
         proxy_send_timeout 5m;
     }
 
+    # 登录接口防密码爆破限流（仅限制 POST /login：6 次/分钟，突发容忍 5 次；超限返回 429 并联动 Fail2ban）
+    location = /login {
+        limit_req zone=overleaf_login_limit burst=5 nodelay;
+        limit_req_status 429;
+
+        proxy_pass http://overleaf_realtime;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Authorization "";
+        proxy_set_header Accept-Encoding "";
+
+        proxy_hide_header Content-Security-Policy;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
+
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin4';
+        sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
+        sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=895279e3"><script defer src="/__theme/skin.js?v=895279e3"></script><script defer src="/__theme/ai-history.js?v=895279e3"></script></head>';
+        sub_filter_once off;
+
+        proxy_set_header Connection "";
+        proxy_read_timeout 1m;
+        proxy_send_timeout 1m;
+    }
+
     # 其余 HTML 与 API 路由（复用 keepalive 实时长连接池 + 零入侵注入 PWA 与皮肤引擎）
     location / {
         proxy_pass http://overleaf_realtime;
@@ -179,6 +265,10 @@ server {
         proxy_set_header Accept-Encoding "";
 
         proxy_hide_header Content-Security-Policy;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
         sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin4';
@@ -186,7 +276,6 @@ server {
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
         sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=895279e3"><script defer src="/__theme/skin.js?v=895279e3"></script><script defer src="/__theme/ai-history.js?v=895279e3"></script></head>';
         sub_filter_once off;
-        sub_filter_types text/html;
 
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection $connection_upgrade;

@@ -15,9 +15,9 @@
   - [方案一：单机全功能标准部署（推荐）](#方案一单机全功能标准部署推荐)
   - [方案二：本地算力机 + 轻量云公网网关混合部署](#方案二本地算力机--轻量云公网网关混合部署)
   - [方案三：零容器改动「纯 Nginx 前端模式」](#方案三零容器改动纯-nginx-前端模式)
-- [日常运维、前端热更新与自动备份](#日常运维前端热更新与自动备份)
+- [日常运维、前端模块化构建与异地加密备份](#日常运维前端模块化构建与异地加密备份)
 - [快捷键与触控手势速查](#快捷键与触控手势速查)
-- [安全与隐私说明](#安全与隐私说明)
+- [纵深安全加固与防爆破配置（公网部署必读）](#纵深安全加固与防爆破配置公网部署必读)
 
 ---
 
@@ -131,13 +131,17 @@ ayakaleaf-themes/
 │   ├── ai-history.js                           # AI 历史会话抽屉 + 原生状态同步 + 中文界面适配 + 底部双区停靠
 │   ├── sw.js / manifest.json / icon.svg        # 全站 PWA Service Worker、独立应用清单与极简学术矢量图标
 ├── nginx/
-│   └── overleaf.conf.example                   # Nginx 边缘磁盘缓存 (600MB) + 双长连接池 + Gzip + sub_filter 注入模板
+│   └── overleaf.conf.example                   # Nginx 边缘缓存 (600MB) + 双连接池 + POST /login 防爆破 + 444 扫描拦截 + 安全头
+├── fail2ban/
+│   ├── nginx-overleaf-login.conf               # Fail2ban 登录接口高频爆破正则过滤器
+│   └── overleaf-hardening.local.example        # Fail2ban SSH + Nginx /login 主动封禁策略模板
 ├── wireguard/
 │   ├── wg-cloud.conf.example                   # 双机混合部署：云端网关内核态 WireGuard UDP 隧道模板
 │   └── wg-local.conf.example                   # 双机混合部署：本地算力机 WireGuard 0ms 漫游隧道模板
 ├── systemd/
 │   ├── overleaf-tunnel.service.example         # 通道 1：低延迟实时 WebSocket / API 专用反向隧道 (18088 lowdelay)
-│   └── overleaf-tunnel-bulk.service.example    # 通道 2：大流量 PDF / 静态资源独立反向隧道 (18089 throughput 防队头阻塞)
+│   ├── overleaf-tunnel-bulk.service.example    # 通道 2：大流量 PDF / 静态资源独立反向隧道 (18089 throughput 防队头阻塞)
+│   └── overleaf-port-guard.service.example     # 云端防火墙守卫：锁死 18088/18089 仅允许 lo 回环访问，彻底封堵明文绕过
 └── toolkit/
     ├── overleaf.rc.example                     # Ayakaleaf / Overleaf Toolkit 核心运行配置模板
     ├── variables.env.example                   # 站点语言、TeX Live 2026、AI 接口与 GitHub 同步环境变量模板
@@ -332,10 +336,34 @@ chmod +x ~/ayakaleaf-themes/toolkit/backup-daily.sh
 
 ---
 
-## 安全与隐私说明
+## 纵深安全加固与防爆破配置（公网部署必读）
 
-- 本仓库所有配置模板（`*.example`）均已彻底脱敏，不含任何真实服务器 IP、域名、数据库口令或第三方 API Key。
-- 生产部署时请务必：
-  1. 确保宿主机防火墙未对公网直接裸露 `8088`、MongoDB `27017` 或 Redis `6379` 端口（仅暴露 Nginx `80/443`）；
-  2. 为 `OVERLEAF_INVITE_TOKEN_SECRET` 与 `GITHUB_TOKEN_CIPHER_PASSWORD` 生成高强度独立随机密钥；
-  3. 开启上方 `backup-daily.sh` 定时备份并定期异机同步归档文件。
+本仓库所有配置模板（`*.example`）均已彻底脱敏，不含任何真实服务器 IP、域名、数据库口令或第三方 API Key。面向公网开放自建 Overleaf 时，推荐启用本仓库内置的**四层纵深安全防御体系**（零摩擦，正常打字、编译与 iPad 弱网重连完全无感）：
+
+1. **第一层：封锁内网/隧道端口外部明文绕过（`iptables` 回环隔离）**
+   - 单机部署时，确保 `overleaf.rc` 中 `OVERLEAF_LISTEN_IP=127.0.0.1`，且宿主机防火墙未对公网裸露 `8088`、MongoDB `27017` 或 Redis `6379`。
+   - 混合双机部署若云端 `sshd` 开启了 `GatewayPorts yes`，请启用 `systemd/overleaf-port-guard.service.example`：
+     ```bash
+     sudo cp ~/ayakaleaf-themes/systemd/overleaf-port-guard.service.example /etc/systemd/system/overleaf-port-guard.service
+     sudo systemctl daemon-reload && sudo systemctl enable --now overleaf-port-guard.service
+     ```
+     将 `18088/18089` 严格锁死在 `lo` 回环网卡，杜绝攻击者直连 `http://云IP:18088` 绕过 HTTPS 与 Nginx 防护层。
+
+2. **第二层：精准 `POST /login` 防爆破限流 + 漏洞扫描器静默丢弃（已内置于 `nginx/overleaf.conf.example`）**
+   - **仅限流密码提交，不误伤正常浏览**：通过 `map $request_method` 仅对 `POST /login` 启用 `6r/m`（`burst=5 nodelay`）真实 IP 限流，超频立即返回 `429 Too Many Requests`，防止并发 bcrypt 哈希算力耗尽攻击（DoS）与撞库；而 `GET /login`、编辑器 WebSocket、PDF 下载完全不限速。
+   - **恶意扫描器 `444` 零字节掐断**：对互联网僵尸网络高频嗅探的 `/.env`、`/.git`、`/wp-admin`、`/phpmyadmin`、`/actuator` 及非项目路径 `.php/.jsp/.cgi` 请求直接 `return 444` 掐断 TCP，零带宽消耗、绝不穿透至后端容器。
+   - *(注：若云端 443 端口前端使用了本机 Nginx `stream` SNI 多站点分流，请开启 `proxy_protocol` 并在 Overleaf `server` 块启用 `set_real_ip_from 127.0.0.1; real_ip_header proxy_protocol;`，确保限流与日志识别的是访客真实公网 IP 而非 `127.0.0.1`。)*
+
+3. **第三层：`Fail2ban` 内核级主动封禁（SSH `22` + Nginx `/login` 双重联动）**
+   - 自动监控 SSH 暴力破解与 Nginx `/login` 连续 `401/403/429` 异常请求，命中阈值后直接在 `iptables` 层将该恶意 IP 封禁 `12 小时`：
+     ```bash
+     sudo apt update && sudo apt install -y fail2ban
+     sudo cp ~/ayakaleaf-themes/fail2ban/nginx-overleaf-login.conf /etc/fail2ban/filter.d/nginx-overleaf-login.conf
+     sudo cp ~/ayakaleaf-themes/fail2ban/overleaf-hardening.local.example /etc/fail2ban/jail.d/overleaf-hardening.local
+     sudo systemctl enable --now fail2ban
+     sudo fail2ban-client status nginx-overleaf-login
+     ```
+
+4. **第四层：全站安全响应头、指纹隐藏与高强度密钥基线**
+   - `nginx/overleaf.conf.example` 已默认启用 `server_tokens off;`（隐藏 Nginx 版本号）及 `Strict-Transport-Security`（HSTS）、`X-Frame-Options: SAMEORIGIN`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 与 `Content-Security-Policy`；
+   - 部署时请务必为 `OVERLEAF_INVITE_TOKEN_SECRET` 与 `GITHUB_TOKEN_CIPHER_PASSWORD` 生成独立随机密钥（`openssl rand -base64 32`），并开启上方 `backup-daily.sh` 客户端 AES-256 异地加密定时备份。

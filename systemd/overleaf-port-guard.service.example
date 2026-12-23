@@ -1,0 +1,19 @@
+# Optional systemd firewall guard for cloud gateway hosts where sshd `GatewayPorts yes` is enabled
+# Locks Overleaf reverse tunnel ports (18088 & 18089) strictly to loopback (`lo`) so external scanners
+# can never bypass Nginx HTTPS/rate-limiting, without affecting other SSH reverse tunnels on the host.
+#
+# Copy to: /etc/systemd/system/overleaf-port-guard.service
+# Enable:  sudo systemctl daemon-reload && sudo systemctl enable --now overleaf-port-guard.service
+
+[Unit]
+Description=Block external non-loopback access to Overleaf reverse tunnel ports (18088/18089)
+After=network-pre.target
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'for p in 18088 18089; do iptables -C INPUT -p tcp ! -i lo --dport "$p" -j DROP 2>/dev/null || iptables -I INPUT 1 -p tcp ! -i lo --dport "$p" -j DROP; ip6tables -C INPUT -p tcp ! -i lo --dport "$p" -j DROP 2>/dev/null || ip6tables -I INPUT 1 -p tcp ! -i lo --dport "$p" -j DROP; done'
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

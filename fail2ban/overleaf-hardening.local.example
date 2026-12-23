@@ -1,0 +1,26 @@
+# Fail2ban jail configuration for SSH + Overleaf /login brute-force protection
+# Copy to: /etc/fail2ban/jail.d/overleaf-hardening.local
+# Replace YOUR_ADMIN_OR_TUNNEL_PUBLIC_IP (optional) if you use static admin/tunnel egress IPs.
+
+[DEFAULT]
+ignoreip  = 127.0.0.1/8 ::1 10.66.66.0/24
+bantime   = 12h
+findtime  = 10m
+banaction = iptables-multiport
+
+[sshd]
+enabled   = true
+port      = ssh
+logpath   = %(sshd_log)s
+backend   = %(sshd_backend)s
+maxretry  = 6
+
+[nginx-overleaf-login]
+enabled   = true
+port      = http,https
+filter    = nginx-overleaf-login
+logpath   = /var/log/nginx/access.log
+backend   = auto
+maxretry  = 5
+findtime  = 10m
+bantime   = 12h
