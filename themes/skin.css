@@ -4451,12 +4451,19 @@ html[data-xin-skin] #xin-latex-kb-bar *::-webkit-scrollbar {
       padding-left: 2px !important;
       padding-right: 2px !important;
     }
-    /* 隐藏窄屏已收纳进 ••• 菜单但因 min-width 露出 2px 残影的「章节标题级别 (TT)」下拉键；同时在已有底部四栏 PDF 页签时精简/收敛内嵌「切换到 PDF」文字 */
+    /* 彻底清除被 Overleaf 响应式收纳进 ••• 菜单的隐藏按钮（visibility: hidden）因外层 padding 露出的 1~2px 残影竖线 */
+    html[data-xin-mobile="1"] .ol-cm-toolbar [style*="visibility: hidden"],
+    html[data-xin-mobile="1"] .ol-cm-toolbar [style*="visibility:hidden"],
     html[data-xin-mobile="1"] .ol-cm-toolbar button[aria-label*="章节标题"],
     html[data-xin-mobile="1"] .ol-cm-toolbar button[aria-label*="Heading" i],
     html[data-xin-mobile="1"] .ol-cm-toolbar [hidden],
     html[data-xin-mobile="1"] .ol-cm-toolbar .d-none {
       display: none !important;
+      width: 0 !important;
+      min-width: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border: none !important;
     }
     html[data-xin-mobile="1"] .ol-cm-toolbar button:not(.toggle-switch-label):not([data-xin-code-lbl]):not([data-xin-ve-lbl]):not([role="radio"]):not([hidden]):not(.d-none) {
       height: 26px !important;
