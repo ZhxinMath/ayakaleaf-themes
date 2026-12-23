@@ -1493,6 +1493,8 @@ html[data-xin-zen] #xin-bottom-dock {
 /* === 28. 顶部菜单栏下拉弹窗精修（左对齐 + 去白块 + 柔和高亮 + 18 套皮肤联动） === */
 html[data-xin-skin] .dropdown-menu,
 html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu,
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu,
 html[data-xin-skin] [role="menu"] {
   background-color: var(--xs-bg) !important;
   color: var(--xs-text) !important;
@@ -1500,9 +1502,39 @@ html[data-xin-skin] [role="menu"] {
   border-radius: 10px !important;
   padding: 5px !important;
   min-width: 192px !important;
+  font-family: var(--xin-sans) !important;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06) !important;
 }
-html[data-xin-skin] .dropdown-menu .dropdown-item,
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+  min-width: 184px !important;
+  margin-top: 5px !important;
+  z-index: 1080 !important;
+}
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+  html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+    max-height: calc(100dvh - 148px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+  }
+}
+html[data-xin-skin] .pdfjs-zoom-dropdown-menu.dropdown-menu {
+  min-width: 168px !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-header,
+html[data-xin-skin] [role="menu"] .dropdown-header {
+  padding: 6px 10px 3px !important;
+  margin: 0 !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.86 !important;
+  text-transform: none !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item),
 html[data-xin-skin] .dropdown-menu button,
 html[data-xin-skin] .dropdown-menu a,
 html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu button,
@@ -1520,25 +1552,39 @@ html[data-xin-skin] [role="menu"] a {
   padding: 5px 10px !important;
   margin: 0 !important;
   border: none !important;
-  border-radius: 6px !important;
+  border-radius: 7px !important;
   background-color: transparent !important;
   box-shadow: none !important;
   color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
   font-size: 12.5px !important;
   font-weight: 400 !important;
   line-height: 1.4 !important;
   gap: 8px !important;
   transition: background-color 0.12s ease, color 0.12s ease !important;
 }
+html[data-xin-skin] .dropdown-menu .subdued {
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.8 !important;
+}
 html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
 html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child),
 html[data-xin-skin] [role="menu"] [role="menuitem"] > .material-symbols:last-child:not(:first-child),
 html[data-xin-skin] .dropdown-menu [class*="shortcut"],
-html[data-xin-skin] [role="menu"] [class*="shortcut"] {
+html[data-xin-skin] [role="menu"] [class*="shortcut"],
+html[data-xin-skin] .dropdown-menu .dropdown-item > span:last-child:has(kbd),
+html[data-xin-skin] .dropdown-menu button > span:last-child:has(kbd) {
   margin-left: auto !important;
 }
-html[data-xin-skin] .dropdown-menu .dropdown-item:hover,
-html[data-xin-skin] .dropdown-menu .dropdown-item:focus,
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child) {
+  font-size: 16px !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):hover,
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):focus,
 html[data-xin-skin] .dropdown-menu button:hover:not(:disabled),
 html[data-xin-skin] .dropdown-menu a:hover,
 html[data-xin-skin] [role="menu"] [role="menuitem"]:hover,
@@ -1548,10 +1594,41 @@ html[data-xin-skin] [role="menu"] a:hover {
   color: var(--xs-accent) !important;
 }
 html[data-xin-skin] .dropdown-menu button:disabled,
-html[data-xin-skin] .dropdown-menu .dropdown-item.disabled,
-html[data-xin-skin] [role="menu"] [aria-disabled="true"] {
+html[data-xin-skin] .dropdown-menu .dropdown-item.disabled:not(.pdfjs-custom-zoom-menu-item),
+html[data-xin-skin] [role="menu"] [aria-disabled="true"]:not(.pdfjs-custom-zoom-menu-item) {
   opacity: 0.42 !important;
   color: var(--xs-muted) !important;
+}
+/* PDF 缩放下拉框顶部自定义比例输入栏：解除 .disabled 半透明遮罩并统一为 DM Mono 居中微输入框 */
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item.disabled {
+  opacity: 1 !important;
+  padding: 3px 5px 4px !important;
+  margin: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control {
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input:focus,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
 }
 html[data-xin-skin] .dropdown-menu .dropdown-divider,
 html[data-xin-skin] .dropdown-menu hr,
@@ -1565,6 +1642,7 @@ html[data-xin-skin] [role="menu"] hr {
 html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
 html[data-xin-skin] .dropdown-menu kbd,
 html[data-xin-skin] [role="menu"] kbd {
+  font-family: var(--xin-mono) !important;
   font-size: 11px !important;
   color: var(--xs-muted) !important;
   background: transparent !important;
@@ -2659,10 +2737,11 @@ html[data-xin-skin] .toolbar-pdf {
   padding: 0 10px !important;
   border-bottom: 1px solid var(--xs-border) !important;
   position: relative !important;
-  z-index: 6 !important;
+  z-index: 45 !important;
+  overflow: visible !important;
   flex: 0 0 auto !important;
 }
-/* 精修 PDF 顶栏「重新编译 | v」胶囊高度（28px 垂直居中）与首张 PDF 白纸顶部留白，彻底告别绿按钮压白纸 */
+/* 精修 PDF 顶栏「重新编译 | v」胶囊高度（28px 垂直居中，overflow: visible 确保下拉菜单完整弹出）与首张 PDF 白纸顶部留白 */
 html[data-xin-skin] .toolbar-pdf .compile-button-group,
 html[data-xin-skin] .pdf-toolbar .compile-button-group,
 html[data-xin-skin] .toolbar-pdf [class*="compile-button-group"],
@@ -2675,7 +2754,7 @@ html[data-xin-skin] .pdf-toolbar [class*="compile-button-group"] {
   display: inline-flex !important;
   align-items: stretch !important;
   border-radius: 7px !important;
-  overflow: hidden !important;
+  overflow: visible !important;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
 }
 html[data-xin-skin] .toolbar-pdf .compile-button-group > button:first-child,
@@ -2708,6 +2787,113 @@ html[data-xin-skin] .pdf-toolbar .compile-button-group .dropdown-toggle {
   align-items: center !important;
   justify-content: center !important;
   border-radius: 0 7px 7px 0 !important;
+}
+/* PDF 顶栏操作图标键（日志 [📄²]、下载、缩放 39% ▾、更多 •••）与 14px 学术语义角标精修 */
+html[data-xin-skin] .toolbar-pdf .pdf-toolbar-btn,
+html[data-xin-skin] .pdf-toolbar .pdf-toolbar-btn {
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 5px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: center !important;
+  line-height: 1 !important;
+  text-decoration: none !important;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
+}
+html[data-xin-skin] .toolbar-pdf .pdf-toolbar-btn:hover:not(:disabled),
+html[data-xin-skin] .pdf-toolbar .pdf-toolbar-btn:hover:not(:disabled),
+html[data-xin-skin] .toolbar-pdf .pdf-toolbar-btn[aria-expanded="true"],
+html[data-xin-skin] .pdf-toolbar .pdf-toolbar-btn[aria-expanded="true"] {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .toolbar-pdf .pdfjs-zoom-dropdown-button,
+html[data-xin-skin] .pdf-toolbar .pdfjs-zoom-dropdown-button,
+html[data-xin-skin] #pdf-zoom-dropdown {
+  width: auto !important;
+  min-width: 56px !important;
+  padding: 0 7px !important;
+  gap: 3px !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .toolbar-pdf .log-btn,
+html[data-xin-skin] .pdf-toolbar .log-btn {
+  position: relative !important;
+  overflow: visible !important;
+  margin-right: 2px !important;
+}
+html[data-xin-skin] .toolbar-pdf .log-btn.active,
+html[data-xin-skin] .pdf-toolbar .log-btn.active,
+html[data-xin-skin] .toolbar-pdf .log-btn.active:hover:not(:disabled),
+html[data-xin-skin] .pdf-toolbar .log-btn.active:hover:not(:disabled) {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 28%, transparent) !important;
+  color: var(--xs-accent) !important;
+  opacity: 1 !important;
+}
+html[data-xin-skin] .toolbar-pdf .log-btn .badge,
+html[data-xin-skin] .pdf-toolbar .log-btn .badge {
+  position: absolute !important;
+  top: -1px !important;
+  right: -3px !important;
+  min-width: 14px !important;
+  height: 14px !important;
+  padding: 0 3.5px !important;
+  border-radius: 999px !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 9.5px !important;
+  font-weight: 650 !important;
+  line-height: 1 !important;
+  letter-spacing: -0.02em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: 0 0 0 1.5px var(--xs-bar) !important;
+  pointer-events: none !important;
+}
+html[data-xin-skin] .toolbar-pdf .log-btn .badge[class*="warning"],
+html[data-xin-skin] .pdf-toolbar .log-btn .badge[class*="warning"] {
+  background-color: #d97706 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+html[data-xin-mode="dark"] .toolbar-pdf .log-btn .badge[class*="warning"],
+html[data-xin-mode="dark"] .pdf-toolbar .log-btn .badge[class*="warning"] {
+  background-color: #f59e0b !important;
+  color: #1c1917 !important;
+}
+html[data-xin-skin] .toolbar-pdf .log-btn .badge[class*="danger"],
+html[data-xin-skin] .pdf-toolbar .log-btn .badge[class*="danger"] {
+  background-color: #dc2626 !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+html[data-xin-mode="dark"] .toolbar-pdf .log-btn .badge[class*="danger"],
+html[data-xin-mode="dark"] .pdf-toolbar .log-btn .badge[class*="danger"] {
+  background-color: #ef4444 !important;
+  color: #ffffff !important;
+}
+html[data-xin-skin="eink"] .toolbar-pdf .log-btn .badge,
+html[data-xin-skin="eink"] .pdf-toolbar .log-btn .badge,
+html[data-xin-skin="eink"] .toolbar-pdf .log-btn .badge[class*="warning"],
+html[data-xin-skin="eink"] .pdf-toolbar .log-btn .badge[class*="warning"],
+html[data-xin-skin="eink"] .toolbar-pdf .log-btn .badge[class*="danger"],
+html[data-xin-skin="eink"] .pdf-toolbar .log-btn .badge[class*="danger"] {
+  background-color: var(--xs-text) !important;
+  color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-text) !important;
+  box-shadow: 0 0 0 1.5px var(--xs-bar) !important;
 }
 html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] {
   position: relative !important;
@@ -3100,8 +3286,9 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-beg
 }
 
 /* 3. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化
-   注意：CM6 会把 .ol-cm-label 拆成多个碎片 span 包裹 widgetBuffer，因此外层 .ol-cm-label 必须完全透明无边框，
-   胶囊边框与背景只加在真正承载文本的 .ol-cm-label > .ol-cm-monospace 上，彻底根除左侧多余空白块！ */
+   注意：CM6 会把 .ol-cm-label 拆成包裹 .ol-cm-icon-brace 的前缀碎片与承载完整键名的内容碎片：
+   仅对不含 .ol-cm-icon-brace 且含实体的 .ol-cm-label 内容碎片整体加胶囊样式，并将内部所有 token（monospace / punctuation / 裸文本）合并进同一微胶囊，
+   既确保 fig:3.1 / eq:SM1.1 / sec:3_1 完整显示不丢前缀，又彻底根除左侧多余空白块！ */
 html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
   display: none !important;
 }
@@ -3111,8 +3298,21 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   padding: 0 !important;
   margin: 0 !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-monospace {
-  display: inline-block !important;
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-punctuation {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: inherit !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
+  display: inline-flex !important;
+  align-items: center !important;
   font-family: var(--xin-mono) !important;
   font-size: 11px !important;
   line-height: 1.45 !important;
@@ -3122,12 +3322,14 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   background-color: color-mix(in srgb, var(--xs-muted) 9%, transparent) !important;
   border: 1px solid var(--xs-border) !important;
   color: var(--xs-muted) !important;
-  opacity: 0.62 !important;
+  opacity: 0.68 !important;
   vertical-align: middle !important;
   transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover > .ol-cm-monospace,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label > .ol-cm-monospace {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-icon-brace) > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
   opacity: 1 !important;
   border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
