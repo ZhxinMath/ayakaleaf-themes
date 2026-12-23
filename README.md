@@ -1,5 +1,13 @@
 # Ayakaleaf Pro Academic Workbench & Theme Suite
 
+<p align="center">
+  <strong>简体中文</strong> ·
+  <a href="./docs/README.en.md">English</a> ·
+  <a href="./docs/README.ja.md">日本語</a> ·
+  <a href="./docs/README.fr.md">Français</a> ·
+  <a href="./docs/README.de.md">Deutsch</a>
+</p>
+
 一套面向 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 自建 LaTeX 平台的**非侵入式学术写作工作台、AI 深度增强与多端弱网套件**。
 
 无需 Fork 庞大的 Overleaf 上游仓库，也无需重新编译动辄数十分钟的 Webpack 前端工程——采用 **「`< 1 秒` 轻量 Docker Overlay + Nginx 边缘动态注入」** 双层解耦架构，即刻为自建 Overleaf 解锁 **8 套科学校准抗眩光护眼皮肤、可视化模式学术轻卡片与 `0ms` 三级缓存、公式/文献跨文件悬停预览、AI 助手 MongoDB 历史持久化与编译报错一键排错、iPad 弱网离线防丢草稿，以及双通道防队头阻塞与四层公网安全防护**。
@@ -106,7 +114,8 @@ flowchart LR
 
 ```text
 ayakaleaf-themes/
-├── README.md
+├── README.md                                   # 主文档（简体中文）
+├── docs/                                       # 多国语言完整文档（English / 日本語 / Français / Deutsch）
 ├── .gitignore
 ├── src/                                        # 模块化前端源码（修改后运行 node scripts/build.mjs 构建）
 │   ├── css/
