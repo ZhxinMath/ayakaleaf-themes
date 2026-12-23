@@ -2190,13 +2190,28 @@
         }
       });
 
-      // Tag "代码 | 可视化" segmented switch labels inside .ol-cm-toolbar so mobile CSS can cleanly render "代码 | 可读" without mutating React text nodes
+      // Tag "代码 | 可视化" segmented switch labels and "切换到 PDF" button inside .ol-cm-toolbar
       document.querySelectorAll('.ol-cm-toolbar .toggle-switch-label').forEach((el) => {
         const t = (el.textContent || '').trim();
         if (t === '可视化') {
           el.setAttribute('data-xin-ve-lbl', '1');
         } else if (t === '代码') {
           el.setAttribute('data-xin-code-lbl', '1');
+        }
+      });
+      document.querySelectorAll('.ol-cm-toolbar .ol-toolbar-layout-right button').forEach((b) => {
+        const sym = b.querySelector('.material-symbols, .material-icons');
+        if (sym && (sym.textContent || '').trim() === 'picture_as_pdf') {
+          b.setAttribute('data-xin-switch-pdf-btn', '1');
+          const host = b.querySelector('.button-content') || b;
+          Array.from(host.childNodes).forEach((n) => {
+            if (n.nodeType === 3 && n.textContent.trim()) {
+              const sp = document.createElement('span');
+              sp.className = 'xin-switch-pdf-lbl';
+              sp.textContent = n.textContent;
+              host.replaceChild(sp, n);
+            }
+          });
         }
       });
 
@@ -2368,6 +2383,16 @@
   }
 
   function registerPwaServiceWorker() {
+    // Sync html[lang] from Overleaf i18n meta tags if IDE template omitted html[lang]
+    try {
+      if (!document.documentElement.lang) {
+        const m1 = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+        const m2 = document.querySelector('meta[name="ol-i18n"]');
+        const raw = (m1 && m1.getAttribute('content')) || (m2 && m2.getAttribute('content')) || '';
+        if (/zh/i.test(raw)) document.documentElement.lang = 'zh-CN';
+      }
+    } catch (_) {}
+
     // Ensure viewport meta exists with viewport-fit=cover on every route (Overleaf IDE omits viewport meta on /project/:id)
     try {
       let vp = document.querySelector('meta[name="viewport"]');
@@ -2510,6 +2535,20 @@
       const isWeakConn = !!(conn && (conn.saveData || /^(slow-2g|2g|3g)$/i.test(conn.effectiveType || '') || (conn.rtt && conn.rtt > 1000)));
 
       const txtEl = pill.querySelector('.xnp-txt');
+
+      const nativeOffline = Array.from(document.querySelectorAll('.ide-redesign-toolbar-offline-indicator'))
+        .some((el) => el.offsetParent !== null);
+      // When Overleaf's own topbar offline pill (.ide-redesign-toolbar-offline-indicator) is already visible,
+      // avoid rendering a duplicate #xin-net-pill right next to it!
+      if (nativeOffline) {
+        wasDisconnected = true;
+        clearTimeout(recoverTimer);
+        pill.hidden = true;
+        pill.dataset.mode = '';
+        pill.className = 'xin-net-pill hidden';
+        txtEl.textContent = '';
+        return;
+      }
 
       const compactPhone = window.innerWidth < 520;
       if (offline || olReconnectingBanner || wsLost) {
@@ -2890,9 +2929,18 @@
       btn.addEventListener('click', () => setMobileTab(btn.dataset.mtab));
     });
 
-    // Capture-phase listener so React File Tree stopPropagation() cannot swallow file-tap auto-switch!
+    // Capture-phase listener so React File Tree stopPropagation() cannot swallow file-tap auto-switch,
+    // and tapping Overleaf's inline "切换到 PDF" button in .ol-cm-toolbar smoothly switches #xin-mobile-tabbar to PDF!
     document.addEventListener('click', (e) => {
       if (document.documentElement.getAttribute('data-xin-mobile') !== '1') return;
+      const toolbarPdfBtn = e.target && e.target.closest ? e.target.closest('.ol-cm-toolbar button') : null;
+      if (toolbarPdfBtn) {
+        const sym = toolbarPdfBtn.querySelector('.material-symbols, .material-icons');
+        if (sym && (sym.textContent || '').trim() === 'picture_as_pdf') {
+          setTimeout(() => setMobileTab('pdf'), 30);
+          return;
+        }
+      }
       if (currentTab !== 'files') return;
       const li = e.target && e.target.closest ? e.target.closest('ul.file-tree-list li') : null;
       if (!li || li.hasAttribute('aria-expanded')) return;
