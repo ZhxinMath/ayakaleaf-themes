@@ -2895,6 +2895,33 @@ html[data-xin-skin="eink"] .pdf-toolbar .log-btn .badge[class*="danger"] {
   border: 1px solid var(--xs-text) !important;
   box-shadow: 0 0 0 1.5px var(--xs-bar) !important;
 }
+html[data-xin-skin] .toolbar-pdf .btn-secondary,
+html[data-xin-skin] .pdf-toolbar .btn-secondary {
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  align-self: center !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .toolbar-pdf .btn-secondary:hover:not(:disabled),
+html[data-xin-skin] .pdf-toolbar .btn-secondary:hover:not(:disabled) {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+}
 html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] {
   position: relative !important;
 }
@@ -2911,9 +2938,14 @@ html[data-xin-skin] .pdf.full-size > .pdf-preview-messages {
   flex: 0 0 auto !important;
   height: auto !important;
 }
+html[data-xin-skin] .pdf.full-size:has(> .new-logs-pane:not(.hidden)) > .pdf-viewer,
+html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf.full-size:has(> .new-logs-pane:not(.hidden)) > .pdf-viewer {
+  display: none !important;
+}
 html[data-xin-skin] .pdf.full-size > .pdf-viewer,
 html[data-xin-skin] .pdf.full-size > .pdf-logs,
-html[data-xin-skin] .pdf.full-size > .logs-pane {
+html[data-xin-skin] .pdf.full-size > .logs-pane,
+html[data-xin-skin] .pdf.full-size > .new-logs-pane:not(.hidden) {
   position: relative !important;
   top: 0 !important;
   left: 0 !important;
@@ -4902,7 +4934,8 @@ html[data-xin-skin] #xin-latex-kb-bar *::-webkit-scrollbar {
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-pdf-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-pdf-panel"] > *,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf.full-size,
-  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf-viewer {
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf-viewer:not(.hidden),
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .new-logs-pane:not(.hidden) {
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 0% !important;
@@ -5018,6 +5051,540 @@ html[data-xin-skin][data-xin-zen] .cm-panels-top,
 html[data-xin-skin][data-xin-zen] .review-mode-switcher,
 html[data-xin-zen] #xin-mobile-tabbar {
   display: none !important;
+}
+
+/* === 40. 编译日志面板极简学术美化 + 「跳转该行 / AI 排错」 + 离线自动草稿恢复提示条 === */
+
+/* 1. 编译日志面板整体布局与分类筛选顶栏 (.new-logs-pane / .error-logs-tabs) */
+html[data-xin-skin] .new-logs-pane.hidden,
+html[data-xin-skin] .new-logs-pane .hidden {
+  display: none !important;
+}
+html[data-xin-skin] .new-logs-pane:not(.hidden) {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  height: 100% !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .new-logs-pane:not(.hidden) > div:not(.hidden):not(.error-logs-tabs) {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .new-logs-pane .error-logs-tabs,
+html[data-xin-skin] .error-logs-tabs {
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 5px 10px 0 !important;
+  gap: 3px !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  flex: 0 0 auto !important;
+  height: auto !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+}
+html[data-xin-skin] .error-logs-tabs::-webkit-scrollbar {
+  display: none !important;
+}
+html[data-xin-skin] .error-logs-tab-header {
+  border-radius: 7px 7px 0 0 !important;
+  padding: 6px 10px !important;
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .error-logs-tab-header:hover:not(.active) {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .error-logs-tab-header.active,
+html[data-xin-skin] .error-logs-tab-header[aria-selected="true"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  border-bottom: 2px solid var(--xs-accent) !important;
+}
+html[data-xin-skin] .error-logs-tab-count {
+  font-family: var(--xin-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  height: 16px !important;
+  min-width: 18px !important;
+  padding: 0 5px !important;
+  border-radius: 999px !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 13%, transparent) !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+html[data-xin-skin] .error-logs-tab-header.active .error-logs-tab-count,
+html[data-xin-skin] .error-logs-tab-header[aria-selected="true"] .error-logs-tab-count {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+
+/* 日志列表滚动容器与卡片美化 */
+html[data-xin-skin] .error-logs.new-error-logs {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  background-color: var(--xs-bg) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .error-logs.new-error-logs:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] .logs-pane-content {
+  padding: 10px 12px 24px !important;
+  gap: 8px !important;
+  background-color: var(--xs-bg) !important;
+  min-height: auto !important;
+}
+@media (min-width: 768px) and (max-width: 900px) {
+  html[data-xin-mobile="1"]:not([data-xin-zen]) .logs-pane-content {
+    padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+html[data-xin-skin] .log-entry {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-left-width: 3px !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03) !important;
+  transition: border-color 0.14s ease !important;
+}
+html[data-xin-mode="light"] .log-entry {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] .log-entry:has(.log-entry-header-text-error) {
+  border-left-color: #dc2626 !important;
+}
+html[data-xin-mode="dark"] .log-entry:has(.log-entry-header-text-error) {
+  border-left-color: #ef4444 !important;
+}
+html[data-xin-skin] .log-entry:has(.log-entry-header-text-warning) {
+  border-left-color: #d97706 !important;
+}
+html[data-xin-mode="dark"] .log-entry:has(.log-entry-header-text-warning) {
+  border-left-color: #f59e0b !important;
+}
+html[data-xin-skin] .log-entry:has(.log-entry-header-text-info),
+html[data-xin-skin] .log-entry:has(.log-entry-header-text-success) {
+  border-left-color: var(--xs-accent) !important;
+}
+html[data-xin-skin="eink"] .log-entry {
+  background-color: var(--xs-bg) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin="eink"] .log-entry:has(.log-entry-header-text-error) {
+  border-left: 3.5px solid var(--xs-text) !important;
+}
+html[data-xin-skin="eink"] .log-entry:has(.log-entry-header-text-warning) {
+  border-left: 2.5px dashed var(--xs-text) !important;
+}
+
+html[data-xin-skin] .log-entry-header-card {
+  background-color: transparent !important;
+  align-items: flex-start !important;
+  gap: 8px !important;
+}
+html[data-xin-skin] .log-entry-header-button {
+  padding: 2px 4px !important;
+  border-radius: 6px !important;
+  gap: 6px !important;
+  align-items: flex-start !important;
+  background-color: transparent !important;
+  min-width: 210px !important;
+}
+html[data-xin-skin] .log-entry-header-button:hover,
+html[data-xin-skin] .log-entry-header-button:focus-visible {
+  background-color: color-mix(in srgb, var(--xs-muted) 7%, transparent) !important;
+}
+html[data-xin-skin] .log-entry-expand-icon {
+  font-size: 18px !important;
+  color: var(--xs-muted) !important;
+  margin-top: 1px !important;
+  flex-shrink: 0 !important;
+}
+html[data-xin-skin] .log-entry-header-content {
+  gap: 4px !important;
+}
+html[data-xin-skin] .log-entry-header-text {
+  font-family: var(--xin-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  line-height: 1.42 !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .log-entry-header-text-error {
+  color: #b91c1c !important;
+}
+html[data-xin-mode="dark"] .log-entry-header-text-error {
+  color: #f87171 !important;
+}
+html[data-xin-skin] .log-entry-header-text-warning {
+  color: #b45309 !important;
+}
+html[data-xin-mode="dark"] .log-entry-header-text-warning {
+  color: #fbbf24 !important;
+}
+html[data-xin-skin="eink"] .log-entry-header-text-error,
+html[data-xin-skin="eink"] .log-entry-header-text-warning {
+  color: var(--xs-text) !important;
+}
+
+/* 提炼「文件名 : 行号」等宽微胶囊（重置原生 direction: rtl 避免路径首部 ./ 翻转到末尾变成 /.） */
+html[data-xin-skin] .log-entry-location {
+  display: inline-flex !important;
+  align-items: center !important;
+  align-self: flex-start !important;
+  max-width: 100% !important;
+  direction: ltr !important;
+  unicode-bidi: normal !important;
+  text-align: left !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  line-height: 1.35 !important;
+  padding: 1px 7px !important;
+  border-radius: 5px !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 10%, transparent) !important;
+  border: 1px solid var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+/* 日志卡片右侧操作栏：「跳转该行」与「AI 排错」一键按钮（隐藏原生无文字重复图标） */
+html[data-xin-skin] .log-entry-header-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-left: auto !important;
+  padding-top: 1px !important;
+  flex-shrink: 0 !important;
+}
+html[data-xin-skin] .log-entry-header-actions:has(.xin-log-jump-btn) [data-xin-native-loc="1"],
+html[data-xin-skin] .log-entry-header-actions:has(.xin-log-aifix-btn) [data-xin-native-ai="1"] {
+  display: none !important;
+}
+html[data-xin-skin] .xin-log-jump-btn,
+html[data-xin-skin] .xin-log-aifix-btn {
+  height: 25px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11.5px !important;
+  line-height: 1 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .xin-log-jump-btn {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  color: var(--xs-text) !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .xin-log-jump-btn:hover {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .xin-log-aifix-btn {
+  background-color: var(--xs-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 32%, transparent) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+}
+html[data-xin-skin] .xin-log-aifix-btn:hover {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] .xin-log-jump-btn svg,
+html[data-xin-skin] .xin-log-aifix-btn svg {
+  width: 12px !important;
+  height: 12px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.75 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+  flex-shrink: 0 !important;
+}
+
+/* 日志展开详情与原始编译器堆栈代码块 */
+html[data-xin-skin] .log-entry .horizontal-divider:not(.hidden) {
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 8px 0 !important;
+}
+html[data-xin-skin] .log-entry-content:not(.hidden) {
+  font-family: var(--xin-sans) !important;
+  font-size: 12.5px !important;
+  line-height: 1.58 !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .log-entry-formatted-content code {
+  font-family: var(--xin-mono) !important;
+  font-size: 11.5px !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .log-entry-content-link a {
+  color: var(--xs-accent) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+}
+html[data-xin-skin] .log-entry-content-link a:hover {
+  text-decoration: underline !important;
+}
+html[data-xin-skin] pre.log-entry-content-raw {
+  font-family: var(--xin-mono) !important;
+  font-size: 11.5px !important;
+  line-height: 1.56 !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  padding: 9px 11px !important;
+  margin: 6px 0 0 !important;
+  white-space: pre-wrap !important;
+  word-break: break-word !important;
+}
+html[data-xin-skin] .log-entry-content-button-container button,
+html[data-xin-skin] .logs-pane-actions #dropdown-files-logs-pane {
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  padding: 4px 10px !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .log-entry-content-button-container button:hover,
+html[data-xin-skin] .logs-pane-actions #dropdown-files-logs-pane:hover {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .logs-pane-actions {
+  gap: 8px !important;
+  padding: 8px 0 4px !important;
+}
+html[data-xin-skin] .logs-pane-actions .logs-pane-actions-clear-cache {
+  border-radius: 7px !important;
+  padding: 4px 11px !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  background-color: rgba(220, 38, 38, 0.08) !important;
+  border: 1px solid rgba(220, 38, 38, 0.34) !important;
+  color: #dc2626 !important;
+  box-shadow: none !important;
+}
+html[data-xin-mode="dark"] .logs-pane-actions .logs-pane-actions-clear-cache {
+  color: #f87171 !important;
+  border-color: rgba(248, 113, 113, 0.36) !important;
+}
+html[data-xin-skin="eink"] .logs-pane-actions .logs-pane-actions-clear-cache {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-text) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .logs-pane-actions .logs-pane-actions-clear-cache:hover:not(:disabled) {
+  background-color: #dc2626 !important;
+  border-color: #dc2626 !important;
+  color: #ffffff !important;
+}
+html[data-xin-skin="eink"] .logs-pane-actions .logs-pane-actions-clear-cache:hover:not(:disabled) {
+  background-color: var(--xs-text) !important;
+  border-color: var(--xs-text) !important;
+  color: var(--xs-bg) !important;
+}
+
+/* 2. iPad / 手机断网自动草稿快照温和恢复提示条 (#xin-draft-banner) */
+#xin-draft-banner {
+  display: none;
+  flex-direction: column;
+  flex: 0 0 auto;
+  background-color: color-mix(in srgb, var(--xs-side) 90%, #f59e0b 10%);
+  border-bottom: 1px solid rgba(217, 119, 6, 0.32);
+  color: var(--xs-text);
+  font-family: var(--xin-sans);
+  font-size: 12px;
+  z-index: 20;
+}
+html[data-xin-mode="dark"] #xin-draft-banner {
+  background-color: color-mix(in srgb, var(--xs-side) 88%, #f59e0b 12%);
+  border-bottom-color: rgba(245, 158, 11, 0.34);
+}
+html[data-xin-skin="eink"] #xin-draft-banner {
+  background-color: var(--xs-side);
+  border-bottom: 1.5px solid var(--xs-text);
+}
+#xin-draft-banner.visible {
+  display: flex;
+}
+html[data-xin-skin] .ide-redesign-editor-container:has(> #xin-draft-banner.visible) > .editor-tabs-container {
+  flex: 0 0 auto !important;
+}
+html[data-xin-skin] .ide-redesign-editor-container:has(> #xin-draft-banner.visible) > .ide-redesign-editor-content {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+}
+#xin-draft-banner .xdb-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+}
+#xin-draft-banner .xdb-info {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+#xin-draft-banner .xdb-info svg {
+  width: 14px;
+  height: 14px;
+  stroke: #d97706;
+  fill: none;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+html[data-xin-mode="dark"] #xin-draft-banner .xdb-info svg {
+  stroke: #fbbf24;
+}
+html[data-xin-skin="eink"] #xin-draft-banner .xdb-info svg {
+  stroke: var(--xs-text);
+}
+#xin-draft-banner .xdb-title {
+  font-weight: 600;
+  color: var(--xs-text);
+}
+#xin-draft-banner .xdb-meta {
+  font-family: var(--xin-mono);
+  font-size: 11px;
+  color: var(--xs-muted);
+}
+#xin-draft-banner .xdb-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+#xin-draft-banner .xdb-btn {
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--xs-border);
+  background-color: var(--xs-bg);
+  color: var(--xs-text);
+  font-family: var(--xin-sans);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+#xin-draft-banner .xdb-btn:hover {
+  border-color: var(--xs-accent);
+  color: var(--xs-accent);
+  background-color: var(--xs-accent-soft);
+}
+#xin-draft-banner .xdb-btn.primary {
+  background-color: var(--xs-accent);
+  border-color: var(--xs-accent);
+  color: var(--xs-on-accent);
+  font-weight: 600;
+}
+#xin-draft-banner .xdb-btn.primary:hover {
+  filter: brightness(1.06);
+}
+#xin-draft-banner .xdb-diff {
+  display: none;
+  max-height: 140px;
+  overflow-y: auto;
+  margin: 0 12px 8px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--xs-border);
+  background-color: var(--xs-bg);
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+#xin-draft-banner .xdb-diff.open {
+  display: block;
+}
+#xin-draft-banner .xdb-diff-del {
+  color: #b91c1c;
+  opacity: 0.85;
+}
+html[data-xin-mode="dark"] #xin-draft-banner .xdb-diff-del {
+  color: #f87171;
+}
+#xin-draft-banner .xdb-diff-add {
+  color: var(--xs-accent);
+  font-weight: 500;
+}
+html[data-xin-skin="eink"] #xin-draft-banner .xdb-diff-del {
+  color: var(--xs-muted);
+  text-decoration: line-through;
+}
+html[data-xin-skin="eink"] #xin-draft-banner .xdb-diff-add {
+  color: var(--xs-text);
+  font-weight: 700;
 }
 
 
