@@ -2438,7 +2438,7 @@
         || document.querySelector('.pdf.full-size')
         || document.querySelector('[data-panel-id="ide-redesign-pdf-panel"]');
       if (pdfRoot && !pdfRoot.contains(saverBar)) {
-        const pdfToolbar = pdfRoot.querySelector('.pdf-toolbar');
+        const pdfToolbar = pdfRoot.querySelector('.toolbar-pdf, .pdf-toolbar');
         if (pdfToolbar && pdfToolbar.parentElement) {
           pdfToolbar.insertAdjacentElement('afterend', saverBar);
         } else {
@@ -2708,6 +2708,10 @@
 
     function updateViewportDock() {
       const vv = window.visualViewport;
+      const vvh = Math.round(vv ? vv.height : window.innerHeight);
+      if (vvh > 100) {
+        document.documentElement.style.setProperty('--xin-vvh', `${vvh}px`);
+      }
       const isTouch = (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth <= 1024;
       const isTouchSinglePane = window.innerWidth <= 900;
       const isTabletPortrait = window.innerWidth >= 768 && window.innerWidth <= 900;
@@ -2772,6 +2776,8 @@
       window.visualViewport.addEventListener('resize', updateViewportDock);
       window.visualViewport.addEventListener('scroll', updateViewportDock);
     }
+    window.addEventListener('resize', updateViewportDock);
+    updateViewportDock();
     document.addEventListener('focusin', () => setTimeout(updateViewportDock, 60));
     document.addEventListener('focusout', () => setTimeout(updateViewportDock, 120));
     injectMathBarToggleBtn();

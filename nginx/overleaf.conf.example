@@ -130,7 +130,7 @@ server {
         sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin4';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=xin7"><script defer src="/__theme/skin.js?v=xin7"></script><script defer src="/__theme/ai-history.js?v=xin7"></script></head>';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=xin9"><script defer src="/__theme/skin.js?v=xin9"></script><script defer src="/__theme/ai-history.js?v=xin9"></script></head>';
         sub_filter_once off;
         sub_filter_types text/html;
 
