@@ -1,0 +1,3 @@
+services:
+  sharelatex:
+    image: local/ayakaleaf-pro:6.3.4

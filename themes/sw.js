@@ -1,4 +1,4 @@
-/* Xin Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker */
+/* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker */
 const STATIC_CACHE = 'xin-ol-static-v1';
 const THEME_CACHE = 'xin-ol-theme-v2';
 const SHELL_CACHE = 'xin-ol-shell-v1';
