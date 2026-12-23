@@ -1,0 +1,15 @@
+[Unit]
+Description=Overleaf Bulk PDF & Static Asset Reverse Tunnel (18089 throughput, isolated from WebSocket channel)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=YOUR_LOCAL_USER
+Group=YOUR_LOCAL_USER
+Environment=AUTOSSH_GATETIME=0
+ExecStart=/usr/bin/autossh -M 0 -N -o BatchMode=yes -o IdentitiesOnly=yes -o ExitOnForwardFailure=yes -o Ciphers=aes128-gcm@openssh.com,chacha20-poly1305@openssh.com -o Compression=no -o IPQoS=throughput -o TCPKeepAlive=yes -o ServerAliveInterval=25 -o ServerAliveCountMax=3 -o StrictHostKeyChecking=accept-new -i /home/YOUR_LOCAL_USER/.ssh/overleaf_tunnel_ed25519 -R 127.0.0.1:18089:127.0.0.1:8088 YOUR_CLOUD_USER@YOUR_CLOUD_IP
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

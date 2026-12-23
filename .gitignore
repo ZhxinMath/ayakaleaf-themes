@@ -1,10 +1,13 @@
 # Never commit secrets or real environment configs
 *.env
 !*.env.example
+.deploy.env
+deploy.env
 *.rc
 !*.rc.example
 *.key
 *.pem
+*.enc
 .overleaf_htpasswd
 .DS_Store
 Thumbs.db

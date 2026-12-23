@@ -1,0 +1,310 @@
+(function () {
+  // Bust 1-year browser immutable disk cache for our Overlay-patched Visual Editor chunk (/js/9719-*.js)
+  const VE_CHUNK_VER = 'v=xin4';
+  function rewritePatchedChunk(node) {
+    if (node && node.tagName === 'SCRIPT' && typeof node.src === 'string' && /\/js\/9719-[a-f0-9]+\.js$/.test(node.src)) {
+      node.src = node.src + '?' + VE_CHUNK_VER;
+    }
+    return node;
+  }
+  const origAppend = Element.prototype.appendChild;
+  Element.prototype.appendChild = function (child) { return origAppend.call(this, rewritePatchedChunk(child)); };
+  const origInsert = Element.prototype.insertBefore;
+  Element.prototype.insertBefore = function (child, ref) { return origInsert.call(this, rewritePatchedChunk(child), ref); };
+
+  const KEYS = {
+    skin: 'xin_ol_skin',
+    pdf: 'xin_ol_pdf',
+    compact: 'xin_ol_compact',
+    autoPdf: 'xin_ol_auto_pdf',
+    autoDayNight: 'xin_ol_auto_dn',
+    lastLight: 'xin_ol_last_light',
+    lastDark: 'xin_ol_last_dark',
+    veClean: 'xin_ol_ve_clean',
+    dataSaver: 'xin_ol_datasaver'
+  };
+
+  // Curated Scientific Eye-Care Palette Table (8 themes: 4 Light + 4 Dark, zero glare, anti-halation, WCAG/APCA calibrated)
+  const THEMES = {
+    // --- Light Eye-Care (4 distinct tones) ---
+    'parchment-ivory':  { name: '羊皮纸·微暖',     mode: 'light', swatches: ['#fbf8f1','#2d6a4f','#9a5b25'], bg:'#fbf8f1', side:'#f2ede2', bar:'#f4efe5', rail:'#e9e3d5', pdf:'#e6dfd1', border:'#dfd8c9', text:'#28241e', muted:'#686055', accent:'#2d6a4f', accentHover:'#24553f', accentSoft:'rgba(45,106,79,0.12)', activeLine:'rgba(138,114,78,0.10)', tokCmd:'#245d72', tokEnv:'#965924', tokMath:'#783c66', tokStr:'#2d6a4f', tokCom:'#857c70' },
+    'flexoki-light':    { name: 'Flexoki 纸墨',    mode: 'light', swatches: ['#FFFCF0','#24837B','#BC5215'], bg:'#FFFCF0', side:'#F2F0E5', bar:'#F4F2E8', rail:'#E6E4D9', pdf:'#EAE7DC', border:'#DAD8CE', text:'#282726', muted:'#6F6E69', accent:'#24837B', accentHover:'#1D6A64', accentSoft:'rgba(36,131,123,0.12)', activeLine:'rgba(111,110,105,0.09)', tokCmd:'#205EA6', tokEnv:'#BC5215', tokMath:'#5E409D', tokStr:'#66800B', tokCom:'#878580' },
+    'graphite-light':   { name: '石墨冷纸',        mode: 'light', swatches: ['#F5F6F8','#3B5B8C','#20242C'], bg:'#F5F6F8', side:'#ECEEF2', bar:'#EFF1F5', rail:'#E5E8EE', pdf:'#E3E6EC', border:'#D8DCE3', text:'#20242C', muted:'#5F6776', accent:'#3B5B8C', accentHover:'#2F4A73', accentSoft:'rgba(59,91,140,0.12)', activeLine:'rgba(59,91,140,0.07)', tokCmd:'#2F5D99', tokEnv:'#9C5124', tokMath:'#724596', tokStr:'#2C6E4E', tokCom:'#727A8A' },
+    'eink':             { name: '墨水屏 E-Ink',    mode: 'light', swatches: ['#F6F6F2','#2C2C29','#75756E'], bg:'#F6F6F2', side:'#EEEEEA', bar:'#E8E8E2', rail:'#E0E0DA', pdf:'#E3E3DC', border:'#D1D1C8', text:'#222220', muted:'#63635D', accent:'#2C2C29', accentHover:'#141412', accentSoft:'rgba(34,34,32,0.10)', activeLine:'rgba(34,34,32,0.06)', tokCmd:'#2E4D6E', tokEnv:'#783C20', tokMath:'#4B3D6B', tokStr:'#235C3F', tokCom:'#75756E' },
+
+    // --- Dark Eye-Care (4 distinct anti-halation tones) ---
+    'everforest-dark':  { name: 'Everforest 深林', mode: 'dark', swatches: ['#2D353B','#83A868','#D3C6AA'], bg:'#2D353B', side:'#272E33', bar:'#232A2E', rail:'#1E2428', pdf:'#232A2E', border:'#414B50', text:'#D3C6AA', muted:'#9DA9A0', accent:'#83A868', accentHover:'#709457', accentSoft:'rgba(167,192,128,0.16)', activeLine:'rgba(211,198,170,0.07)', tokCmd:'#7FBBB3', tokEnv:'#DBBC7F', tokMath:'#D699B6', tokStr:'#A7C080', tokCom:'#859289' },
+    'obsidian-gold':    { name: '曜石暗金',        mode: 'dark',  swatches: ['#1E2023','#B89F72','#DCE0E6'], bg:'#1E2023', side:'#191B1E', bar:'#15171A', rail:'#121417', pdf:'#15171A', border:'#32363C', text:'#DCE0E6', muted:'#8E95A0', accent:'#B89F72', accentHover:'#A28A5F', accentSoft:'rgba(184,159,114,0.16)', activeLine:'rgba(220,224,230,0.06)', tokCmd:'#82AADC', tokEnv:'#C7B18A', tokMath:'#D08E9C', tokStr:'#82BFA2', tokCom:'#7B8390' },
+    'nord':             { name: 'Nord 冰蓝',       mode: 'dark', swatches: ['#2E3440','#6792B5','#E2E7F0'], bg:'#2E3440', side:'#272C36', bar:'#242933', rail:'#1F242D', pdf:'#242933', border:'#404859', text:'#E2E7F0', muted:'#A3AEC2', accent:'#6792B5', accentHover:'#557E9E', accentSoft:'rgba(136,192,208,0.17)', activeLine:'rgba(226,231,240,0.07)', tokCmd:'#88C0D0', tokEnv:'#E2C78E', tokMath:'#B48EAD', tokStr:'#A3BE8C', tokCom:'#7E8B9E' },
+    'flexoki-dark':     { name: 'Flexoki 暗墨',    mode: 'dark', swatches: ['#1C1B1A','#3AA99F','#CECDC3'], bg:'#1C1B1A', side:'#171615', bar:'#141312', rail:'#100F0F', pdf:'#141312', border:'#343331', text:'#CECDC3', muted:'#878580', accent:'#3AA99F', accentHover:'#2D8E85', accentSoft:'rgba(58,169,159,0.16)', activeLine:'rgba(206,205,195,0.06)', tokCmd:'#4385BE', tokEnv:'#DA702C', tokMath:'#8B7EC8', tokStr:'#879A39', tokCom:'#7C7A74' }
+  };
+
+  const darkMedia = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+
+  function getState() {
+    const autoDayNight = localStorage.getItem(KEYS.autoDayNight) === 'true';
+    const autoPdf = localStorage.getItem(KEYS.autoPdf) !== 'false'; // default ON
+    let skin = localStorage.getItem(KEYS.skin) || 'parchment-ivory';
+    if (autoDayNight && darkMedia) {
+      const savedDark = localStorage.getItem(KEYS.lastDark);
+      const savedLight = localStorage.getItem(KEYS.lastLight);
+      skin = darkMedia.matches
+        ? (THEMES[savedDark] ? savedDark : 'everforest-dark')
+        : (THEMES[savedLight] ? savedLight : 'parchment-ivory');
+    }
+    if (skin !== 'default' && !THEMES[skin]) skin = 'parchment-ivory';
+    let pdf = localStorage.getItem(KEYS.pdf) || 'warm';
+    const theme = THEMES[skin];
+    if (autoPdf && theme) {
+      pdf = theme.mode === 'dark' ? 'dark' : 'warm';
+    }
+    return {
+      skin,
+      pdf,
+      compact: localStorage.getItem(KEYS.compact) === 'true',
+      autoPdf,
+      autoDayNight,
+      veClean: localStorage.getItem(KEYS.veClean) !== 'false',
+      dataSaver: localStorage.getItem(KEYS.dataSaver) === 'true'
+    };
+  }
+  function syncBodyTheme(mode) {
+    if (!document.body || !mode) return;
+    if (document.body.getAttribute('data-theme') !== mode) document.body.setAttribute('data-theme', mode);
+    if (mode === 'light') document.body.classList.remove('ds-theme-dark');
+  }
+  function pickOnAccent(hex) {
+    const h = (hex || '').replace('#', '');
+    if (h.length !== 6) return '#ffffff';
+    const [r, g, b] = [0, 2, 4].map(i => {
+      const v = parseInt(h.slice(i, i + 2), 16) / 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    return L > 0.23 ? '#181816' : '#ffffff';
+  }
+  function applyState(st) {
+    const root = document.documentElement;
+    // Clean up any previous font override attributes
+    root.removeAttribute('data-xin-font');
+    root.removeAttribute('data-xin-fontsize');
+    const theme = THEMES[st.skin];
+    if (theme) {
+      root.setAttribute('data-xin-skin', st.skin);
+      root.setAttribute('data-xin-mode', theme.mode);
+      const map = {
+        '--xs-bg': theme.bg, '--xs-side': theme.side, '--xs-bar': theme.bar, '--xs-rail': theme.rail,
+        '--xs-pdf': theme.pdf, '--xs-border': theme.border, '--xs-text': theme.text, '--xs-muted': theme.muted,
+        '--xs-on-accent': pickOnAccent(theme.accent),
+        '--xs-accent': theme.accent, '--xs-accent-hover': theme.accentHover, '--xs-accent-soft': theme.accentSoft,
+        '--xs-active-line': theme.activeLine, '--xs-tok-cmd': theme.tokCmd, '--xs-tok-env': theme.tokEnv,
+        '--xs-tok-math': theme.tokMath, '--xs-tok-str': theme.tokStr, '--xs-tok-com': theme.tokCom
+      };
+      Object.entries(map).forEach(([k, v]) => root.style.setProperty(k, v));
+      syncBodyTheme(theme.mode);
+    } else {
+      root.removeAttribute('data-xin-skin');
+      root.removeAttribute('data-xin-mode');
+      ['--xs-bg','--xs-side','--xs-bar','--xs-rail','--xs-pdf','--xs-border','--xs-text','--xs-muted',
+       '--xs-on-accent','--xs-accent','--xs-accent-hover','--xs-accent-soft','--xs-active-line','--xs-tok-cmd',
+       '--xs-tok-env','--xs-tok-math','--xs-tok-str','--xs-tok-com'].forEach(k => root.style.removeProperty(k));
+    }
+    if (st.pdf && st.pdf !== 'paper') root.setAttribute('data-xin-pdf', st.pdf); else root.removeAttribute('data-xin-pdf');
+    if (st.compact) root.setAttribute('data-xin-compact', 'true'); else root.removeAttribute('data-xin-compact');
+    if (st.veClean) root.setAttribute('data-xin-ve-clean', 'true'); else root.removeAttribute('data-xin-ve-clean');
+    if (st.dataSaver) root.setAttribute('data-xin-datasaver', 'true'); else root.removeAttribute('data-xin-datasaver');
+    // Sync PWA status-bar theme-color meta tag for iPadOS / iOS standalone mode
+    let tcMeta = document.querySelector('meta[name="theme-color"]');
+    if (!tcMeta && document.head) {
+      tcMeta = document.createElement('meta');
+      tcMeta.name = 'theme-color';
+      document.head.appendChild(tcMeta);
+    }
+    if (tcMeta) tcMeta.content = theme ? theme.bar : '#f4efe5';
+  }
+  applyState(getState());
+
+  function renderSkinButtons(mode) {
+    return Object.entries(THEMES).filter(([, t]) => t.mode === mode).map(([id, t]) => {
+      const dots = t.swatches.map(c => `<span class="xs-dot" style="background:${c}"></span>`).join('');
+      return `<button class="xs-btn" data-skin="${id}"><span>${t.name}</span><span class="xs-swatches">${dots}</span></button>`;
+    }).join('');
+  }
+
+  function mountUI() {
+    if (document.getElementById('xin-skin-fab') || !document.querySelector('meta[name="ol-ExposedSettings"]')) return;
+    const initTheme = THEMES[getState().skin];
+    if (initTheme) syncBodyTheme(initTheme.mode);
+    const obs = new MutationObserver(() => { const t = THEMES[getState().skin]; if (t) syncBodyTheme(t.mode); });
+    obs.observe(document.body, { attributes: true, attributeFilter: ['data-theme'] });
+
+    const fab = document.createElement('button');
+    fab.id = 'xin-skin-fab'; fab.type = 'button'; fab.title = '切换护眼皮肤（8套精选）';
+    fab.innerHTML = '<svg style="width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0;" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 2v12M8 8h6"/></svg><span>皮肤</span>';
+
+    const panel = document.createElement('div');
+    panel.id = 'xin-skin-panel';
+    panel.innerHTML = `
+      <div class="xs-title">
+        <span>护眼皮肤（8 套精选）</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button id="xs-default" class="xs-chip" data-skin="default" type="button">恢复原版</button>
+          <button id="xs-close" type="button" style="border:none;background:none;cursor:pointer;font-size:14px;color:var(--xs-muted);">✕</button>
+        </div>
+      </div>
+      <div class="xs-label">浅色护眼（4）</div>
+      <div class="xs-grid">${renderSkinButtons('light')}</div>
+      <div class="xs-label">深色护眼（4）</div>
+      <div class="xs-grid">${renderSkinButtons('dark')}</div>
+      <div class="xs-label">PDF 预览护眼滤镜</div>
+      <div class="xs-row">
+        <button class="xs-chip" data-pdf="paper">纯白</button>
+        <button class="xs-chip" data-pdf="warm">微暖</button>
+        <button class="xs-chip" data-pdf="sepia">护眼黄</button>
+        <button class="xs-chip" data-pdf="dark">暗夜反色</button>
+      </div>
+      <div class="xs-switch">
+        <span>皮肤自动联动 PDF 滤镜</span>
+        <input id="xs-autopdf" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>跟随系统日夜自动切换</span>
+        <input id="xs-autodn" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>紧凑顶栏模式</span>
+        <input id="xs-compact" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>可视化纯净轻卡片</span>
+        <input id="xs-veclean" type="checkbox" style="cursor:pointer;" />
+      </div>
+      <div class="xs-switch" style="margin-top:6px;padding-top:6px;">
+        <span>弱网省流模式（手动拉取 PDF）</span>
+        <input id="xs-datasaver" type="checkbox" style="cursor:pointer;" />
+      </div>`;
+
+        function dockButton(btn, panelEl) {
+      const tryDock = () => {
+        const bar = document.querySelector('.ide-redesign-toolbar');
+        if (bar) {
+          let box = bar.querySelector('.xin-topbar-tools');
+          if (!box) {
+            box = document.createElement('div');
+            box.className = 'xin-topbar-tools';
+            const rightGroup = bar.lastElementChild;
+            if (rightGroup && rightGroup !== bar.firstElementChild) {
+              rightGroup.insertBefore(box, rightGroup.firstChild);
+            } else {
+              bar.appendChild(box);
+            }
+          }
+          box.appendChild(btn);
+          panelEl.classList.add('docked-top');
+          return true;
+        }
+        // Outer pages (/project, /user/settings, /admin): dock cleanly into top navbar so FAB never covers form inputs/footer
+        const outerNav = document.querySelector('.navbar-main .navbar-container, .navbar-main .container-fluid, .navbar-main .container, header.navbar');
+        if (outerNav) {
+          let box = outerNav.querySelector('.xin-topbar-tools');
+          if (!box) {
+            box = document.createElement('div');
+            box.className = 'xin-topbar-tools xin-outer-nav-tools';
+            const toggler = outerNav.querySelector('.navbar-toggler, button[aria-expanded]');
+            if (toggler && toggler.parentElement === outerNav) {
+              outerNav.insertBefore(box, toggler);
+            } else {
+              outerNav.appendChild(box);
+            }
+          }
+          box.appendChild(btn);
+          panelEl.classList.add('docked-top');
+          return true;
+        }
+        return false;
+      };
+      if (!tryDock()) {
+        document.body.appendChild(btn);
+        const t = setInterval(() => { if (tryDock()) clearInterval(t); }, 400);
+        setTimeout(() => clearInterval(t), 12000);
+      }
+    }
+    dockButton(fab, panel); document.body.appendChild(panel);
+    function syncActive() {
+      const st = getState();
+      panel.querySelectorAll('[data-skin]').forEach(b => b.classList.toggle('active', b.dataset.skin === st.skin));
+      panel.querySelectorAll('[data-pdf]').forEach(b => b.classList.toggle('active', b.dataset.pdf === st.pdf));
+      panel.querySelector('#xs-compact').checked = st.compact;
+      panel.querySelector('#xs-autopdf').checked = st.autoPdf;
+      panel.querySelector('#xs-autodn').checked = st.autoDayNight;
+      const veEl = panel.querySelector('#xs-veclean');
+      if (veEl) veEl.checked = st.veClean;
+      const dsEl = panel.querySelector('#xs-datasaver');
+      if (dsEl) dsEl.checked = st.dataSaver;
+    }
+    fab.addEventListener('click', (e) => { e.stopPropagation(); panel.classList.toggle('open'); syncActive(); });
+    panel.querySelector('#xs-close').addEventListener('click', () => panel.classList.remove('open'));
+    panel.addEventListener('click', (e) => e.stopPropagation());
+    document.addEventListener('click', (e) => { if (!panel.contains(e.target) && !fab.contains(e.target)) panel.classList.remove('open'); });
+    panel.querySelectorAll('[data-skin]').forEach(b => b.addEventListener('click', () => {
+      const prev = localStorage.getItem(KEYS.skin), next = b.dataset.skin;
+      localStorage.setItem(KEYS.skin, next);
+      const t = THEMES[next];
+      if (t) {
+        if (t.mode === 'light') localStorage.setItem(KEYS.lastLight, next);
+        else localStorage.setItem(KEYS.lastDark, next);
+      }
+      if (next === 'default' && prev && prev !== 'default') { location.reload(); return; }
+      applyState(getState()); syncActive();
+    }));
+    panel.querySelectorAll('[data-pdf]').forEach(b => b.addEventListener('click', () => {
+      localStorage.setItem(KEYS.autoPdf, 'false');
+      localStorage.setItem(KEYS.pdf, b.dataset.pdf);
+      applyState(getState()); syncActive();
+    }));
+    panel.querySelector('#xs-autopdf').addEventListener('change', (e) => {
+      localStorage.setItem(KEYS.autoPdf, e.target.checked ? 'true' : 'false');
+      applyState(getState()); syncActive();
+    });
+    panel.querySelector('#xs-autodn').addEventListener('change', (e) => {
+      localStorage.setItem(KEYS.autoDayNight, e.target.checked ? 'true' : 'false');
+      applyState(getState()); syncActive();
+    });
+    panel.querySelector('#xs-compact').addEventListener('change', (e) => { localStorage.setItem(KEYS.compact, e.target.checked ? 'true' : 'false'); applyState(getState()); });
+    const veCleanInput = panel.querySelector('#xs-veclean');
+    if (veCleanInput) {
+      veCleanInput.addEventListener('change', (e) => {
+        localStorage.setItem(KEYS.veClean, e.target.checked ? 'true' : 'false');
+        applyState(getState());
+        window.dispatchEvent(new Event('xin-ve-refresh'));
+      });
+    }
+    const dsInput = panel.querySelector('#xs-datasaver');
+    if (dsInput) {
+      dsInput.addEventListener('change', (e) => {
+        localStorage.setItem(KEYS.dataSaver, e.target.checked ? 'true' : 'false');
+        applyState(getState());
+        window.dispatchEvent(new Event('xin-datasaver-changed'));
+      });
+    }
+    if (darkMedia && darkMedia.addEventListener) {
+      darkMedia.addEventListener('change', () => {
+        if (localStorage.getItem(KEYS.autoDayNight) === 'true') {
+          applyState(getState()); syncActive();
+        }
+      });
+    }
+    syncActive();
+    registerPwaServiceWorker();
+    mountZenFullscreen();
+    mountFigureLightbox();
+    mountAdminI18n();
+    mountVisualEditorEnhancer();
+    mountHoverPeek();
+    mountFileTreeEnhancer();
+    mountWeakNetworkGuard();
+    mountTouchLatexBar();
+    mountMobileResponsiveNav();
+    mountCompileLogEnhancer();
+    mountOfflineDraftGuard();
+  }

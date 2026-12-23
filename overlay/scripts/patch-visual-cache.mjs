@@ -1,24 +1,103 @@
 #!/usr/bin/env node
 /**
- * Build-time overlay patcher for Ayakaleaf / Overleaf 6.3.4 Visual Editor:
+ * Version-Resilient Build-Time Overlay Patcher for Ayakaleaf / Overleaf 6.x Visual Editor
+ *
+ * Instead of fragile exact-minified-bundle string matching, this patcher locates the CodeMirror 6
+ * MathJax Widget (`ol-cm-math`) and Figure Preview Widget (`ol-cm-environment-figure`) via
+ * brace-balanced structural scanning and dynamically binds whatever minified identifiers Webpack
+ * generated in the target Overleaf release.
+ *
  * Injects:
- *   1. MathJax SVG DOM node LRU cache (4,000 entries, 0ms synchronous cloneNode in toDOM/updateDOM)
- *   2. Cross-session IndexedDB persistence (`xin_ve_idb_v1`: `math` SVG strings + `pdf` WebP/PNG blobs -> ImageBitmap)
- *      so iPadOS background tab kills reload formulas & figures in 0ms with ZERO network traffic!
- *   3. Background requestIdleCallback pre-warmer for off-screen chapter formulas (yields to live viewport)
- *   4. Global `window.__xinRenderMathSvg(latex, displayMode, preamble)` bridge sharing the exact same cache & macros
- *   5. Non-destructive display-only LaTeX escape cleanup (`\%` -> `%`, `\&` -> `&`, `\#` -> `#`, `\_` -> `_`) inside Visual Mode table cells
+ *   1. L1 Memory MathJax SVG DOM node LRU cache (4,000 entries, 0ms synchronous cloneNode)
+ *   2. L2 Cross-session IndexedDB persistence (`xin_ve_idb_v1`: `math` SVG + `pdf` figure ImageBitmap)
+ *   3. Background `requestIdleCallback` formula pre-warmer (paused automatically in Data-Saver mode)
+ *   4. Global `window.__xinRenderMathSvg(latex, displayMode, preamble)` bridge for Hover/Tap Peek
+ *   5. Non-destructive display-only LaTeX escape cleanup inside Visual Mode table cells
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
-const JS_DIR = '/overleaf/services/web/public/js';
+const JS_DIR = process.env.OVERLEAF_PUBLIC_JS_DIR || '/overleaf/services/web/public/js';
 
-const ORIG_CLASS_C =
-  'class C extends r.xO{destroyed=!1;cachedHeight=void 0;constructor(e,t,n){super(),this.math=e,this.displayMode=t,this.preamble=n}toDOM(e){this.destroyed=!1;const t=document.createElement(this.displayMode?"div":"span");return t.classList.add("ol-cm-math"),t.style.height=this.estimatedHeight+"px",this.displayMode&&t.addEventListener("mouseup",t=>{t.preventDefault(),e.dispatch((0,a.vU)(e,t))}),window.setTimeout(()=>{this.renderMath(t).catch(()=>{t.classList.add("ol-cm-math-error")}).finally(()=>{e.requestMeasure()})}),t}eq(e){return e.math===this.math&&e.displayMode===this.displayMode&&e.preamble===this.preamble}updateDOM(e,t){return this.destroyed=!1,this.renderMath(e).catch(()=>{e.classList.add("ol-cm-math-error")}).finally(()=>{t.requestMeasure()}),!0}ignoreEvent(e){return"mouseup"!==e.type&&!(!this.displayMode&&"mousedown"===e.type)}destroy(){this.destroyed=!0}get estimatedHeight(){return this.cachedHeight??40*this.math.split("\\n").length}coordsAt(e){return e.getBoundingClientRect()}async renderMath(e){const t=await(0,m.O)();if(this.destroyed)return;if(t.texReset([0]),this.preamble)try{await t.tex2svgPromise(this.preamble)}catch{}if(!e.isConnected)return;const n=await t.tex2svgPromise(this.math,{...t.getMetricsFor(e,this.displayMode),display:this.displayMode});e.replaceChildren(n),e.style.height="auto",this.cachedHeight=e.offsetHeight}}';
+/**
+ * Scan forward from `openBraceIdx` (`src[openBraceIdx] === '{'`) to find its matching `}`,
+ * safely skipping JS single-quoted, double-quoted, template-literal strings, comments, and regexes.
+ */
+function findMatchingBrace(src, openBraceIdx) {
+  let depth = 0;
+  let i = openBraceIdx;
+  const len = src.length;
+  while (i < len) {
+    const ch = src[i];
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch;
+      i++;
+      while (i < len) {
+        if (src[i] === '\\') { i += 2; continue; }
+        if (src[i] === quote) { i++; break; }
+        if (quote === '`' && src[i] === '$' && src[i + 1] === '{') {
+          const endSub = findMatchingBrace(src, i + 1);
+          if (endSub === -1) return -1;
+          i = endSub + 1;
+          continue;
+        }
+        i++;
+      }
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '/') {
+      i += 2;
+      while (i < len && src[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '/' && src[i + 1] === '*') {
+      const endCom = src.indexOf('*/', i + 2);
+      if (endCom === -1) return -1;
+      i = endCom + 2;
+      continue;
+    }
+    if (ch === '{') {
+      depth++;
+    } else if (ch === '}') {
+      depth--;
+      if (depth === 0) return i;
+    }
+    i++;
+  }
+  return -1;
+}
 
-const NEW_CLASS_C = `
+/**
+ * Locate enclosing `class <Name> extends <Base>{ ... }` containing `marker`.
+ */
+function locateWidgetClass(src, marker) {
+  const mIdx = src.indexOf(marker);
+  if (mIdx === -1) return null;
+  const searchStart = Math.max(0, mIdx - 900);
+  const prefix = src.slice(searchStart, mIdx);
+  const re = /class\s+([A-Za-z_$][\w$]*)\s+extends\s+([A-Za-z_$][\w$.]*)\s*\{/g;
+  let lastMatch = null;
+  let m;
+  while ((m = re.exec(prefix)) !== null) {
+    lastMatch = m;
+  }
+  if (!lastMatch) return null;
+  const classStart = searchStart + lastMatch.index;
+  const openBrace = classStart + lastMatch[0].length - 1;
+  const closeBrace = findMatchingBrace(src, openBrace);
+  if (closeBrace === -1 || closeBrace < mIdx) return null;
+  return {
+    start: classStart,
+    end: closeBrace + 1,
+    className: lastMatch[1],
+    baseExpr: lastMatch[2],
+    code: src.slice(classStart, closeBrace + 1),
+  };
+}
+
+function buildRuntimeAndMathClass({ className, baseExpr, dispatchExpr, mjLoaderExpr }) {
+  return `
 const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,idbMathHydrated:0,idbPdfHydrated:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0});
 const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null],__XIN_PDFC=new Map(),__XIN_SVGC=new Map(),__XIN_IMGC=new Map();
 let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1,__XIN_LAST_PRE="",__XIN_DB=null;
@@ -138,7 +217,7 @@ window.__xinRenderMathSvg=async function(latex,displayMode,customPreamble){
   const hit=__xinTouchLRU(__XIN_MC,ck);
   const hitTpl=__xinEnsureTpl(hit);
   if(hitTpl){__XIN_STATS.mathHits++;return hitTpl.cloneNode(!0)}
-  const mj=await(0,m.O)();
+  const mj=await ${mjLoaderExpr}();
   const slot=disp?1:0;
   let met=__XIN_MET[slot];
   if(!met){
@@ -167,7 +246,7 @@ async function __xinRunPW(){
   if(__XIN_LIVE>0)return void __xinSchedulePW(120);
   __XIN_PWR=!0;
   try{
-    const mj=await(0,m.O)();
+    const mj=await ${mjLoaderExpr}();
     let count=0;
     while(__XIN_MQ.size>0&&count<4){
       if(__XIN_LIVE>0)break;
@@ -200,7 +279,7 @@ async function __xinRunPW(){
     if(__XIN_MQ.size>0)__xinSchedulePW(__XIN_LIVE>0?140:0);
   }
 }
-class C extends r.xO{
+class ${className} extends ${baseExpr}{
   destroyed=!1;
   cachedHeight=void 0;
   constructor(e,t,n){
@@ -218,7 +297,7 @@ class C extends r.xO{
     this.destroyed=!1;
     const t=document.createElement(this.displayMode?"div":"span");
     t.classList.add("ol-cm-math");
-    if(this.displayMode)t.addEventListener("mouseup",ev=>{ev.preventDefault();e.dispatch((0,a.vU)(e,ev))});
+    if(this.displayMode)t.addEventListener("mouseup",ev=>{ev.preventDefault();e.dispatch(${dispatchExpr}(e,ev))});
     const hit=__xinTouchLRU(__XIN_MC,this._ck);
     const hitTpl=__xinEnsureTpl(hit);
     if(hitTpl){
@@ -256,7 +335,7 @@ class C extends r.xO{
   async renderMath(e){
     __XIN_LIVE++;
     try{
-      const t=await(0,m.O)();
+      const t=await ${mjLoaderExpr}();
       if(this.destroyed)return;
       if(t.texReset([0]),this.preamble)try{await t.tex2svgPromise(this.preamble)}catch{}
       if(!e.isConnected)return;
@@ -276,12 +355,11 @@ class C extends r.xO{
     }
   }
 }`;
+}
 
-const ORIG_CLASS_G =
-  'class G extends r.xO{destroyed=!1;height=300;pdfInstance=null;constructor(e,t,n){super(),this.filePath=e,this.centered=t,this.figureData=n}toDOM(e){this.destroyed=!1;const t=document.createElement("div");return t.classList.add("ol-cm-environment-figure"),t.classList.add("ol-cm-environment-line"),t.classList.toggle("ol-cm-environment-centered",this.centered),this.renderGraphic(t,e),t.addEventListener("mouseup",t=>{t.preventDefault(),e.dispatch((0,a.vU)(e,t))}),t}eq(e){return e.filePath===this.filePath&&e.centered===this.centered&&(0,R.isEqual)(this.figureData,e.figureData)}updateDOM(e,t){return this.destroyed=!1,e.classList.toggle("ol-cm-environment-centered",this.centered),this.filePath===e.dataset.filepath&&e.dataset.width===String(this.figureData?.width?.toString())||(this.pdfInstance&&(N(this.pdfInstance),this.pdfInstance=null),this.renderGraphic(e,t),t.requestMeasure()),!0}ignoreEvent(e){return"mouseup"!==e.type&&!(e.target instanceof HTMLElement&&e.target.closest(".ol-cm-graphics-edit-button"))}destroy(){this.destroyed=!0,this.pdfInstance&&(N(this.pdfInstance),this.pdfInstance=null)}coordsAt(e){return e.getBoundingClientRect()}get estimatedHeight(){return this.height}renderGraphic(e,t){e.textContent="";const n=t.state.facet(L.iw)(this.filePath);if(e.dataset.filepath=this.filePath,e.dataset.width=this.figureData?.width?.toString(),!n){const t=document.createElement("div");return t.classList.add("ol-cm-graphics-error"),t.classList.add("ol-cm-monospace"),t.textContent=this.filePath,void e.append(t)}switch(n.extension){case"pdf":case"PDF":{const o=document.createElement("canvas");o.classList.add("ol-cm-graphics"),this.renderPDF(t,o,n.url).catch(e=>{this.destroyed||Y.$.error("Failed to render PDF graphics widget",e)}),e.append(o)}break;case"svg":case"SVG":e.append(this.createSvgImage(t,n.url));break;default:e.append(this.createImage(t,n.url))}}getFigureWidth(){return this.figureData?.width?`min(100%, ${100*this.figureData.width}%)`:""}createImage(e,t){const n=document.createElement("div"),o=document.createElement("img");o.classList.add("ol-cm-graphics"),o.classList.add("ol-cm-graphics-loading");const r=this.getFigureWidth();return o.style.width=r,o.style.maxWidth=r,o.src=t,o.addEventListener("load",()=>{o.classList.remove("ol-cm-graphics-loading"),this.height=o.height,e.requestMeasure()}),o.addEventListener("error",()=>{const t=this.createErrorElement(e);n.replaceChildren(t),this.height=n.clientHeight,e.requestMeasure()}),n.appendChild(o),n}createSvgImage(e,t){const n=document.createElement("div"),o=document.createElement("img");o.classList.add("ol-cm-graphics"),o.classList.add("ol-cm-graphics-loading");const r=this.getFigureWidth();return o.style.width=r,o.style.maxWidth=r,fetch(t).then(e=>{if(!e.ok)throw new Error(`Failed to fetch SVG: ${e.status}`);return e.text()}).then(t=>{if(this.destroyed)return;const r=new Blob([t],{type:"image/svg+xml"}),i=URL.createObjectURL(r);o.addEventListener("load",()=>{URL.revokeObjectURL(i),o.classList.remove("ol-cm-graphics-loading"),this.height=o.height,e.requestMeasure()},{once:!0}),o.addEventListener("error",()=>{URL.revokeObjectURL(i);const t=this.createErrorElement(e);n.replaceChildren(t),this.height=n.clientHeight,e.requestMeasure()},{once:!0}),o.src=i}).catch(()=>{if(this.destroyed)return;const t=this.createErrorElement(e);n.replaceChildren(t),this.height=n.clientHeight,e.requestMeasure()}),n.appendChild(o),n}createErrorElement(e){const t=document.createElement("div");t.classList.add("ol-cm-graphics-loading-error");const n=document.createElement("span");n.classList.add("ol-cm-graphics-loading-error-title"),n.textContent=e.state.phrase("the_visual_editor_cant_preview_this_type_of_image_file");const o=document.createElement("span");return o.classList.add("ol-cm-graphics-loading-error-subtitle"),o.textContent=e.state.phrase("click_recompile_and_check_your_pdf_to_see_how_its_looking"),t.appendChild(n),t.appendChild(o),t}async renderPDF(e,t,o){const{loadPdfDocumentFromUrl:r}=await Promise.all([n.e(7725),n.e(882),n.e(4794),n.e(1343)]).then(n.bind(n,42383));if(this.destroyed)return;if(await W.waitForPending(),this.destroyed)return;const i=await r(o).promise;if(this.pdfInstance=i,this.destroyed)return N(i),void(this.pdfInstance=null);const a=await i.getPage(1);if(this.destroyed)return;const s=a.getViewport({scale:1});t.width=s.width,t.height=s.height;const l=this.getFigureWidth();t.style.width=l,t.style.maxWidth=l,a.render({canvasContext:t.getContext("2d"),viewport:s}),this.height=s.height,e.requestMeasure()}}';
-
-const NEW_CLASS_G = `
-class G extends r.xO{
+function buildFigureClass({ className, baseExpr, dispatchExpr, isEqualExpr, destroyPdfFn, fileFacetExpr, errLogExpr, pdfPrelude, pdfLoaderVar }) {
+  return `
+class ${className} extends ${baseExpr}{
   destroyed=!1;
   height=300;
   pdfInstance=null;
@@ -293,27 +371,27 @@ class G extends r.xO{
     t.classList.add("ol-cm-environment-line");
     t.classList.toggle("ol-cm-environment-centered",this.centered);
     this.renderGraphic(t,e);
-    t.addEventListener("mouseup",ev=>{if(ev.target instanceof HTMLElement&&ev.target.closest(".xin-ve-fig-zoom-btn"))return;ev.preventDefault();e.dispatch((0,a.vU)(e,ev))});
+    t.addEventListener("mouseup",ev=>{if(ev.target instanceof HTMLElement&&ev.target.closest(".xin-ve-fig-zoom-btn"))return;ev.preventDefault();e.dispatch(${dispatchExpr}(e,ev))});
     return t;
   }
-  eq(e){return e.filePath===this.filePath&&e.centered===this.centered&&(0,R.isEqual)(this.figureData,e.figureData)}
+  eq(e){return e.filePath===this.filePath&&e.centered===this.centered&&${isEqualExpr}(this.figureData,e.figureData)}
   updateDOM(e,t){
     this.destroyed=!1;
     e.classList.toggle("ol-cm-environment-centered",this.centered);
     if(this.filePath!==e.dataset.filepath||e.dataset.width!==String(this.figureData?.width?.toString())){
-      if(this.pdfInstance){N(this.pdfInstance);this.pdfInstance=null}
+      if(this.pdfInstance){${destroyPdfFn}(this.pdfInstance);this.pdfInstance=null}
       this.renderGraphic(e,t);
       t.requestMeasure();
     }
     return!0;
   }
   ignoreEvent(e){return"mouseup"!==e.type&&!(e.target instanceof HTMLElement&&e.target.closest(".ol-cm-graphics-edit-button, .xin-ve-fig-zoom-btn"))}
-  destroy(){this.destroyed=!0;if(this.pdfInstance){N(this.pdfInstance);this.pdfInstance=null}}
+  destroy(){this.destroyed=!0;if(this.pdfInstance){${destroyPdfFn}(this.pdfInstance);this.pdfInstance=null}}
   coordsAt(e){return e.getBoundingClientRect()}
   get estimatedHeight(){return this.height}
   renderGraphic(e,t){
     e.textContent="";
-    const n=t.state.facet(L.iw)(this.filePath);
+    const n=t.state.facet(${fileFacetExpr})(this.filePath);
     e.dataset.filepath=this.filePath;
     e.dataset.width=this.figureData?.width?.toString();
     if(!n){
@@ -341,7 +419,7 @@ class G extends r.xO{
           e.append(o);
           break;
         }
-        this.renderPDF(t,o,n.url).catch(err=>{this.destroyed||Y.$.error("Failed to render PDF graphics widget",err)});
+        this.renderPDF(t,o,n.url).catch(err=>{this.destroyed||${errLogExpr}("Failed to render PDF graphics widget",err)});
         e.append(o);
         break;
       }
@@ -443,14 +521,12 @@ class G extends r.xO{
     return t;
   }
   async renderPDF(e,t,o){
-    const{loadPdfDocumentFromUrl:r}=await Promise.all([n.e(7725),n.e(882),n.e(4794),n.e(1343)]).then(n.bind(n,42383));
-    if(this.destroyed)return;
-    if(await W.waitForPending(),this.destroyed)return;
-    const i=await r(o).promise;
+    ${pdfPrelude}
+    const i=await ${pdfLoaderVar}(o).promise;
     this.pdfInstance=i;
-    if(this.destroyed){N(i);this.pdfInstance=null;return}
+    if(this.destroyed){${destroyPdfFn}(i);this.pdfInstance=null;return}
     const a=await i.getPage(1);
-    if(this.destroyed){N(i);this.pdfInstance=null;return}
+    if(this.destroyed){${destroyPdfFn}(i);this.pdfInstance=null;return}
     const dpr=Math.min(window.devicePixelRatio||1,2);
     const s1=a.getViewport({scale:1});
     const sHi=a.getViewport({scale:dpr});
@@ -470,16 +546,12 @@ class G extends r.xO{
     __XIN_STATS.pdfMisses++;
     __xinPutLRU(__XIN_PDFC,60,o,{canvas:off,w:s1.width,h,pw:off.width,ph:off.height});
     __xinSavePdfIDB(o,off,s1.width,h,off.width,off.height);
-    N(i);
+    ${destroyPdfFn}(i);
     this.pdfInstance=null;
     e.requestMeasure();
   }
 }`;
-
-const ORIG_TABLE_TYPESET =
-  't&&(await e.typesetPromise([t]),w.requestMeasure(),e.typesetClear([t]))';
-const NEW_TABLE_TYPESET =
-  't&&(await e.typesetPromise([t]),__xinCleanTableText(t),w.requestMeasure(),e.typesetClear([t]))';
+}
 
 const files = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
 let patchedCount = 0;
@@ -487,30 +559,85 @@ let patchedCount = 0;
 for (const f of files) {
   const full = path.join(JS_DIR, f);
   const src = fs.readFileSync(full, 'utf8');
-  if (!src.includes('ol-cm-math') || !src.includes('renderPDF(')) continue;
-
-  if (!src.includes(ORIG_CLASS_C)) {
-    throw new Error(`[patch-visual-cache] Found ${f} but ORIG_CLASS_C did not match!`);
-  }
-  if (!src.includes(ORIG_CLASS_G)) {
-    throw new Error(`[patch-visual-cache] Found ${f} but ORIG_CLASS_G did not match!`);
-  }
-  if (!src.includes(ORIG_TABLE_TYPESET)) {
-    throw new Error(`[patch-visual-cache] Found ${f} but ORIG_TABLE_TYPESET did not match!`);
+  if (!src.includes('ol-cm-math') || !src.includes('ol-cm-environment-figure') || !src.includes('renderPDF(')) continue;
+  if (src.includes('__xinVisualCacheStats')) {
+    console.log(`[patch-visual-cache] ${f} is already patched, skipping.`);
+    patchedCount++;
+    continue;
   }
 
-  const next = src
-    .replace(ORIG_CLASS_C, () => NEW_CLASS_C)
-    .replace(ORIG_CLASS_G, () => NEW_CLASS_G)
-    .replace(ORIG_TABLE_TYPESET, () => NEW_TABLE_TYPESET);
+  // 1. Dynamically locate & extract MathJax Widget class
+  const mathCls = locateWidgetClass(src, 'classList.add("ol-cm-math")');
+  if (!mathCls) throw new Error(`[patch-visual-cache] Could not locate MathJax widget class in ${f}`);
+  const dispMatch = mathCls.code.match(/\.dispatch\((\([^)]+\)|[A-Za-z_$][\w$.]*)\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\)\)/);
+  const mjMatch = mathCls.code.match(/async\s+renderMath\([A-Za-z_$][\w$]*\)\{const\s+[A-Za-z_$][\w$]*=await(\([^)]+\)|[A-Za-z_$][\w$.]*)\(\)/);
+  if (!dispMatch || !mjMatch) {
+    throw new Error(`[patch-visual-cache] Failed to extract MathJax helpers in ${f}`);
+  }
 
+  // 2. Dynamically locate & extract Figure Preview Widget class
+  const figCls = locateWidgetClass(src, 'classList.add("ol-cm-environment-figure")');
+  if (!figCls) throw new Error(`[patch-visual-cache] Could not locate Figure widget class in ${f}`);
+  const figDispMatch = figCls.code.match(/\.dispatch\((\([^)]+\)|[A-Za-z_$][\w$.]*)\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*\)\)/);
+  const eqMatch = figCls.code.match(/&&(\([^)]+\)|[A-Za-z_$][\w$.]*)\(this\.figureData,[A-Za-z_$][\w$]*\.figureData\)/);
+  const destroyMatch = figCls.code.match(/this\.pdfInstance&&\(([A-Za-z_$][\w$.]*)\(this\.pdfInstance\)/);
+  const facetMatch = figCls.code.match(/\.state\.facet\(([A-Za-z_$][\w$.]*)\)\(this\.filePath\)/);
+  const errMatch = figCls.code.match(/([A-Za-z_$][\w$.]*)\("Failed to render PDF graphics widget"/);
+  const pdfPreludeMatch = figCls.code.match(
+    /async\s+renderPDF\([A-Za-z_$][\w$]*,[A-Za-z_$][\w$]*,([A-Za-z_$][\w$]*)\)\{([\s\S]*?)const\s+[A-Za-z_$][\w$]*=await\s+([A-Za-z_$][\w$]*)\(\1\)\.promise;/
+  );
+  if (!figDispMatch || !eqMatch || !destroyMatch || !facetMatch || !errMatch || !pdfPreludeMatch) {
+    throw new Error(`[patch-visual-cache] Failed to extract Figure widget helpers in ${f}`);
+  }
+  const pdfUrlArg = pdfPreludeMatch[1];
+  const pdfPrelude = pdfPreludeMatch[2].replace(new RegExp(`\\b${pdfUrlArg}\\b`, 'g'), 'o');
+  const pdfLoaderVar = pdfPreludeMatch[3];
+
+  const newMathCode = buildRuntimeAndMathClass({
+    className: mathCls.className,
+    baseExpr: mathCls.baseExpr,
+    dispatchExpr: dispMatch[1],
+    mjLoaderExpr: mjMatch[1],
+  });
+  const newFigCode = buildFigureClass({
+    className: figCls.className,
+    baseExpr: figCls.baseExpr,
+    dispatchExpr: figDispMatch[1],
+    isEqualExpr: eqMatch[1],
+    destroyPdfFn: destroyMatch[1],
+    fileFacetExpr: facetMatch[1],
+    errLogExpr: errMatch[1],
+    pdfPrelude,
+    pdfLoaderVar,
+  });
+
+  // Replace back-to-front so string offsets stay valid
+  const patches = [
+    { start: mathCls.start, end: mathCls.end, text: newMathCode },
+    { start: figCls.start, end: figCls.end, text: newFigCode },
+  ].sort((a, b) => b.start - a.start);
+
+  let next = src;
+  for (const p of patches) {
+    next = next.slice(0, p.start) + p.text + next.slice(p.end);
+  }
+
+  // 3. Dynamically patch Visual Mode table cell escape cleanup
+  const tableRe = /([A-Za-z_$][\w$]*)&&\(await\s+([A-Za-z_$][\w$]*)\.typesetPromise\(\[\1\]\),([A-Za-z_$][\w$]*\.requestMeasure\(\)),\2\.typesetClear\(\[\1\]\)\)/;
+  if (!tableRe.test(next)) {
+    throw new Error(`[patch-visual-cache] Could not locate table typesetPromise pattern in ${f}`);
+  }
+  next = next.replace(tableRe, '$1&&(await $2.typesetPromise([$1]),__xinCleanTableText($1),$3,$2.typesetClear([$1]))');
+
+  // Compile-check resulting bundle with V8 vm.Script before writing
   new vm.Script(next, { filename: f });
 
   fs.writeFileSync(full, next, 'utf8');
-  console.log(`[patch-visual-cache] Successfully patched and syntax-verified ${f} (${src.length} -> ${next.length} bytes)`);
+  fs.writeFileSync(path.join(JS_DIR, 'patched-visual-chunk.txt'), f + '\n', 'utf8');
+  console.log(`[patch-visual-cache] Resiliently patched & syntax-verified ${f} (${src.length} -> ${next.length} bytes)`);
   patchedCount++;
 }
 
 if (patchedCount !== 1) {
-  throw new Error(`[patch-visual-cache] Expected exactly 1 bundle patched, got ${patchedCount}`);
+  throw new Error(`[patch-visual-cache] Expected 1 visual editor bundle patched, got ${patchedCount}`);
 }

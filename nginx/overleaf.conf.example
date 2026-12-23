@@ -1,3 +1,30 @@
+# WebSocket 与 HTTP 长连接复用自动映射（普通请求置空 Connection 以复用 upstream keepalive 连接池）
+map $http_upgrade $connection_upgrade {
+    default upgrade;
+    ''      "";
+}
+
+# 云端/网关 600MB 边缘静态资源磁盘缓存（将新设备冷启动 15MB+ 静态包直接从网关本地 SSD 毫秒级直出）
+proxy_cache_path /var/cache/nginx/overleaf_static
+    levels=1:2
+    keys_zone=overleaf_static_cache:16m
+    max_size=600m
+    inactive=14d
+    use_temp_path=off;
+
+# 通道 1：低延迟实时交互与 WebSocket 长连接池（单机部署改为 127.0.0.1:8088；WireGuard 模式改为 10.66.66.2:8088）
+upstream overleaf_realtime {
+    server 127.0.0.1:18088;
+    keepalive 32;
+}
+
+# 通道 2：大流量 PDF 编译产物与静态包专用连接池（物理隔离 TCP 通道防队头阻塞，带 18088 热备自动故障转移）
+upstream overleaf_bulk {
+    server 127.0.0.1:18089 max_fails=2 fail_timeout=5s;
+    server 127.0.0.1:18088 backup;
+    keepalive 16;
+}
+
 server {
     listen 80;
     listen [::]:80;
@@ -64,35 +91,61 @@ server {
         add_header Cache-Control "no-cache" always;
     }
 
-    # Overlay 二开修改过的可视化模式前端 chunk（ETag 协商 + Gzip 压缩）
+    # Overlay 二开修改过的可视化模式前端 chunk（边缘缓存 ETag 协商 + 大流量独立通道 + Gzip）
     location ~ ^/js/9719- {
-        proxy_pass http://127.0.0.1:18088;
+        proxy_pass http://overleaf_bulk;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
+        proxy_cache overleaf_static_cache;
+        proxy_cache_revalidate on;
+        proxy_cache_valid 200 1s;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
         proxy_hide_header Cache-Control;
         add_header Cache-Control "no-cache" always;
+        add_header X-Edge-Cache $upstream_cache_status always;
     }
 
-    # 其余带哈希的静态资源分流（跳过 HTML sub_filter，直享一年期强缓存 + Gzip 压缩）
+    # 其余带哈希不可变静态资源（边缘 SSD 30 天强缓存 + 大流量通道分流，彻底解放本地上行带宽）
     location ~ ^/(js|stylesheets|fonts|img)/ {
-        proxy_pass http://127.0.0.1:18088;
+        proxy_pass http://overleaf_bulk;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
+        proxy_cache overleaf_static_cache;
+        proxy_cache_valid 200 30d;
+        proxy_cache_lock on;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        proxy_ignore_headers Set-Cookie;
+        proxy_hide_header Set-Cookie;
+        add_header X-Edge-Cache $upstream_cache_status always;
     }
 
-    # 弱网调优 WebSocket / Socket.io 实时协同通道（延长高延迟容忍时间 + 禁用缓冲）
+    # 大体积编译 PDF 产物独立走大流量通道（避免下载几十 MB 论文时阻塞实时打字 WebSocket）
+    location ~ ^/project/[a-f0-9]+/output/ {
+        proxy_pass http://overleaf_bulk;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_read_timeout 5m;
+    }
+
+    # 弱网调优 WebSocket / Socket.io 实时协同通道（独占低延迟实时通道 + 15m 长超时 + 禁用缓冲）
     location ^~ /socket.io/ {
-        proxy_pass http://127.0.0.1:18088;
+        proxy_pass http://overleaf_realtime;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto https;
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        proxy_set_header Connection $connection_upgrade;
         proxy_buffering off;
         tcp_nodelay on;
         proxy_connect_timeout 30s;
@@ -103,8 +156,9 @@ server {
     # Git-Bridge 与 MCP 端点使用 Overleaf 自带的 OAuth / Git Token 鉴权
     location ~ ^(/git/|/project/[^/]+/mcp) {
         auth_basic off;
-        proxy_pass http://127.0.0.1:18088;
+        proxy_pass http://overleaf_bulk;
         proxy_http_version 1.1;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -113,9 +167,9 @@ server {
         proxy_send_timeout 5m;
     }
 
-    # 其余 HTML 路由 + 零入侵注入 PWA 与皮肤引擎
+    # 其余 HTML 与 API 路由（复用 keepalive 实时长连接池 + 零入侵注入 PWA 与皮肤引擎）
     location / {
-        proxy_pass http://127.0.0.1:18088;
+        proxy_pass http://overleaf_realtime;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -130,12 +184,12 @@ server {
         sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin4';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=xin16"><script defer src="/__theme/skin.js?v=xin16"></script><script defer src="/__theme/ai-history.js?v=xin16"></script></head>';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=895279e3"><script defer src="/__theme/skin.js?v=895279e3"></script><script defer src="/__theme/ai-history.js?v=895279e3"></script></head>';
         sub_filter_once off;
         sub_filter_types text/html;
 
         proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
+        proxy_set_header Connection $connection_upgrade;
         proxy_read_timeout 5m;
         proxy_send_timeout 5m;
     }

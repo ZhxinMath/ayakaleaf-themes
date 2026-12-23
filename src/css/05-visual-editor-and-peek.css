@@ -1,0 +1,561 @@
+/* === 36. 可视化模式纯净轻卡片排版（方案 A · 零 DOM 写入 :nth-child 架构 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
+/* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行底色被 .cm-line transparent 覆盖的问题
+   注意：外层 .ol-cm-environment-edge 内部嵌套了 .ol-cm-environment-line，外层必须保持透明，只给 .ol-cm-environment-line 着色，避免双层半透明叠加重影！ */
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-edge,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-edge {
+  background-color: transparent !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-preamble-line,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-preamble-widget,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-end-document-widget {
+  background-color: color-mix(in srgb, var(--xs-muted) 6.5%, transparent) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-figure,
+html[data-xin-skin] .cm-editor.ol-cm-parsed .cm-line.ol-cm-environment-table {
+  padding-left: 12px !important;
+  padding-right: 12px !important;
+}
+
+/* 2. Theorem / Proof / Abstract 头部去上下生硬横线（卡片连续底色与左竖线由 #xin-ve-dyn-style 零 DOM 写入注入） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem .ol-cm-environment-padding,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-proof .ol-cm-environment-padding,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract .ol-cm-environment-padding {
+  display: none !important;
+  background: none !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-proof,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract {
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-theorem > .ol-cm-environment-name,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-abstract > .ol-cm-environment-name {
+  padding: 0 !important;
+  color: var(--xs-accent) !important;
+  font-weight: 650 !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-begin-proof > .ol-cm-environment-name {
+  padding: 0 !important;
+  color: var(--xs-muted) !important;
+  font-style: italic !important;
+  font-weight: 600 !important;
+}
+
+/* 3. 行内标签（\label）与引用/文献（\eqref / \ref / \cite）柔和微胶囊化
+   注意：CM6 会把 .ol-cm-label 拆成包裹 .ol-cm-icon-brace 的前缀碎片与承载完整键名的内容碎片：
+   仅对不含 .ol-cm-icon-brace 且含实体的 .ol-cm-label 内容碎片整体加胶囊样式，并将内部所有 token（monospace / punctuation / 裸文本）合并进同一微胶囊，
+   既确保 fig:3.1 / eq:SM1.1 / sec:3_1 完整显示不丢前缀，又彻底根除左侧多余空白块！ */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-icon-brace {
+  display: none !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label > .ol-cm-punctuation {
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  color: inherit !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
+  display: inline-flex !important;
+  align-items: center !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  line-height: 1.45 !important;
+  padding: 0 6px !important;
+  margin: 0 3px !important;
+  border-radius: 5px !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 9%, transparent) !important;
+  border: 1px solid var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.68 !important;
+  vertical-align: middle !important;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-icon-brace) > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
+  opacity: 1 !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+}
+/* 引用 (\eqref / \ref) 与文献 (\cite)：匹配隐藏图标后的紧邻 key span（排除 .ol-cm-label 内部） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label) {
+  font-family: var(--xin-mono) !important;
+  font-size: 11.5px !important;
+  line-height: 1.45 !important;
+  padding: 1px 6px !important;
+  margin: 0 2px !important;
+  border-radius: 5px !important;
+  background-color: var(--xs-accent-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 24%, transparent) !important;
+  color: var(--xs-accent) !important;
+  vertical-align: baseline !important;
+}
+
+/* 4. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-section) {
+  padding-top: 8px !important;
+  padding-bottom: 4px !important;
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-subsection) {
+  padding-top: 8px !important;
+  padding-bottom: 2px !important;
+}
+
+/* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */
+/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：常态与 Zen 模式统一静默折叠，悬停标签栏/顶边平滑显现，移开 450ms 后收起 */
+html[data-xin-skin] .ide-redesign-editor-content,
+html[data-xin-skin] .cm-panels,
+html[data-xin-skin] .cm-panels-top {
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin][data-xin-zen] .cm-panels-top {
+  min-height: 12px !important;
+  border-bottom: none !important;
+}
+html[data-xin-skin] .ol-cm-toolbar {
+  max-height: 0 !important;
+  min-height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom-width: 0 !important;
+  border-bottom-color: transparent !important;
+  background-color: var(--xs-bar) !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  transition: max-height 0.22s ease 0.45s, min-height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, padding 0.22s ease 0.45s, border-color 0.2s ease 0.45s !important;
+}
+html[data-xin-skin] .ol-cm-toolbar:hover,
+html[data-xin-skin] .ol-cm-toolbar:focus-within,
+html[data-xin-skin] .ol-cm-toolbar:has([aria-expanded="true"]),
+html[data-xin-skin] .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar,
+html[data-xin-skin] .editor-tabs-container:hover + * .ol-cm-toolbar,
+html[data-xin-skin] :has(> .editor-tabs-container:hover) .ol-cm-toolbar,
+html[data-xin-skin][data-xin-zen] .cm-panels-top:hover .ol-cm-toolbar {
+  max-height: 44px !important;
+  min-height: 36px !important;
+  padding-top: 3px !important;
+  padding-bottom: 3px !important;
+  border-bottom-width: 1px !important;
+  border-bottom-color: var(--xs-border) !important;
+  opacity: 1 !important;
+  overflow: visible !important;
+  transition: max-height 0.18s ease 0s, min-height 0.18s ease 0s, opacity 0.16s ease 0s, padding 0.18s ease 0s, border-color 0.16s ease 0s !important;
+}
+
+/* 2. SyncTeX 双向跳转交换键（.synctex-controls）：平时隐藏，鼠标靠近中缝或悬停时显现，移开后 450ms 缓冲再淡出 */
+html[data-xin-skin] .synctex-controls {
+  opacity: 0 !important;
+  transition: opacity 0.22s ease 0.45s !important;
+}
+html[data-xin-skin] .synctex-controls::before {
+  content: "";
+  position: absolute;
+  inset: -14px -18px;
+  background: transparent;
+}
+html[data-xin-skin] .synctex-controls:hover,
+html[data-xin-skin] .synctex-controls:focus-within {
+  opacity: 1 !important;
+  transition: opacity 0.15s ease 0s !important;
+}
+
+/* 3. 文件树滚动条：平时完全隐藏（含 Windows 上下箭头），悬停文件树时才显示细滚动条 */
+html[data-xin-skin] .file-tree,
+html[data-xin-skin] .file-tree-inner,
+html[data-xin-skin] .file-tree-outline-panel-group,
+html[data-xin-skin] .file-tree-outline-panel-group [class*="scroll"],
+html[data-xin-skin] .file-tree-outline-panel-group > div,
+html[data-xin-skin] .file-tree > div,
+html[data-xin-skin] ul.file-tree-list {
+  scrollbar-width: none !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .file-tree:hover,
+html[data-xin-skin] .file-tree-inner:hover,
+html[data-xin-skin] .file-tree-outline-panel-group:hover .file-tree,
+html[data-xin-skin] .file-tree-outline-panel-group:hover .file-tree-inner,
+html[data-xin-skin] .file-tree-outline-panel-group:hover > div {
+  scrollbar-width: thin !important;
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-mode="dark"] .file-tree:hover,
+html[data-xin-mode="dark"] .file-tree-inner:hover,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover .file-tree,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover .file-tree-inner,
+html[data-xin-mode="dark"] .file-tree-outline-panel-group:hover > div {
+  scrollbar-color: rgba(255, 255, 255, 0.20) transparent !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar {
+  width: 5px !important;
+  height: 5px !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar-button,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+html[data-xin-skin] .file-tree::-webkit-scrollbar-thumb,
+html[data-xin-skin] .file-tree *::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+}
+html[data-xin-mode="light"] .file-tree:hover::-webkit-scrollbar-thumb,
+html[data-xin-mode="light"] .file-tree:hover *::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-mode="dark"] .file-tree:hover::-webkit-scrollbar-thumb,
+html[data-xin-mode="dark"] .file-tree:hover *::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.20) !important;
+}
+
+/* === 38. 四大体验升级：引用悬停预览卡片 (Hover Peek) / 正文插图灯箱按钮 / Zen 编译与常驻入口 / 文件树精修 === */
+
+/* 1. 引用胶囊悬停原地预览卡片 (#xin-hover-peek) */
+#xin-hover-peek {
+  position: fixed;
+  z-index: 10050;
+  width: min(540px, calc(100vw - 24px));
+  max-height: min(380px, 58vh);
+  overflow-y: auto;
+  background-color: var(--xs-bg);
+  color: var(--xs-text);
+  border: 1px solid var(--xs-border);
+  border-radius: 10px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16), 0 2px 8px rgba(0, 0, 0, 0.08);
+  padding: 10px 14px;
+  font-family: var(--xin-sans);
+  font-size: 13px;
+  line-height: 1.62;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+#xin-hover-peek.open {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+#xin-hover-peek .xhp-loading {
+  font-size: 12px;
+  color: var(--xs-muted);
+  padding: 4px 2px;
+}
+#xin-hover-peek .xhp-item + .xhp-item {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--xs-border);
+}
+#xin-hover-peek .xhp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#xin-hover-peek .xhp-head-left,
+#xin-hover-peek .xhp-head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#xin-hover-peek .xhp-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  flex-shrink: 0;
+}
+#xin-hover-peek .xhp-badge-missing {
+  background-color: color-mix(in srgb, var(--xs-muted) 14%, transparent);
+  color: var(--xs-muted);
+}
+#xin-hover-peek .xhp-key {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-text);
+  background: transparent;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#xin-hover-peek .xhp-loc {
+  font-family: var(--xin-mono);
+  font-size: 11px;
+  color: var(--xs-muted);
+  white-space: nowrap;
+}
+#xin-hover-peek .xhp-jump {
+  font-family: var(--xin-sans);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--xs-border);
+  background-color: var(--xs-side);
+  color: var(--xs-accent);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+#xin-hover-peek .xhp-jump:hover {
+  background-color: var(--xs-accent-soft);
+  border-color: var(--xs-accent);
+}
+#xin-hover-peek .xhp-title {
+  font-weight: 600;
+  color: var(--xs-accent);
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+#xin-hover-peek .xhp-cite-title {
+  font-weight: 600;
+  color: var(--xs-text);
+  margin-bottom: 3px;
+  font-size: 13px;
+  line-height: 1.48;
+}
+#xin-hover-peek .xhp-cite-meta {
+  font-size: 11.5px;
+  color: var(--xs-muted);
+  line-height: 1.45;
+}
+#xin-hover-peek .xhp-prose {
+  color: var(--xs-text);
+  font-size: 12.8px;
+  line-height: 1.65;
+}
+#xin-hover-peek .xhp-missing {
+  color: var(--xs-muted);
+  font-size: 12px;
+}
+#xin-hover-peek .xhp-math-block {
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding: 6px 4px;
+  text-align: center;
+}
+#xin-hover-peek .xhp-math-block svg {
+  max-width: 100% !important;
+  height: auto !important;
+}
+#xin-hover-peek .xhp-math-inline {
+  display: inline-block;
+  vertical-align: middle;
+  margin: 0 1px;
+}
+#xin-hover-peek .xhp-math-fallback {
+  font-family: var(--xin-mono);
+  font-size: 12px;
+  color: var(--xs-accent);
+}
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-cm-label) > .ol-cm-icon-brace + .cm-widgetBuffer + .cm-widgetBuffer + span:not(.ol-cm-brace):not(.ol-cm-label) {
+  cursor: pointer !important;
+}
+
+/* 2. 可视化模式正文插图右上角「全屏放大预览」圆形按钮 (.xin-ve-fig-zoom-btn) */
+.cm-editor.ol-cm-parsed .ol-cm-environment-figure[data-filepath] {
+  position: relative !important;
+}
+.xin-ve-fig-zoom-btn {
+  position: absolute !important;
+  top: 18px !important;
+  right: 18px !important;
+  z-index: 4 !important;
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
+  opacity: 0.85 !important;
+  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
+}
+.xin-ve-fig-zoom-btn.has-edit-btn {
+  right: 56px !important;
+}
+.xin-ve-fig-zoom-btn:hover {
+  opacity: 1 !important;
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-side) !important;
+}
+.xin-ve-fig-zoom-btn svg {
+  width: 15px !important;
+  height: 15px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.7 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* 3. Zen 全屏悬浮栏「重新编译」状态呼吸点 & 标签栏右侧常驻 Zen 入口按钮 (#xin-tabs-zen-btn) */
+#xin-zen-compile {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.xz-compile-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--xs-accent);
+  flex-shrink: 0;
+  transition: background-color 0.2s ease;
+}
+.xz-compile-dot[data-state="compiling"] {
+  background-color: #d97706;
+  animation: xinZenPulse 1s ease-in-out infinite;
+}
+.xz-compile-dot[data-state="error"] {
+  background-color: #dc2626;
+}
+@keyframes xinZenPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.82); }
+}
+
+#xin-tabs-zen-btn {
+  position: sticky !important;
+  right: 4px !important;
+  z-index: 5 !important;
+  margin-left: auto !important;
+  margin-right: 6px !important;
+  align-self: center !important;
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: var(--xs-bar) !important;
+  box-shadow: -6px 0 8px var(--xs-bar) !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease !important;
+}
+#xin-tabs-zen-btn:hover {
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 24%, transparent) !important;
+}
+#xin-tabs-zen-btn svg {
+  width: 13.5px !important;
+  height: 13.5px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.65 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+html[data-xin-zen] #xin-tabs-zen-btn {
+  display: none !important;
+}
+
+/* 4. 左侧文件树精修：树形纵向层级引导细线 + 文件类型语义微色标 + 顶栏「一键收起目录」按钮 */
+html[data-xin-skin] ul.file-tree-list ul.file-tree-list,
+html[data-xin-skin] ul.file-tree-list .file-tree-folder-list-inner,
+html[data-xin-skin] ul.file-tree-list ul[role="group"] {
+  position: relative !important;
+  border-left: 1px solid color-mix(in srgb, var(--xs-border) 90%, transparent) !important;
+  margin-left: 11px !important;
+  padding-left: 6px !important;
+  transition: border-left-color 0.15s ease !important;
+}
+html[data-xin-skin] ul.file-tree-list ul.file-tree-list:hover,
+html[data-xin-skin] ul.file-tree-list .file-tree-folder-list-inner:hover,
+html[data-xin-skin] ul.file-tree-list ul[role="group"]:hover {
+  border-left-color: color-mix(in srgb, var(--xs-accent) 42%, var(--xs-border)) !important;
+}
+
+/* 语义微色标：.tex 主题色 / .bib 暖琥珀 / .pdf & 图片 柔和灰蓝 / .sty 典雅紫 */
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="tex"] svg {
+  color: var(--xs-accent) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="bib"] svg {
+  color: var(--xs-tok-env) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="media"] svg {
+  color: var(--xs-tok-cmd) !important;
+  opacity: 0.78 !important;
+}
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] .entity-icon,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] .material-symbols,
+html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
+  color: var(--xs-tok-math) !important;
+  opacity: 0.82 !important;
+}
+
+#xin-ft-collapse-btn {
+  width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  transition: color 0.14s ease, background-color 0.14s ease !important;
+}
+#xin-ft-collapse-btn:hover {
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+#xin-ft-collapse-btn svg {
+  width: 14px !important;
+  height: 14px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.65 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}

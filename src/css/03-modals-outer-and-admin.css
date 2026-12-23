@@ -1,0 +1,1222 @@
+/* === 28. 顶部菜单栏下拉弹窗精修（左对齐 + 去白块 + 柔和高亮 + 18 套皮肤联动） === */
+html[data-xin-skin] .dropdown-menu,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu,
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu,
+html[data-xin-skin] [role="menu"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 5px !important;
+  min-width: 192px !important;
+  font-family: var(--xin-sans) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+  min-width: 184px !important;
+  margin-top: 5px !important;
+  z-index: 1080 !important;
+}
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+  html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+    max-height: calc(100dvh - 148px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+  }
+}
+html[data-xin-skin] .pdfjs-zoom-dropdown-menu.dropdown-menu {
+  min-width: 168px !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-header,
+html[data-xin-skin] [role="menu"] .dropdown-header {
+  padding: 6px 10px 3px !important;
+  margin: 0 !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.86 !important;
+  text-transform: none !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item),
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu button,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [role="menu"] button,
+html[data-xin-skin] [role="menu"] a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  gap: 8px !important;
+  transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .subdued {
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.8 !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] [role="menu"] [role="menuitem"] > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu [class*="shortcut"],
+html[data-xin-skin] [role="menu"] [class*="shortcut"],
+html[data-xin-skin] .dropdown-menu .dropdown-item > span:last-child:has(kbd),
+html[data-xin-skin] .dropdown-menu button > span:last-child:has(kbd) {
+  margin-left: auto !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child) {
+  font-size: 16px !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):hover,
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):focus,
+html[data-xin-skin] .dropdown-menu button:hover:not(:disabled),
+html[data-xin-skin] .dropdown-menu a:hover,
+html[data-xin-skin] [role="menu"] [role="menuitem"]:hover,
+html[data-xin-skin] [role="menu"] button:hover:not(:disabled),
+html[data-xin-skin] [role="menu"] a:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu button:disabled,
+html[data-xin-skin] .dropdown-menu .dropdown-item.disabled:not(.pdfjs-custom-zoom-menu-item),
+html[data-xin-skin] [role="menu"] [aria-disabled="true"]:not(.pdfjs-custom-zoom-menu-item) {
+  opacity: 0.42 !important;
+  color: var(--xs-muted) !important;
+}
+/* PDF 缩放下拉框顶部自定义比例输入栏：解除 .disabled 半透明遮罩并统一为 DM Mono 居中微输入框 */
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item.disabled {
+  opacity: 1 !important;
+  padding: 3px 5px 4px !important;
+  margin: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control {
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input:focus,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-divider,
+html[data-xin-skin] .dropdown-menu hr,
+html[data-xin-skin] [role="menu"] [role="separator"],
+html[data-xin-skin] [role="menu"] hr {
+  margin: 4px 6px !important;
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [role="menu"] kbd {
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-left: auto !important;
+  opacity: 0.78 !important;
+}
+
+/* === 29. PDF / 图片文件预览交互缩放与全屏灯箱（Zoom / Pan / Lightbox） === */
+.file-view-pdf canvas.pdf-page,
+.file-view img {
+  cursor: zoom-in !important;
+  transition: box-shadow 0.15s ease !important;
+}
+.file-view-pdf canvas.pdf-page:hover,
+.file-view img:hover {
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16) !important;
+}
+#xin-fig-toolbar {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+  padding: 3px 6px !important;
+  margin: 0 0 10px 8px !important;
+  border-radius: 8px !important;
+  background: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
+  vertical-align: middle !important;
+}
+#xin-fig-toolbar button {
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background: transparent !important;
+  color: var(--xs-text) !important;
+  font-size: 12px !important;
+  font-family: inherit !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  transition: all 0.14s ease !important;
+}
+#xin-fig-toolbar button:hover {
+  background: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+#xin-fig-toolbar .xft-pct {
+  min-width: 44px !important;
+  text-align: center !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+}
+#xin-fig-toolbar .xft-sep {
+  width: 1px !important;
+  height: 14px !important;
+  background: var(--xs-border) !important;
+  margin: 0 2px !important;
+}
+
+/* 全屏灯箱预览 */
+#xin-fig-lightbox {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 100000 !important;
+  display: none !important;
+  flex-direction: column !important;
+  background: var(--xs-overlay-bg) !important;
+  backdrop-filter: blur(8px) !important;
+  font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
+}
+#xin-fig-lightbox.open {
+  display: flex !important;
+}
+.xfl-bar {
+  height: 46px !important;
+  padding: 0 16px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  background: var(--xs-overlay-bar) !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: var(--xs-overlay-text) !important;
+  flex-shrink: 0 !important;
+}
+.xfl-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+.xfl-actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+.xfl-btn {
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 7px !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: var(--xs-overlay-text) !important;
+  font-family: inherit !important;
+  font-size: 12px !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: all 0.14s ease !important;
+}
+.xfl-btn:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+.xfl-stage {
+  flex: 1 !important;
+  position: relative !important;
+  overflow: hidden !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: grab !important;
+  user-select: none !important;
+}
+.xfl-stage.grabbing {
+  cursor: grabbing !important;
+}
+.xfl-img {
+  max-width: none !important;
+  max-height: none !important;
+  background: var(--xs-elevated) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.5) !important;
+  transform-origin: center center !important;
+  pointer-events: none !important;
+}
+.xfl-hint {
+  position: fixed !important;
+  bottom: 16px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  padding: 5px 12px !important;
+  border-radius: 999px !important;
+  background: rgba(24, 27, 33, 0.84) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: rgba(238, 241, 246, 0.78) !important;
+  font-size: 11.5px !important;
+  pointer-events: none !important;
+}
+
+/* === 30. 设置弹窗极简学术美学重构（Apple / Linear 质感，全 18 套皮肤联动） === */
+html[data-xin-skin] .modal-content {
+  border-radius: 14px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .modal-header {
+  height: 50px !important;
+  padding: 0 18px !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .modal-header .modal-title {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  letter-spacing: 0.01em !important;
+}
+/* 去掉弹窗右上角关闭按钮刺眼的蓝色焦点框，改为极简 28x28 柔和高亮按钮 */
+html[data-xin-skin] .modal-header button[aria-label*="关闭"],
+html[data-xin-skin] .modal-header button[aria-label*="Close" i],
+html[data-xin-skin] .modal-header .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+html[data-xin-skin] .modal-header button[aria-label*="关闭"]:hover,
+html[data-xin-skin] .modal-header button[aria-label*="Close" i]:hover,
+html[data-xin-skin] .modal-header .btn-close:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .modal-header button:focus,
+html[data-xin-skin] .modal-header button:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+  border-color: var(--xs-border) !important;
+}
+
+/* 设置弹窗主内容双栏布局 */
+html[data-xin-skin] .ide-settings-modal-body {
+  padding: 0 !important;
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] .ide-settings-tab-nav {
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+  padding: 12px 10px !important;
+  gap: 3px !important;
+}
+html[data-xin-skin] .ide-settings-tab-link {
+  border-radius: 8px !important;
+  padding: 8px 11px !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--xs-muted) !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .ide-settings-tab-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 2.5px 0 0 var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active .ide-settings-tab-link-icon,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] .ide-settings-tab-link-icon {
+  color: var(--xs-accent) !important;
+}
+
+/* 右侧设置项列表：清爽行分隔 + 优雅排版 + 细滚动条 */
+html[data-xin-skin] .ide-settings-tab-content {
+  padding: 16px 24px 24px !important;
+  background-color: var(--xs-bg) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar {
+  width: 6px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  border-radius: 9999px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-skin] .ide-settings-section-title {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] .ide-setting {
+  padding: 13px 4px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+html[data-xin-skin] .ide-setting:last-child {
+  border-bottom: none !important;
+}
+html[data-xin-skin] .ide-setting-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--xs-text) !important;
+  margin-bottom: 2px !important;
+}
+html[data-xin-skin] .ide-setting-description {
+  font-size: 12px !important;
+  color: var(--xs-muted) !important;
+  line-height: 1.5 !important;
+}
+
+/* 开关（Toggle Switch）：开启态统一使用当前皮肤主题色，关闭态清晰可见不融进背景 */
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"] {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"]:checked,
+html[data-xin-skin] .ide-settings-modal-body [role="switch"][aria-checked="true"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"]:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input:focus {
+  box-shadow: var(--xs-focus-ring) !important;
+}
+
+/* 下拉框（Select）统一样式：禁用原生重复箭头，保持单行 32px 精致高度 */
+html[data-xin-skin] .ide-settings-modal-body select,
+html[data-xin-skin] .ide-settings-modal-body .form-select,
+html[data-xin-skin] .ide-settings-modal-body .ide-dropdown-setting {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  height: 32px !important;
+  line-height: 20px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12.5px !important;
+  padding: 5px 28px 5px 10px !important;
+  min-width: 148px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body select:focus,
+html[data-xin-skin] .ide-settings-modal-body .form-select:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+
+/* === 31. 外部账户设置页 (/user/settings) 极简学术美学重构 === */
+html[data-xin-skin] main#main-content.content.content-alt {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  padding-bottom: 64px !important;
+}
+html[data-xin-skin] #settings-page-root {
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  padding: 28px 24px 48px !important;
+  color: var(--xs-text) !important;
+}
+/* 顶部导航栏统一配色与按钮风格 */
+html[data-xin-skin] nav.navbar,
+html[data-xin-skin] header.navbar,
+html[data-xin-skin] .navbar-main {
+  background-color: var(--xs-bar) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .navbar-main .navbar-brand {
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+html[data-xin-skin] .navbar-main .nav-link,
+html[data-xin-skin] .navbar-main .dropdown-toggle {
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  padding: 5px 11px !important;
+  font-size: 12.5px !important;
+  color: var(--xs-text) !important;
+  transition: all 0.15s ease !important;
+}
+html[data-xin-skin] .navbar-main .nav-link:hover,
+html[data-xin-skin] .navbar-main .dropdown-toggle:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  border-color: var(--xs-border) !important;
+}
+
+/* 标题层级精修 */
+html[data-xin-skin] #settings-page-root h1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 22px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  letter-spacing: 0.01em !important;
+}
+html[data-xin-skin] #settings-page-root h2 {
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 14px !important;
+}
+html[data-xin-skin] #settings-page-root h3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 8px !important;
+}
+html[data-xin-skin] #settings-page-root hr {
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 26px 0 !important;
+  opacity: 0.9 !important;
+}
+
+/* 顶部两栏表单（更新账户信息 / 更换密码）卡片化 */
+html[data-xin-skin] #settings-page-root form {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  padding: 20px 22px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  height: 100% !important;
+}
+html[data-xin-skin] #settings-page-root label,
+html[data-xin-skin] #settings-page-root .form-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 5px !important;
+}
+
+/* 彻底统一所有输入框（email / password / text / select）配色与聚焦光晕 */
+html[data-xin-skin] #settings-page-root input[type="email"],
+html[data-xin-skin] #settings-page-root input[type="password"],
+html[data-xin-skin] #settings-page-root input[type="text"],
+html[data-xin-skin] #settings-page-root input.form-control,
+html[data-xin-skin] #settings-page-root select.form-select {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 6px 11px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] #settings-page-root input[type="email"],
+html[data-xin-mode="light"] #settings-page-root input[type="password"],
+html[data-xin-mode="light"] #settings-page-root input[type="text"],
+html[data-xin-mode="light"] #settings-page-root input.form-control {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] #settings-page-root input:focus,
+html[data-xin-skin] #settings-page-root select:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+
+/* 主按钮（更新 / 修改 / 生成令牌）：精致 8px 圆角 + 清晰的禁用态 */
+html[data-xin-skin] #settings-page-root .btn-primary,
+html[data-xin-skin] #settings-page-root button[type="submit"] {
+  border-radius: 8px !important;
+  padding: 6px 18px !important;
+  height: 34px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  transition: all 0.15s ease !important;
+}
+html[data-xin-skin] #settings-page-root .btn-primary:hover:not(:disabled),
+html[data-xin-skin] #settings-page-root button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(1.06) !important;
+}
+html[data-xin-skin] #settings-page-root .btn-primary:disabled,
+html[data-xin-skin] #settings-page-root button[type="submit"]:disabled {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.72 !important;
+  box-shadow: none !important;
+}
+
+/* 项目同步卡片（GitHub / Git 集成 / 令牌列表） */
+html[data-xin-skin] #settings-page-root .card,
+html[data-xin-skin] #settings-page-root .settings-card,
+html[data-xin-skin] #settings-page-root .box {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  padding: 20px 22px !important;
+}
+html[data-xin-skin] #settings-page-root .card p,
+html[data-xin-skin] #settings-page-root .card li {
+  color: var(--xs-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+}
+/* 取消关联危险按钮 */
+html[data-xin-skin] #settings-page-root .btn-link.text-danger,
+html[data-xin-skin] #settings-page-root button.text-danger,
+html[data-xin-skin] #settings-page-root a.text-danger,
+html[data-xin-skin] #settings-page-root .btn-danger-outline {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 5px 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-danger-border) !important;
+  background-color: var(--xs-danger-soft) !important;
+  color: var(--xs-danger) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: all 0.15s ease !important;
+}
+html[data-xin-skin] #settings-page-root .btn-link.text-danger:hover,
+html[data-xin-skin] #settings-page-root button.text-danger:hover,
+html[data-xin-skin] #settings-page-root a.text-danger:hover {
+  background-color: var(--xs-danger-soft) !important;
+  border-color: var(--xs-danger) !important;
+}
+/* 所有链接与链接型按钮（含「添加另外一个令牌」）统一为主题色，告别默认浏览器蓝 */
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger),
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger) {
+  color: var(--xs-accent) !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger):hover,
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger):hover {
+  text-decoration: underline !important;
+}
+
+/* 令牌表格精修 */
+html[data-xin-skin] #settings-page-root table {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  margin-top: 12px !important;
+}
+html[data-xin-skin] #settings-page-root table th {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--xs-muted) !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 8px 12px !important;
+}
+html[data-xin-skin] #settings-page-root table td {
+  font-size: 12.5px !important;
+  color: var(--xs-text) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 9px 12px !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+}
+
+/* 页脚与右下角「皮肤」悬浮按钮防遮挡 */
+html[data-xin-skin] footer,
+html[data-xin-skin] .site-footer {
+  background-color: var(--xs-bar) !important;
+  border-top: 1px solid var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  padding-right: 112px !important;
+}
+html[data-xin-skin] footer a,
+html[data-xin-skin] .site-footer a {
+  color: var(--xs-accent) !important;
+}
+
+/* === 32. 项目列表页 (/project) 极简学术美学重构 === */
+/* 修复单项目页面被撑出多余竖向滚动条、顶部左侧白缝及多余大圆角边框的问题 */
+html[data-xin-skin] .project-list-wrapper {
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react {
+  margin-top: 0 !important;
+  min-height: 0 !important;
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+}
+html[data-xin-skin] .project-ds-nav-content-and-messages > *,
+html[data-xin-skin] .project-ds-nav-content {
+  border-radius: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  background-color: var(--xs-bg) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-content {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html[data-xin-skin] .project-ds-nav-main {
+  flex: 1 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  background-color: var(--xs-bg) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-content > footer,
+html[data-xin-skin] .project-ds-nav-content > .site-footer {
+  flex-shrink: 0 !important;
+}
+/* 隐藏左下角多余且拥挤的 DIGITAL SCIENCE 标识 */
+html[data-xin-skin] .ds-nav-ds-name {
+  display: none !important;
+}
+
+/* 左侧导航栏链接精修（悬停柔底 + 激活态左竖条） */
+html[data-xin-skin] .project-list-sidebar-wrapper-react a,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button,
+html[data-xin-skin] .project-list-sidebar .nav-link {
+  border-radius: 8px !important;
+  color: var(--xs-muted) !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react a:hover,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button:hover,
+html[data-xin-skin] .project-list-sidebar .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react .active,
+html[data-xin-skin] .project-list-sidebar-wrapper-react [aria-current="page"],
+html[data-xin-skin] .project-list-sidebar .nav-link.active {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* 顶部搜索栏 + 「创建新项目」按钮统一 8px 现代圆角 */
+html[data-xin-skin] .project-ds-nav-main input.form-control,
+html[data-xin-skin] .project-ds-nav-main input[type="search"],
+html[data-xin-skin] .project-ds-nav-main .form-control-offset-start {
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] .project-ds-nav-main input.form-control,
+html[data-xin-mode="light"] .project-ds-nav-main input[type="search"] {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] .project-ds-nav-main input.form-control:focus,
+html[data-xin-skin] .project-ds-nav-main input[type="search"]:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+}
+html[data-xin-skin] .new-project-button,
+html[data-xin-skin] .project-ds-nav-main .btn-primary {
+  height: 36px !important;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] .new-project-button:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-primary:hover {
+  filter: brightness(1.06) !important;
+}
+
+/* 项目列表表格卡片精修 */
+html[data-xin-skin] .table-container-bordered {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+}
+html[data-xin-skin] table.project-dash-table {
+  margin-bottom: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] table.project-dash-table thead th {
+  background-color: var(--xs-bar) !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 10px 12px !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr {
+  background-color: var(--xs-bg) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  transition: background-color 0.12s ease !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr:hover {
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td {
+  color: var(--xs-text) !important;
+  border-color: var(--xs-border) !important;
+  padding: 11px 12px !important;
+  vertical-align: middle !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a {
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  text-decoration: none !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a:hover {
+  color: var(--xs-accent) !important;
+}
+
+/* 清晰可见的复选框（解决未勾选时边框几乎隐形的问题） */
+html[data-xin-skin] table.project-dash-table input.form-check-input {
+  width: 15px !important;
+  height: 15px !important;
+  border: 1.5px solid var(--xs-muted) !important;
+  border-radius: 4px !important;
+  background-color: var(--xs-bg) !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] table.project-dash-table input.form-check-input:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+
+/* 行内右侧操作图标 & 勾选后的批量操作栏统一柔和质感 */
+html[data-xin-skin] table.project-dash-table button.action-btn,
+html[data-xin-skin] table.project-dash-table .icon-button {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: all 0.14s ease !important;
+}
+html[data-xin-skin] table.project-dash-table button.action-btn:hover,
+html[data-xin-skin] table.project-dash-table .icon-button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button,
+html[data-xin-skin] .project-ds-nav-main .project-list-actions button {
+  height: 30px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button:hover {
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+
+/* 顶部导航栏按钮字体粗细统一 */
+html[data-xin-skin] .navbar-main .nav-link,
+html[data-xin-skin] .navbar-main .dropdown-toggle {
+  font-weight: 500 !important;
+}
+
+/* === 33. 方案 B 收尾：全站两档字号（13px 主体 / 11.5px 辅助）与 AI 长文阅读呼吸感 === */
+html[data-xin-skin] [data-assistant-panel] {
+  font-family: var(--xin-sans) !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+  line-height: 1.68 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] code {
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .xin-steps-toggle,
+html[data-xin-skin] .xin-ai-copy-btn,
+html[data-xin-skin] .xah-item-meta,
+html[data-xin-skin] .ide-setting-description,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p,
+html[data-xin-skin] .site-footer {
+  font-size: 11.5px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] #settings-page-root table td:first-child {
+  font-family: var(--xin-mono) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item,
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button,
+html[data-xin-skin] #xin-ai-hist-drawer,
+html[data-xin-skin] .xah-msg {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+}
+
+/* === 34. 管理后台全套页面 (/admin, /admin/user, /admin/project) 极简美学重构 === */
+/* 修复 /admin 顶栏品牌名近乎不可见 + 统一所有后台页面顶栏按钮风格 */
+html[data-xin-skin] {
+  --navbar-title-color: var(--xs-text) !important;
+}
+html[data-xin-skin] .navbar-main .navbar-brand,
+html[data-xin-skin] .navbar-main .navbar-brand .navbar-title,
+html[data-xin-skin] .navbar-main .navbar-brand * {
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-weight: 600 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn,
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn-primary,
+html[data-xin-skin] .navbar-main .nav-link {
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  padding: 5px 11px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn:hover,
+html[data-xin-skin] .navbar-main .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-accent) !important;
+}
+
+/* 兼容 /admin 的 <div id="main-content" class="content content-alt"> */
+html[data-xin-skin] #main-content.content.content-alt,
+html[data-xin-skin] .content.content-alt {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  min-height: calc(100vh - 102px) !important;
+  padding-bottom: 72px !important;
+}
+/* 营销/后台页右下角「皮肤」悬浮球与页脚右侧垂直居中对齐（页脚已留出 padding-right: 112px 绝不重叠） */
+body.thin-footer #xin-skin-fab {
+  bottom: 9px !important;
+  right: 18px !important;
+}
+body.thin-footer #xin-skin-panel {
+  bottom: 52px !important;
+  right: 18px !important;
+}
+
+/* 1. 传统 /admin 卡片、标题、选项卡与表单精修 */
+html[data-xin-skin] #main-content > .container {
+  max-width: 960px !important;
+  padding-top: 28px !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) > .card-body {
+  padding: 24px 28px 28px !important;
+}
+html[data-xin-skin] #main-content .page-header {
+  border-bottom: none !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+html[data-xin-skin] #main-content .page-header h1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 !important;
+}
+
+/* 选项卡栏（System Messages / Open Sockets / Open/Close Editor） */
+html[data-xin-skin] .ol-tabs .nav-tabs,
+html[data-xin-skin] nav.admin-panel-tabs.nav {
+  border-bottom: 1px solid var(--xs-border) !important;
+  gap: 6px !important;
+  margin-bottom: 20px !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link {
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 7px 7px 0 0 !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: color 0.14s ease, background-color 0.14s ease !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link:hover,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link:hover {
+  color: var(--xs-text) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link.active,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link.active {
+  color: var(--xs-accent) !important;
+  border-bottom: 2px solid var(--xs-accent) !important;
+  font-weight: 600 !important;
+}
+
+/* 去掉 System Messages 顶部多余的第一条 <hr> 造成的双横线 */
+html[data-xin-skin] #system-messages > hr:first-child {
+  display: none !important;
+}
+html[data-xin-skin] #system-messages hr {
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 20px 0 !important;
+}
+html[data-xin-skin] #system-messages .form-group {
+  margin-bottom: 14px !important;
+}
+html[data-xin-skin] #system-messages .form-label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] #system-messages .form-control,
+html[data-xin-skin] .admin-panel-container input.form-control,
+html[data-xin-skin] .admin-panel-container input[type="search"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 6px 12px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .admin-panel-container input.form-control.form-control-offset-start,
+html[data-xin-skin] .project-ds-nav-main input.form-control.form-control-offset-start {
+  padding-left: 34px !important;
+}
+html[data-xin-mode="light"] #system-messages .form-control,
+html[data-xin-mode="light"] .admin-panel-container input.form-control {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] #system-messages .form-control:focus,
+html[data-xin-skin] .admin-panel-container input.form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+}
+
+/* Open Sockets 空状态提示 */
+html[data-xin-skin] #open-sockets:empty::after {
+  content: "当前暂无活跃的实时编辑 Socket 连接。";
+  display: block;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--xs-muted);
+  background: var(--xs-bg);
+  border: 1px dashed var(--xs-border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+/* Open/Close Editor 操作区块卡片化 + 区分危险/恢复按钮色 */
+html[data-xin-skin] #open-close-editor .row-spaced {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html[data-xin-skin] #open-close-editor .row-spaced p.small {
+  margin: 0 !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+/* 后台所有按钮统一 8px 圆角（告别大胶囊） */
+html[data-xin-skin] #main-content .btn-primary,
+html[data-xin-skin] .admin-panel-container .btn-primary,
+html[data-xin-skin] #open-close-editor form[action="/admin/openEditor"] .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] #main-content .btn-danger,
+html[data-xin-skin] .admin-panel-container .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: rgba(192, 57, 43, 0.08) !important;
+  border: 1px solid rgba(192, 57, 43, 0.36) !important;
+  color: var(--xs-danger) !important;
+  box-shadow: none !important;
+  transition: all 0.15s ease !important;
+}
+html[data-xin-skin] #main-content .btn-danger:hover,
+html[data-xin-skin] .admin-panel-container .btn-danger:hover {
+  background-color: var(--xs-danger) !important;
+  border-color: var(--xs-danger) !important;
+  color: var(--xs-on-accent) !important;
+}
+/* 弹窗禁用主按钮提高可读性（修复「创建账户」弹窗按钮对比度过低） */
+html[data-xin-skin] .modal-content .btn-primary:disabled {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.78 !important;
+  box-shadow: none !important;
+}
+
+/* 2. React 后台页 (/admin/user, /admin/project) 分页底栏与链接统一 */
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link) {
+  color: var(--xs-accent) !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link):hover {
+  text-decoration: underline !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper > div:last-child:has(.admin-panel-pagination) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 14px !important;
+  margin-top: 10px !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper .admin-panel-muted {
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+}
+

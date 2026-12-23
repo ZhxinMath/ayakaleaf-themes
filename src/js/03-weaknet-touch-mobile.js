@@ -1,0 +1,603 @@
+  function registerPwaServiceWorker() {
+    // Sync html[lang] from Overleaf i18n meta tags if IDE template omitted html[lang]
+    try {
+      if (!document.documentElement.lang) {
+        const m1 = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+        const m2 = document.querySelector('meta[name="ol-i18n"]');
+        const raw = (m1 && m1.getAttribute('content')) || (m2 && m2.getAttribute('content')) || '';
+        if (/zh/i.test(raw)) document.documentElement.lang = 'zh-CN';
+      }
+    } catch (_) {}
+
+    // Ensure viewport meta exists with viewport-fit=cover on every route (Overleaf IDE omits viewport meta on /project/:id)
+    try {
+      let vp = document.querySelector('meta[name="viewport"]');
+      if (!vp) {
+        vp = document.createElement('meta');
+        vp.name = 'viewport';
+        document.head.appendChild(vp);
+      }
+      const curVp = vp.getAttribute('content') || '';
+      if (!curVp.includes('viewport-fit=cover')) {
+        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover');
+      }
+    } catch (_) {}
+
+    if (!('serviceWorker' in navigator)) return;
+    if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  }
+
+  function mountWeakNetworkGuard() {
+    if (document.getElementById('xin-net-pill') || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const zh = (() => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    })();
+
+    const pill = document.createElement('button');
+    pill.id = 'xin-net-pill';
+    pill.type = 'button';
+    pill.hidden = true;
+    pill.className = 'xin-net-pill hidden';
+    pill.innerHTML = '<span class="xnp-dot"></span><span class="xnp-txt"></span>';
+
+    const saverBar = document.createElement('div');
+    saverBar.id = 'xin-pdf-saver-bar';
+    saverBar.innerHTML = `
+      <span>${zh ? '省流模式：已暂停后台自动拉取大 PDF（点「重新编译」按需更新）' : 'Data Saver: Auto-PDF paused (click Recompile on demand)'}</span>
+      <button type="button" id="xin-saver-off">${zh ? '关闭省流' : 'Turn Off'}</button>
+    `;
+
+    function setDataSaver(on) {
+      localStorage.setItem(KEYS.dataSaver, on ? 'true' : 'false');
+      applyState(getState());
+      const dsInput = document.querySelector('#xs-datasaver');
+      if (dsInput) dsInput.checked = on;
+      window.dispatchEvent(new Event('xin-datasaver-changed'));
+    }
+
+    saverBar.querySelector('#xin-saver-off').addEventListener('click', () => setDataSaver(false));
+
+    pill.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const curSaver = localStorage.getItem(KEYS.dataSaver) === 'true';
+      if (pill.dataset.mode === 'weak' && !curSaver) {
+        setDataSaver(true);
+      } else {
+        const skinPanel = document.getElementById('xin-skin-panel');
+        if (skinPanel) skinPanel.classList.toggle('open');
+      }
+    });
+
+    function ensureMountedInDOM() {
+      const toolsBox = document.querySelector('.ide-redesign-toolbar .xin-topbar-tools');
+      if (toolsBox && !toolsBox.contains(pill)) {
+        toolsBox.insertBefore(pill, toolsBox.firstChild);
+      }
+      const pdfRoot = document.querySelector('[data-panel-id="ide-redesign-pdf-panel"] .pdf.full-size')
+        || document.querySelector('.pdf.full-size')
+        || document.querySelector('[data-panel-id="ide-redesign-pdf-panel"]');
+      if (pdfRoot && !pdfRoot.contains(saverBar)) {
+        const pdfToolbar = pdfRoot.querySelector('.toolbar-pdf, .pdf-toolbar');
+        if (pdfToolbar && pdfToolbar.parentElement) {
+          pdfToolbar.insertAdjacentElement('afterend', saverBar);
+        } else {
+          pdfRoot.appendChild(saverBar);
+        }
+      }
+    }
+
+    // Intercept Overleaf background auto-compile requests ONLY when Data-Saver is ON and user didn't click Recompile
+    let manualCompileAllowedUntil = 0;
+    document.addEventListener('pointerdown', (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+      if (btn) {
+        const txt = (btn.textContent || '') + ' ' + (btn.getAttribute('aria-label') || '');
+        if (/编译|Recompile|#xin-zen-compile/i.test(txt) || btn.id === 'xin-zen-compile') {
+          manualCompileAllowedUntil = Date.now() + 5000;
+        }
+      }
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S' || e.key === 'Enter')) {
+        manualCompileAllowedUntil = Date.now() + 5000;
+      }
+    }, true);
+
+    if (typeof window.fetch === 'function' && !window.fetch.__xinSaverWrapped) {
+      const origFetch = window.fetch;
+      const wrapped = function (input, init) {
+        try {
+          const url = typeof input === 'string' ? input : (input && input.url) || '';
+          const method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+          if (
+            method === 'POST' &&
+            /\/project\/[a-f0-9]{24}\/compile\b/i.test(url) &&
+            document.documentElement.getAttribute('data-xin-datasaver') === 'true' &&
+            Date.now() > manualCompileAllowedUntil
+          ) {
+            let bodyStr = typeof (init && init.body) === 'string' ? init.body : '';
+            if (bodyStr.includes('"autoCompile":true') || bodyStr.includes('auto')) {
+              return Promise.resolve(new Response(JSON.stringify({ status: 'autocompile-paused-by-datasaver' }), {
+                status: 200,
+                headers: { 'Content-Type': 'application/json' }
+              }));
+            }
+          }
+        } catch (_) {}
+        return origFetch.apply(this, arguments);
+      };
+      wrapped.__xinSaverWrapped = true;
+      window.fetch = wrapped;
+    }
+
+    const bootTime = Date.now();
+    let wasDisconnected = false;
+    let recoverTimer = 0;
+
+    function evaluateNetStatus() {
+      ensureMountedInDOM();
+      const saverOn = document.documentElement.getAttribute('data-xin-datasaver') === 'true';
+      saverBar.classList.toggle('visible', saverOn);
+
+      const offline = !navigator.onLine;
+      const olReconnectingBanner = Array.from(document.querySelectorAll('.connection-state-banner, .alert-warning, [class*="connection"]'))
+        .some((el) => el.offsetParent !== null && /重连|断开|Reconnecting|Disconnected|Connection lost/i.test(el.textContent || ''));
+      const hasOpenWs = Array.from(__xinSockets).some((ws) => ws.readyState === 1);
+      const wsLost = (Date.now() - bootTime > 8000) && (__xinSockets.size > 0 ? !hasOpenWs : false);
+
+      const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+      const isWeakConn = !!(conn && (conn.saveData || /^(slow-2g|2g|3g)$/i.test(conn.effectiveType || '') || (conn.rtt && conn.rtt > 1000)));
+
+      const txtEl = pill.querySelector('.xnp-txt');
+
+      const nativeOffline = Array.from(document.querySelectorAll('.ide-redesign-toolbar-offline-indicator'))
+        .some((el) => el.offsetParent !== null);
+      // When Overleaf's own topbar offline pill (.ide-redesign-toolbar-offline-indicator) is already visible,
+      // avoid rendering a duplicate #xin-net-pill right next to it!
+      if (nativeOffline) {
+        wasDisconnected = true;
+        clearTimeout(recoverTimer);
+        pill.hidden = true;
+        pill.dataset.mode = '';
+        pill.className = 'xin-net-pill hidden';
+        txtEl.textContent = '';
+        return;
+      }
+
+      const compactPhone = window.innerWidth < 520;
+      if (offline || olReconnectingBanner || wsLost) {
+        wasDisconnected = true;
+        clearTimeout(recoverTimer);
+        pill.hidden = false;
+        pill.dataset.mode = 'offline';
+        pill.className = 'xin-net-pill offline';
+        txtEl.textContent = zh ? (compactPhone ? '重连中' : '弱网重连中 · 本地输入暂存中') : (compactPhone ? 'Offline' : 'Reconnecting · Edits buffered');
+        return;
+      }
+
+      if (wasDisconnected) {
+        wasDisconnected = false;
+        pill.hidden = false;
+        pill.dataset.mode = 'online';
+        pill.className = 'xin-net-pill online';
+        txtEl.textContent = zh ? (compactPhone ? '已同步' : '连接已恢复 · 已同步') : 'Synced';
+        clearTimeout(recoverTimer);
+        recoverTimer = setTimeout(evaluateNetStatus, 2400);
+        return;
+      }
+
+      if (saverOn) {
+        pill.hidden = false;
+        pill.dataset.mode = 'saver';
+        pill.className = 'xin-net-pill weak';
+        txtEl.textContent = zh ? (compactPhone ? '省流中' : '弱网省流已开') : (compactPhone ? 'Saver' : 'Data Saver ON');
+        return;
+      }
+
+      if (isWeakConn) {
+        pill.hidden = false;
+        pill.dataset.mode = 'weak';
+        pill.className = 'xin-net-pill weak';
+        txtEl.textContent = zh ? (compactPhone ? '弱网·省流' : '检测到弱网 · 点此开省流') : 'Weak Net';
+        return;
+      }
+
+      pill.hidden = true;
+      pill.dataset.mode = '';
+      pill.className = 'xin-net-pill hidden';
+      txtEl.textContent = '';
+    }
+
+    window.addEventListener('online', evaluateNetStatus);
+    window.addEventListener('offline', evaluateNetStatus);
+    window.addEventListener('xin-net-check', evaluateNetStatus);
+    window.addEventListener('xin-datasaver-changed', evaluateNetStatus);
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && conn.addEventListener) conn.addEventListener('change', evaluateNetStatus);
+    setInterval(evaluateNetStatus, 3500);
+    setTimeout(evaluateNetStatus, 900);
+  }
+
+  function mountTouchLatexBar() {
+    if (document.getElementById('xin-latex-kb-bar') || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const zh = (() => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    })();
+
+    const KEYS_SPEC = [
+      { label: '\\', ins: '\\', back: 0 },
+      { label: '{ }', ins: '{}', back: 1, wrap: true },
+      { label: '[ ]', ins: '[]', back: 1, wrap: true },
+      { label: '$ $', ins: '$$', back: 1, wrap: true },
+      { label: '_', ins: '_', back: 0 },
+      { label: '^', ins: '^', back: 0 },
+      { label: '\\frac', ins: '\\frac{}{}', back: 3, wrapFirst: true },
+      { label: '\\sum', ins: '\\sum_{}^{}', back: 4 },
+      { label: '\\int', ins: '\\int_{}^{}', back: 4 },
+      { label: '\\sqrt', ins: '\\sqrt{}', back: 1, wrap: true },
+      { label: '\\alpha', ins: '\\alpha ', back: 0 },
+      { label: '\\beta', ins: '\\beta ', back: 0 },
+      { label: '\\lambda', ins: '\\lambda ', back: 0 },
+      { label: '\\theta', ins: '\\theta ', back: 0 },
+      { label: '\\partial', ins: '\\partial ', back: 0 },
+      { label: '\\infty', ins: '\\infty ', back: 0 },
+      { label: '\\le', ins: '\\le ', back: 0 },
+      { label: '\\ge', ins: '\\ge ', back: 0 },
+      { label: '↶', act: 'undo', title: zh ? '撤销' : 'Undo' },
+      { label: '↷', act: 'redo', title: zh ? '重做' : 'Redo' },
+      { label: zh ? '收起 ▾' : 'Hide ▾', act: 'hide', cls: 'xlk-hide' }
+    ];
+
+    const bar = document.createElement('div');
+    bar.id = 'xin-latex-kb-bar';
+    const scrollKeysHtml = KEYS_SPEC
+      .map((k, idx) => ({ k, idx }))
+      .filter(({ k }) => k.act !== 'hide')
+      .map(({ k, idx }) =>
+        `<button type="button" class="xlk-btn ${k.cls || ''}" data-kidx="${idx}" ${k.act ? `data-act="${k.act}"` : ''} ${k.title ? `title="${k.title}"` : ''}>${k.label}</button>`
+      )
+      .join('');
+    const hideIdx = KEYS_SPEC.findIndex((k) => k.act === 'hide');
+    const hideSpec = KEYS_SPEC[hideIdx];
+    bar.innerHTML = `<div class="xlk-track">${scrollKeysHtml}</div>` +
+      `<button type="button" class="xlk-btn xlk-hide" data-kidx="${hideIdx}" data-act="hide">${hideSpec.label}</button>`;
+    document.body.appendChild(bar);
+
+    let manualPinned = false;
+    let manualHidden = false;
+
+    function getCmView() {
+      const cmContent = document.querySelector('.cm-editor .cm-content');
+      return cmContent && cmContent.cmView && cmContent.cmView.view ? cmContent.cmView.view : null;
+    }
+
+    function insertKeySpec(spec) {
+      if (spec.act === 'hide') {
+        manualPinned = false;
+        manualHidden = true;
+        bar.classList.remove('open');
+        document.documentElement.removeAttribute('data-xin-kb-open');
+        document.documentElement.removeAttribute('data-xin-kb-soft');
+        const ae = document.activeElement;
+        if (ae && typeof ae.blur === 'function' && ae !== document.body) ae.blur();
+        syncToggleBtn();
+        return;
+      }
+
+      const ae = document.activeElement;
+      // If focused inside standard input / textarea (e.g. Visual Mode table input or AI chat input)
+      if (ae && (ae.tagName === 'TEXTAREA' || (ae.tagName === 'INPUT' && ae.type === 'text'))) {
+        if (spec.act === 'undo') { document.execCommand('undo'); return; }
+        if (spec.act === 'redo') { document.execCommand('redo'); return; }
+        const s = ae.selectionStart ?? ae.value.length;
+        const e = ae.selectionEnd ?? ae.value.length;
+        const sel = ae.value.slice(s, e);
+        let ins = spec.ins;
+        let back = spec.back || 0;
+        if (sel && spec.wrap) {
+          ins = spec.ins.slice(0, 1) + sel + spec.ins.slice(1);
+          back = 0;
+        } else if (sel && spec.wrapFirst) {
+          ins = `\\frac{${sel}}{}`;
+          back = 1;
+        }
+        const nextVal = ae.value.slice(0, s) + ins + ae.value.slice(e);
+        const nativeSetter = Object.getOwnPropertyDescriptor(
+          ae.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+          'value'
+        )?.set;
+        if (nativeSetter) nativeSetter.call(ae, nextVal);
+        else ae.value = nextVal;
+        ae.dispatchEvent(new Event('input', { bubbles: true }));
+        const pos = s + ins.length - back;
+        ae.setSelectionRange(pos, pos);
+        return;
+      }
+
+      const view = getCmView();
+      if (!view) return;
+      if (spec.act === 'undo') {
+        view.focus();
+        document.execCommand('undo');
+        return;
+      }
+      if (spec.act === 'redo') {
+        view.focus();
+        document.execCommand('redo');
+        return;
+      }
+
+      const main = view.state.selection.main;
+      const sel = view.state.sliceDoc(main.from, main.to);
+      let ins = spec.ins;
+      let back = spec.back || 0;
+      if (sel && spec.wrap) {
+        ins = spec.ins.slice(0, spec.ins.length - 1) + sel + spec.ins.slice(-1);
+        back = 0;
+      } else if (sel && spec.wrapFirst) {
+        ins = `\\frac{${sel}}{}`;
+        back = 1;
+      }
+      const cursor = main.from + ins.length - back;
+      view.dispatch({
+        changes: { from: main.from, to: main.to, insert: ins },
+        selection: { anchor: cursor },
+        scrollIntoView: true
+      });
+      view.focus();
+    }
+
+    // Prevent pointerdown/mousedown on bar buttons from blurring CodeMirror or dismissing iOS soft keyboard!
+    bar.addEventListener('pointerdown', (e) => {
+      const btn = e.target.closest('.xlk-btn');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const spec = KEYS_SPEC[Number(btn.dataset.kidx)];
+      if (spec) insertKeySpec(spec);
+    });
+    bar.addEventListener('mousedown', (e) => { e.preventDefault(); });
+
+    function updateViewportDock() {
+      const vv = window.visualViewport;
+      const vvh = Math.round(vv ? vv.height : window.innerHeight);
+      if (vvh > 100) {
+        document.documentElement.style.setProperty('--xin-vvh', `${vvh}px`);
+      }
+      const isTouch = (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth <= 1024;
+      const isTouchSinglePane = window.innerWidth <= 900;
+      const isTabletPortrait = window.innerWidth >= 768 && window.innerWidth <= 900;
+      let kbOffset = 0;
+      let softKbVisible = false;
+      if (vv) {
+        kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
+        softKbVisible = kbOffset > 110;
+      }
+      if (softKbVisible) {
+        bar.style.bottom = `${kbOffset}px`;
+      } else if (isTouchSinglePane && !document.documentElement.hasAttribute('data-xin-zen')) {
+        bar.style.bottom = isTabletPortrait
+          ? 'calc(68px + env(safe-area-inset-bottom, 0px))'
+          : 'calc(52px + env(safe-area-inset-bottom, 0px))';
+      } else {
+        bar.style.bottom = '';
+      }
+
+      const ae = document.activeElement;
+      const editorFocused = !!(ae && (ae.closest('.cm-editor') || ae.classList.contains('table-generator-cell-input')));
+      if (!editorFocused && !manualPinned) manualHidden = false;
+
+      const shouldShow = manualPinned || (!manualHidden && isTouch && softKbVisible && editorFocused);
+      bar.classList.toggle('open', shouldShow);
+      if (shouldShow) document.documentElement.setAttribute('data-xin-kb-open', 'true');
+      else document.documentElement.removeAttribute('data-xin-kb-open');
+      if (shouldShow && softKbVisible) document.documentElement.setAttribute('data-xin-kb-soft', 'true');
+      else document.documentElement.removeAttribute('data-xin-kb-soft');
+      syncToggleBtn();
+    }
+
+    function syncToggleBtn() {
+      const tBtn = document.getElementById('xin-tabs-mathbar-btn');
+      if (tBtn) tBtn.classList.toggle('active', bar.classList.contains('open'));
+    }
+
+    function injectMathBarToggleBtn() {
+      const tabsBar = document.querySelector('.editor-tabs-container');
+      if (!tabsBar || tabsBar.querySelector('#xin-tabs-mathbar-btn')) return;
+      const btn = document.createElement('button');
+      btn.id = 'xin-tabs-mathbar-btn';
+      btn.type = 'button';
+      const tip = zh ? '切换 LaTeX 数学快捷符号栏（适配 iPad / 手机触屏输入）' : 'Toggle LaTeX Quick Symbol Bar';
+      btn.title = tip;
+      btn.setAttribute('aria-label', tip);
+      btn.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M12.5 3H4l4.2 5L4 13h8.5"/></svg>';
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        manualPinned = !bar.classList.contains('open');
+        manualHidden = !manualPinned;
+        updateViewportDock();
+        const view = getCmView();
+        if (manualPinned && view) view.focus();
+      });
+      const zenTabBtn = tabsBar.querySelector('#xin-tabs-zen-btn');
+      if (zenTabBtn) tabsBar.insertBefore(btn, zenTabBtn);
+      else tabsBar.appendChild(btn);
+    }
+
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', updateViewportDock);
+      window.visualViewport.addEventListener('scroll', updateViewportDock);
+    }
+    window.addEventListener('resize', updateViewportDock);
+    updateViewportDock();
+    document.addEventListener('focusin', () => setTimeout(updateViewportDock, 60));
+    document.addEventListener('focusout', () => setTimeout(updateViewportDock, 120));
+    injectMathBarToggleBtn();
+    const mo = new MutationObserver(() => injectMathBarToggleBtn());
+    mo.observe(document.body, { childList: true, subtree: true });
+  }
+
+  function mountMobileResponsiveNav() {
+    if (document.getElementById('xin-mobile-tabbar') || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const zh = (() => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    })();
+
+    const tabbar = document.createElement('nav');
+    tabbar.id = 'xin-mobile-tabbar';
+    tabbar.setAttribute('aria-label', zh ? '移动端视图切换' : 'Mobile View Switcher');
+    tabbar.innerHTML = `
+      <button type="button" class="xmt-btn" data-mtab="files">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4.2h4l1.4 1.6H14v7.2H2z"/></svg>
+        <span>${zh ? '目录' : 'Files'}</span>
+      </button>
+      <button type="button" class="xmt-btn active" data-mtab="editor">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 13h2.6l7.2-7.2-2.6-2.6L3 10.4V13z"/></svg>
+        <span>${zh ? '编辑器' : 'Editor'}</span>
+      </button>
+      <button type="button" class="xmt-btn xmt-split-only" data-mtab="split">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"/><line x1="8" y1="2.5" x2="8" y2="13.5"/></svg>
+        <span>${zh ? '双栏' : 'Split'}</span>
+      </button>
+      <button type="button" class="xmt-btn" data-mtab="pdf">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="10" height="12" rx="1.5"/><line x1="5.5" y1="6" x2="10.5" y2="6"/><line x1="5.5" y1="9.2" x2="10.5" y2="9.2"/></svg>
+        <span>${zh ? 'PDF 预览' : 'PDF'}</span>
+      </button>
+      <button type="button" class="xmt-btn" data-mtab="ai">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.2h11v7.2H6.2L2.5 13.2V3.2z"/></svg>
+        <span>${zh ? 'AI 助手' : 'AI'}</span>
+      </button>
+    `;
+    document.body.appendChild(tabbar);
+
+    let currentTab = 'editor';
+
+    function activateRadixTab(btn) {
+      if (!btn) return;
+      try {
+        btn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0, pointerType: 'mouse' }));
+        btn.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
+        btn.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, button: 0 }));
+        btn.click();
+      } catch (_) {
+        if (typeof btn.click === 'function') btn.click();
+      }
+    }
+
+    function scrollActiveEditorTabIntoView() {
+      setTimeout(() => {
+        const sel = document.querySelector('.editor-tabs-container .editor-file-tab.tab-selected, .editor-tabs-container [aria-selected="true"]');
+        if (sel && typeof sel.scrollIntoView === 'function') {
+          try { sel.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {}
+        }
+      }, 80);
+    }
+
+    function ensureRailPanelOpen(kind) {
+      if (kind === 'files') {
+        const ftBtn = document.querySelector(
+          '#ide-rail-tabs-tab-file-tree, [id*="rail-tabs-tab-file-tree"], button[aria-controls*="file-tree"], nav[aria-label="侧边栏"] [role="tab"]:first-child, .ide-react-rail [role="tab"]:first-child'
+        );
+        const ftPane = document.querySelector('#ide-rail-tabs-tabpane-file-tree, ul.file-tree-list');
+        const isSelected = ftBtn && ftBtn.getAttribute('aria-selected') === 'true';
+        const isCollapsed = !ftPane || ftPane.offsetWidth === 0 || ftPane.offsetHeight === 0;
+        if (ftBtn && (!isSelected || isCollapsed)) {
+          activateRadixTab(ftBtn);
+        }
+      } else if (kind === 'ai') {
+        // If AI was docked to bottom on desktop, restore it to rail for clean full-screen mobile/tablet AI view
+        if (document.documentElement.getAttribute('data-xin-ai-dock') === 'bottom') {
+          const dockBtn = document.getElementById('xin-ai-dock-bottom-btn');
+          if (dockBtn) dockBtn.click();
+        }
+        const aiBtn = document.querySelector(
+          '#ide-rail-tabs-tab-workbench, [id*="rail-tabs-tab-workbench"], button[aria-controls*="workbench"], button[aria-label="AI 助手"], button[aria-label="AI assistant"], nav[aria-label="侧边栏"] [role="tab"]:last-child'
+        );
+        const aiPanel = document.querySelector('[data-assistant-panel]');
+        const isSelected = aiBtn && aiBtn.getAttribute('aria-selected') === 'true';
+        const isVisible = aiPanel && aiPanel.offsetWidth > 0 && aiPanel.offsetHeight > 0;
+        if (aiBtn && (!isSelected || !isVisible)) {
+          activateRadixTab(aiBtn);
+        }
+      }
+    }
+
+    function setMobileTab(tab) {
+      if (tab === 'split' && window.innerWidth < 768) tab = 'editor';
+      currentTab = tab;
+      document.documentElement.setAttribute('data-xin-mtab', tab);
+      tabbar.querySelectorAll('.xmt-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
+      if (tab === 'files' || tab === 'ai') ensureRailPanelOpen(tab);
+      if (tab === 'editor' || tab === 'split') scrollActiveEditorTabIntoView();
+      if (tab !== 'editor' && tab !== 'split' && document.documentElement.hasAttribute('data-xin-kb-open')) {
+        const hideBtn = document.querySelector('#xin-latex-kb-bar .xlk-hide');
+        if (hideBtn) hideBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+      }
+      // Dispatch staggered resize events so CodeMirror & PDF.js recalculate full-pane width cleanly
+      [30, 160, 380].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+    }
+    window.__xinSetMobileTab = setMobileTab;
+    window.__xinEnsureRailPanelOpen = ensureRailPanelOpen;
+
+    tabbar.querySelectorAll('.xmt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setMobileTab(btn.dataset.mtab));
+    });
+
+    // Capture-phase listener so React File Tree stopPropagation() cannot swallow file-tap auto-switch,
+    // and tapping Overleaf's inline "切换到 PDF" button in .ol-cm-toolbar smoothly switches #xin-mobile-tabbar to PDF!
+    document.addEventListener('click', (e) => {
+      if (document.documentElement.getAttribute('data-xin-mobile') !== '1') return;
+      const toolbarPdfBtn = e.target && e.target.closest ? e.target.closest('.ol-cm-toolbar button') : null;
+      if (toolbarPdfBtn) {
+        const sym = toolbarPdfBtn.querySelector('.material-symbols, .material-icons');
+        if (sym && (sym.textContent || '').trim() === 'picture_as_pdf') {
+          setTimeout(() => setMobileTab('pdf'), 30);
+          return;
+        }
+      }
+      if (currentTab !== 'files') return;
+      const li = e.target && e.target.closest ? e.target.closest('ul.file-tree-list li') : null;
+      if (!li || li.hasAttribute('aria-expanded')) return;
+      if (e.target.closest('button, [role="menuitem"], .dropdown, .context-menu, input')) return;
+      setTimeout(() => setMobileTab('editor'), 120);
+    }, true);
+
+    let lastWidthBucket = '';
+    function syncViewportMode() {
+      const w = window.innerWidth;
+      const root = document.documentElement;
+      const bucket = w < 768 ? 'phone' : (w <= 900 ? 'ipad-portrait' : (w <= 1180 ? 'ipad-landscape' : 'desktop'));
+      if (w <= 900) {
+        root.setAttribute('data-xin-mobile', '1');
+        if (w >= 768) {
+          root.setAttribute('data-xin-tablet-portrait', '1');
+        } else {
+          root.removeAttribute('data-xin-tablet-portrait');
+          if (currentTab === 'split') currentTab = 'editor';
+        }
+        root.removeAttribute('data-xin-tablet');
+        if (!root.getAttribute('data-xin-mtab') || lastWidthBucket !== bucket) {
+          setMobileTab(currentTab);
+        }
+      } else if (w <= 1180) {
+        root.removeAttribute('data-xin-mobile');
+        root.removeAttribute('data-xin-tablet-portrait');
+        root.removeAttribute('data-xin-mtab');
+        root.setAttribute('data-xin-tablet', '1');
+        scrollActiveEditorTabIntoView();
+      } else {
+        root.removeAttribute('data-xin-mobile');
+        root.removeAttribute('data-xin-tablet-portrait');
+        root.removeAttribute('data-xin-mtab');
+        root.removeAttribute('data-xin-tablet');
+      }
+      lastWidthBucket = bucket;
+    }
+
+    window.addEventListener('resize', syncViewportMode);
+    syncViewportMode();
+  }

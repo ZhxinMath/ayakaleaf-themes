@@ -1,0 +1,13 @@
+# Local Compute Host: /etc/wireguard/wg0.conf
+# Enable with: sudo systemctl enable --now wg-quick@wg0
+# Kernel-space UDP tunnel eliminates TCP-over-TCP Head-of-Line Blocking and roams across dynamic home/lab IPs in 0ms.
+
+[Interface]
+Address = 10.66.66.2/24
+PrivateKey = REPLACE_WITH_LOCAL_WG_PRIVATE_KEY
+
+[Peer]
+PublicKey = REPLACE_WITH_CLOUD_WG_PUBLIC_KEY
+Endpoint = YOUR_CLOUD_IP:51820
+AllowedIPs = 10.66.66.1/32
+PersistentKeepalive = 25

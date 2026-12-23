@@ -100,30 +100,49 @@ flowchart LR
 ayakaleaf-themes/
 ├── README.md
 ├── .gitignore
+├── src/                                        # 模块化前端源码（由 scripts/build.mjs 零依赖构建合并）
+│   ├── css/
+│   │   ├── 01-tokens-and-base.css              # 18 套浅色/暗色/墨水屏语义 Token、双字体体系与顶栏/标签页基础
+│   │   ├── 02-ai-zen-and-dock.css              # AI 助手面板美化、Zen 专注全屏与底部双区停靠分屏
+│   │   ├── 03-modals-outer-and-admin.css       # 下拉菜单、插图灯箱、设置弹窗及 /project、/user/settings、/admin
+│   │   ├── 04-layout-and-ai-drawer.css         # 三栏 38px 通栏对齐、PDF 工具栏日志角标与 AI 历史抽屉
+│   │   ├── 05-visual-editor-and-peek.css       # 可视化模式 :nth-child 学术轻卡片、静默自动隐藏与 Hover Peek
+│   │   └── 06-mobile-logs-and-draft.css        # 弱网护航、软键盘 LaTeX 符号栏、手机/iPad 导航、编译日志美化与离线草稿横幅
+│   └── js/
+│       ├── 00-theme-engine.js                  # 18 套皮肤状态机、昼夜联动、PDF 滤镜与顶栏切换面板
+│       ├── 01-visual-zen-lightbox.js           # 零 DOM 写入学术轻卡片、Zen 全屏、矢量图灯箱与后台汉化
+│       ├── 02-hover-peek-filetree.js           # 跨文件公式/文献 Hover & 触屏点按预览、文件树增强
+│       ├── 03-weaknet-touch-mobile.js          # PWA Service Worker、弱网省流、LaTeX 触屏符号栏与多端导航
+│       └── 04-compile-logs-and-draft.js        # 编译日志一键跳转/AI 排错、断网自动草稿快照与差异恢复
+├── scripts/
+│   ├── build.mjs                               # 零依赖构建脚本（合并模块 + V8 语法校验 + 自动写入内容哈希 ?v=<hash>）
+│   └── deploy.sh                               # 一键零停机同步构建产物并热重载 Nginx 脚本
 ├── overlay/                                    # 轻量 Docker Overlay（构建耗时 < 1 秒）
 │   ├── Dockerfile                              # 基于 ghcr.io/ayaka-notes/overleaf-pro:6.3.4 增量叠加
 │   ├── scripts/
-│   │   └── patch-visual-cache.mjs              # 构建期注入可视化模式 MathJax/PDF 内存 + IndexedDB 缓存
+│   │   └── patch-visual-cache.mjs              # 跨版本弹性 AST 括号匹配补丁：注入 MathJax/PDF 内存 + IndexedDB 缓存
 │   └── modules/workbench/app/src/
 │       ├── WorkbenchController.mjs             # AI 对话自动落库 + 悬空工具调用与 BSON null 修复
 │       ├── WorkbenchHistoryController.mjs      # MongoDB 历史会话 CRUD 与全文关键词搜索接口
 │       └── WorkbenchRouter.mjs                 # 注册 /workbench/threads REST 路由
-├── themes/                                     # Nginx 静态托管与 sub_filter 注入的前端增强层
-│   ├── skin.css                                # 18 套皮肤 + 学术轻卡片 + 编译日志美化 + 手机/iPad 响应式布局
-│   ├── skin.js                                 # 皮肤面板 + Zen 全屏 + Hover Peek + 日志 AI 排错 + 离线草稿 + 触控导航
+├── themes/                                     # Nginx 静态托管与 sub_filter 注入的构建产物目录
+│   ├── skin.css / skin.js                      # 由 scripts/build.mjs 自动生成的生产样式与脚本
+│   ├── build-manifest.json                     # 模块清单与 SHA-256 版本指纹记录
 │   ├── ai-history.js                           # AI 历史会话抽屉 + 原生状态同步 + 中文界面适配 + 底部双区停靠
-│   ├── sw.js                                   # 全站作用域 PWA Service Worker（静态资源缓存 + 弱网应用壳回退）
-│   ├── manifest.json                           # PWA 独立应用清单（支持 iPadOS / iOS / Android 添加至主屏幕）
-│   └── icon.svg                                # 极简学术单色矢量应用图标
+│   ├── sw.js / manifest.json / icon.svg        # 全站 PWA Service Worker、独立应用清单与极简学术矢量图标
 ├── nginx/
-│   └── overleaf.conf.example                   # Nginx 反代 + Gzip + WebSocket 弱网调优 + sub_filter 注入模板
+│   └── overleaf.conf.example                   # Nginx 边缘磁盘缓存 (600MB) + 双长连接池 + Gzip + sub_filter 注入模板
+├── wireguard/
+│   ├── wg-cloud.conf.example                   # 双机混合部署：云端网关内核态 WireGuard UDP 隧道模板
+│   └── wg-local.conf.example                   # 双机混合部署：本地算力机 WireGuard 0ms 漫游隧道模板
 ├── systemd/
-│   └── overleaf-tunnel.service.example         # 双机混合部署专用的 autossh 反向隧道 systemd 服务模板
+│   ├── overleaf-tunnel.service.example         # 通道 1：低延迟实时 WebSocket / API 专用反向隧道 (18088 lowdelay)
+│   └── overleaf-tunnel-bulk.service.example    # 通道 2：大流量 PDF / 静态资源独立反向隧道 (18089 throughput 防队头阻塞)
 └── toolkit/
     ├── overleaf.rc.example                     # Ayakaleaf / Overleaf Toolkit 核心运行配置模板
     ├── variables.env.example                   # 站点语言、TeX Live 2026、AI 接口与 GitHub 同步环境变量模板
     ├── docker-compose.override.yml.example     # Toolkit 无缝切换至本地 Overlay 镜像的覆盖文件模板
-    └── backup-daily.sh                         # MongoDB + 配置文件 + 项目数据每日增量归档与 14 天轮转脚本
+    └── backup-daily.sh                         # MongoDB + 配置 + 数据每日归档、本地 AES-256 加密与异地自动同步脚本
 ```
 
 ---
@@ -181,25 +200,26 @@ cd ~/ayakaleaf-toolkit
 
 #### 第 3 步：配置 Nginx 静态主题目录与 `sub_filter` 注入
 
-1. **部署前端静态资源**到 `/etc/nginx/custom-themes/`：
+1. **部署前端静态资源与边缘缓存目录**：
    ```bash
-   sudo mkdir -p /etc/nginx/custom-themes
+   sudo mkdir -p /etc/nginx/custom-themes /var/cache/nginx/overleaf_static
+   sudo chown -R www-data:www-data /var/cache/nginx/overleaf_static
    sudo cp ~/ayakaleaf-themes/themes/* /etc/nginx/custom-themes/
    ```
 
 2. **检查可视化模式 chunk 文件名（可选，仅在非 `6.3.4` 版本时需要）**：
-   `nginx/overleaf.conf.example` 中默认对 `6.3.4` 版本的可视化编辑器分包 `9719-e01cf8c059b9adf52e67.js` 附加缓存刷新参数。如果你使用的是其他版本，可执行以下命令查看实际文件名并替换配置中的对应字符串：
+   `overlay/scripts/patch-visual-cache.mjs` 采用跨版本弹性括号扫描，构建后会自动把命中的分包文件名写入 `/overleaf/services/web/public/js/patched-visual-chunk.txt`。若升级了上游大版本，可查看该文件并同步更新 Nginx 中的 `9719-*.js` 匹配名：
    ```bash
-   docker exec sharelatex sh -c "ls /overleaf/services/web/public/js/9719-*.js"
+   docker exec sharelatex cat /overleaf/services/web/public/js/patched-visual-chunk.txt
    ```
 
-3. **启用 Nginx 站点配置**：
+3. **启用 Nginx 站点配置（自带 `600MB` 边缘静态磁盘缓存与 `keepalive` 长连接池）**：
    ```bash
    sudo cp ~/ayakaleaf-themes/nginx/overleaf.conf.example /etc/nginx/sites-available/overleaf.conf
    ```
    编辑 `/etc/nginx/sites-available/overleaf.conf`：
-   - 将所有 `overleaf.example.com` 替换为你的真实域名，并配置好 Let's Encrypt / 自有 SSL 证书路径；
-   - **单机部署注意**：将模板中的 `proxy_pass http://127.0.0.1:18088;` 改为 Toolkit 实际监听端口 `proxy_pass http://127.0.0.1:8088;`（`18088` 为下方双机隧道方案示例端口）；
+   - 将所有 `overleaf.example.com` 替换为你的真实域名，并配置好 SSL 证书路径；
+   - **单机部署注意**：将顶部 `upstream overleaf_realtime` 与 `upstream overleaf_bulk` 中的 `127.0.0.1:18088` / `18089` 均改为 Toolkit 实际监听地址 `127.0.0.1:8088`；
    - 检查并重载 Nginx：
      ```bash
      sudo ln -sf /etc/nginx/sites-available/overleaf.conf /etc/nginx/sites-enabled/overleaf.conf
@@ -216,10 +236,12 @@ cd ~/ayakaleaf-toolkit
 
 **解决方案**：
 - **本地算力机（内网）**：运行 Docker（`local/ayakaleaf-pro` + `texlive-full` + `MongoDB` + `Redis`），所有论文源码与数据库 **100% 存储在本地硬盘**；
-- **轻量云服务器（如 1C1G / 2C2G 公网主机）**：仅运行一个极轻量的 **Nginx**（负责域名 HTTPS 卸载、Gzip 高比压缩、托管 `/etc/nginx/custom-themes/` 与 PWA Service Worker）；
-- 两机之间通过 `autossh`（或 `frp`）建立一条仅监听云端 `127.0.0.1:18088` 的加密反向隧道。
+- **轻量云服务器（如 1C1G / 2C2G 公网主机）**：运行 **Nginx 边缘节点**（开启 `600MB` 边缘 SSD `proxy_cache` 静态资源强缓存 + 双 `keepalive` 长连接池，新设备首次访问 `15MB+` 核心静态包直接从云端磁盘毫秒级直出，不再消耗本地家宽上行带宽）；
+- **跨网传输层提供两种高性能反队头阻塞模式**：
+  1. **模式 A（推荐，云安全组可放行 `UDP 51820` 时）**：使用 `wireguard/` 下的内核态 **WireGuard UDP 专网**（`10.66.66.1 <-> 10.66.66.2`），彻底根除 TCP-over-TCP 队头阻塞，支持家宽动态 IP `0ms` 漫游；
+  2. **模式 B（云环境仅放行 `TCP 22` 时开箱即用）**：使用 `systemd/` 下的**双通道物理隔离 `autossh` 反向隧道**——通道 1（`18088`, `IPQoS=lowdelay`）独占承载实时打字 `socket.io` WebSocket 与交互请求，通道 2（`18089`, `IPQoS=throughput`）独立承载几十 MB 的编译 PDF 下载与静态回源，大文件重传绝不阻塞实时打字。
 
-#### 配置步骤：
+#### 配置步骤（以双通道 `autossh` 为例，WireGuard 详见 `wireguard/*.example`）：
 
 1. **在本地算力机**按「方案一」完成第 1、2 步（确保本地 `127.0.0.1:8088` 可正常访问 Overleaf）。
 2. **在本地算力机**生成专用无口令 SSH 密钥并授权到云服务器（建议在云端创建无 sudo 权限的受限隧道账号）：
@@ -227,16 +249,16 @@ cd ~/ayakaleaf-toolkit
    ssh-keygen -t ed25519 -f ~/.ssh/overleaf_tunnel_ed25519 -N ""
    ssh-copy-id -i ~/.ssh/overleaf_tunnel_ed25519.pub YOUR_CLOUD_USER@YOUR_CLOUD_IP
    ```
-3. **在本地算力机**安装 `autossh` 并启用开机自启反向隧道服务：
+3. **在本地算力机**安装 `autossh` 并启用实时 + 大流量双通道反向隧道服务：
    ```bash
    sudo apt update && sudo apt install -y autossh
    sudo cp ~/ayakaleaf-themes/systemd/overleaf-tunnel.service.example /etc/systemd/system/overleaf-tunnel.service
-   # 编辑其中的 YOUR_LOCAL_USER、YOUR_CLOUD_USER 与 YOUR_CLOUD_IP
-   sudo nano /etc/systemd/system/overleaf-tunnel.service
+   sudo cp ~/ayakaleaf-themes/systemd/overleaf-tunnel-bulk.service.example /etc/systemd/system/overleaf-tunnel-bulk.service
+   # 编辑两个文件中的 YOUR_LOCAL_USER、YOUR_CLOUD_USER 与 YOUR_CLOUD_IP
    sudo systemctl daemon-reload
-   sudo systemctl enable --now overleaf-tunnel.service
+   sudo systemctl enable --now overleaf-tunnel.service overleaf-tunnel-bulk.service
    ```
-4. **在轻量云服务器**部署 `themes/*` 至 `/etc/nginx/custom-themes/`，直接使用 `nginx/overleaf.conf.example`（保持 `proxy_pass http://127.0.0.1:18088;`，替换域名与证书路径）并执行 `sudo nginx -t && sudo systemctl reload nginx` 即可。
+4. **在轻量云服务器**创建 `/var/cache/nginx/overleaf_static`（授权 `www-data`），部署 `themes/*` 至 `/etc/nginx/custom-themes/`，启用 `nginx/overleaf.conf.example`（替换域名与证书路径）并执行 `sudo nginx -t && sudo systemctl reload nginx` 即可。
 
 ---
 
@@ -256,26 +278,44 @@ cd ~/ayakaleaf-toolkit
 
 ---
 
-## 日常运维、前端热更新与自动备份
+## 日常运维、前端模块化构建与异地加密备份
 
-### 1. 修改前端主题或升级本仓库代码后如何刷新客户端缓存？
-`themes/sw.js` 已针对 `/__theme/*` 采用 **`2 秒` 超时网络优先（Network-First）** 策略。当你拉取本仓库最新代码并同步至 `/etc/nginx/custom-themes/` 后：
+### 1. 二次开发与一键哈希构建发版（`src/` -> `themes/`）
+本仓库已将前端样式与交互逻辑按职责拆分为 `src/css/*.css`（6 个模块）与 `src/js/*.js`（5 个模块）。修改任意源码模块后，无需安装任何第三方 `npm` 依赖，直接运行内置构建或一键部署脚本：
 
 ```bash
-cd ~/ayakaleaf-themes && git pull
-sudo cp ~/ayakaleaf-themes/themes/* /etc/nginx/custom-themes/
+# 仅本地合并模块、执行 V8 语法检查并自动按内容生成 8 位 SHA-256 版本号 (?v=xxxxxxxx)
+node scripts/build.mjs
+
+# 一键构建 + 同步至本机或远端 Nginx + 自动更新 ?v= 版本指纹并零停机 reload（可配置 git-ignored 的 .deploy.env）
+bash scripts/deploy.sh
 ```
 
-如需强制所有手机 / iPad Safari 立即丢弃浏览器旧缓存，只需将 Nginx 配置 `sub_filter` 中的版本号 `?v=xin16` 递增（例如改为 `?v=xin17`）并执行 `sudo systemctl reload nginx` 即可，**全程 0 停机、无需重启 Docker**。
-
-### 2. 配置每日自动备份（含 14 天自动轮转）
-`toolkit/backup-daily.sh` 会自动在线导出压缩版 MongoDB 全库（含用户、项目结构与 AI 历史会话）、`config/` 与 `data/sharelatex` 文件并清理 14 天前的旧归档：
+### 2. 配置每日自动备份 + 客户端 AES-256 异地加密容灾（「3-2-1」闭环）
+`toolkit/backup-daily.sh` 支持每日自动导出压缩版 MongoDB 全库（含用户、项目结构与 AI 历史会话）、`config/` 与 `data/` 文件；若配置了 `~/.config/ayakaleaf/backup.env`，还会在**本地先用 `openssl`（AES-256-CBC + PBKDF2 10 万次迭代）完成客户端加密**，再将 `.tar.gz.enc` 密文包自动同步至异地云主机（云端不掌握解密密钥，兼顾异地容灾与论文绝对隐私）：
 
 ```bash
+# 1. 生成仅保存在本地算力机的 256 位高强度备份密钥（请额外妥善离线备份此密钥！）
+mkdir -p ~/.config/ayakaleaf && chmod 700 ~/.config/ayakaleaf
+openssl rand -base64 48 > ~/.config/ayakaleaf/backup.key && chmod 600 ~/.config/ayakaleaf/backup.key
+
+# 2. （可选）配置异地加密上传目标 ~/.config/ayakaleaf/backup.env
+cat > ~/.config/ayakaleaf/backup.env << 'EOF'
+BACKUP_KEY_FILE="$HOME/.config/ayakaleaf/backup.key"
+OFFSITE_SSH_KEY="$HOME/.ssh/overleaf_tunnel_ed25519"
+OFFSITE_TARGET="YOUR_CLOUD_USER@YOUR_CLOUD_IP"
+OFFSITE_DIR="/home/YOUR_CLOUD_USER/ayakaleaf-encrypted-backups"
+EOF
+chmod 600 ~/.config/ayakaleaf/backup.env
+
+# 3. 添加每日凌晨 03:00 定时备份任务（如需解密恢复：openssl enc -d -aes-256-cbc -pbkdf2 -iter 100000 -pass file:backup.key -in xxx.tar.gz.enc | tar -xzf -）
 chmod +x ~/ayakaleaf-themes/toolkit/backup-daily.sh
-# 添加每日凌晨 03:00 定时任务
 (crontab -l 2>/dev/null; echo "0 3 * * * $HOME/ayakaleaf-themes/toolkit/backup-daily.sh >> $HOME/ayakaleaf-backup.log 2>&1") | crontab -
 ```
+
+### 3. 宿主机长期运行护栏建议
+- **Docker 容器日志防膨胀**：在算力机 `/etc/docker/daemon.json` 中加入 `"log-driver": "json-file", "log-opts": { "max-size": "50m", "max-file": "3" }` 并执行 `sudo systemctl reload docker`（热重载不中断运行中容器）；
+- **轻量云网关 Swap 兜底**：若公网反代机内存 `<= 2GB`，建议挂载 `2GB` `/swapfile` 并设置 `vm.swappiness=10`。
 
 ---
 

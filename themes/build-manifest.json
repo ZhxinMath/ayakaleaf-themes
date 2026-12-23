@@ -1,0 +1,24 @@
+{
+  "version": "895279e3",
+  "builtAt": "2026-12-23T02:45:43.317Z",
+  "cssModules": [
+    "01-tokens-and-base.css",
+    "02-ai-zen-and-dock.css",
+    "03-modals-outer-and-admin.css",
+    "04-layout-and-ai-drawer.css",
+    "05-visual-editor-and-peek.css",
+    "06-mobile-logs-and-draft.css"
+  ],
+  "jsModules": [
+    "00-theme-engine.js",
+    "01-visual-zen-lightbox.js",
+    "02-hover-peek-filetree.js",
+    "03-weaknet-touch-mobile.js",
+    "04-compile-logs-and-draft.js"
+  ],
+  "sizes": {
+    "skin.css": 219208,
+    "skin.js": 168798,
+    "ai-history.js": 61718
+  }
+}

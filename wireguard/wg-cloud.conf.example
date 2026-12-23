@@ -1,0 +1,13 @@
+# Cloud Proxy Host: /etc/wireguard/wg0.conf
+# Enable with: sudo systemctl enable --now wg-quick@wg0
+# Make sure UDP port 51820 is allowed in your cloud provider's security group.
+
+[Interface]
+Address = 10.66.66.1/24
+ListenPort = 51820
+PrivateKey = REPLACE_WITH_CLOUD_WG_PRIVATE_KEY
+
+[Peer]
+# Local Compute Host (runs Ayakaleaf Docker on port 8088)
+PublicKey = REPLACE_WITH_LOCAL_WG_PUBLIC_KEY
+AllowedIPs = 10.66.66.2/32
