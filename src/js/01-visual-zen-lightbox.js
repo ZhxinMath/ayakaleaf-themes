@@ -979,3 +979,336 @@
     const mo = new MutationObserver(() => injectZenBtn());
     mo.observe(document.body, { childList: true, subtree: true });
   }
+
+  function mountVisualReviewMarginNotes() {
+    if (!/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
+    const isZh = () => {
+      const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+      return ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase().startsWith('zh');
+    };
+
+    let chProbeWidth = 0;
+    let observedScroller = null;
+    let ro = null;
+    let navIndex = -1;
+    let rafId = 0;
+
+    function getMainCmView(editorEl) {
+      if (!editorEl) return null;
+      const content = editorEl.querySelector('.cm-content');
+      if (content && content.cmView && content.cmView.view) return content.cmView.view;
+      if (editorEl.cmView && editorEl.cmView.view) return editorEl.cmView.view;
+      const nodes = [editorEl, content].filter(Boolean);
+      for (const nd of nodes) {
+        const fk = Object.keys(nd).find(k => k.startsWith('__reactFiber$'));
+        let cur = fk ? nd[fk] : null;
+        for (let i = 0; cur && i < 16; i++, cur = cur.return) {
+          const p = cur.memoizedProps;
+          if (p && p.view && p.view.state && p.view.dispatch) return p.view;
+        }
+      }
+      return null;
+    }
+
+    function measureChWidth(contentEl) {
+      if (!contentEl) return 8.2;
+      if (chProbeWidth > 4) return chProbeWidth;
+      try {
+        const span = document.createElement('span');
+        span.textContent = '0000000000';
+        span.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none;white-space:nowrap;font:inherit;';
+        contentEl.appendChild(span);
+        const w = span.getBoundingClientRect().width / 10;
+        span.remove();
+        if (w > 4 && w < 24) chProbeWidth = w;
+      } catch (_) {}
+      return chProbeWidth || 8.2;
+    }
+
+    function extractEntryProps(entryEl) {
+      const fk = Object.keys(entryEl).find(k => k.startsWith('__reactFiber$'));
+      let cur = fk ? entryEl[fk] : null;
+      for (let i = 0; cur && i < 10; i++, cur = cur.return) {
+        const p = cur.memoizedProps;
+        if (p && (p.op || typeof p.position === 'number')) {
+          return { op: p.op || null, position: typeof p.position === 'number' ? p.position : Number(entryEl.dataset.pos || 0) };
+        }
+      }
+      return { op: null, position: Number(entryEl.dataset.pos || 0) };
+    }
+
+    function fillAiComposer(promptText) {
+      const tryFill = (attempt) => {
+        const panel = document.querySelector('[data-assistant-panel]');
+        const ta = panel && panel.querySelector('textarea');
+        if (ta && panel.offsetParent !== null) {
+          const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');
+          if (setter && setter.set) setter.set.call(ta, promptText);
+          else ta.value = promptText;
+          ta.dispatchEvent(new Event('input', { bubbles: true }));
+          ta.focus();
+          try { ta.setSelectionRange(promptText.length, promptText.length); } catch (_) {}
+          const box = ta.closest('.rounded') || ta.parentElement;
+          if (box) {
+            box.classList.remove('xin-ai-composer-flash');
+            void box.offsetWidth;
+            box.classList.add('xin-ai-composer-flash');
+          }
+          return;
+        }
+        if (attempt === 0) {
+          window.dispatchEvent(new CustomEvent('ui:select-rail-tab', { detail: { tab: 'workbench', open: true } }));
+          const aiTab = document.querySelector('[role="tab"][aria-label*="AI" i], [role="tab"][data-rr-ui-event-key="workbench"]');
+          if (aiTab && (!panel || panel.offsetParent === null)) aiTab.click();
+        }
+        if (attempt < 8) {
+          setTimeout(() => tryFill(attempt + 1), 70);
+        }
+      };
+      tryFill(0);
+    }
+
+    function handleSendEntryToAi(entryEl, editorEl) {
+      const zh = isZh();
+      const { op, position } = extractEntryProps(entryEl);
+      const view = getMainCmView(editorEl);
+      let lineNo = 1;
+      let snippet = '';
+      if (view && view.state && view.state.doc) {
+        const doc = view.state.doc;
+        const docLen = doc.length;
+        let from = Math.max(0, Math.min(docLen, (op && typeof op.p === 'number') ? op.p : position));
+        let opLen = 0;
+        if (op) {
+          if (typeof op.c === 'string') opLen = op.c.length;
+          else if (typeof op.i === 'string') opLen = op.i.length;
+          else if (typeof op.l === 'number') opLen = op.l;
+        }
+        let to = Math.max(from, Math.min(docLen, from + opLen));
+        const lineObj = doc.lineAt(from);
+        lineNo = lineObj.number;
+        if (to === from) {
+          from = lineObj.from;
+          to = lineObj.to;
+        }
+        snippet = doc.sliceString(from, to).trim();
+        try {
+          view.dispatch({ selection: { anchor: from, head: to } });
+        } catch (_) {}
+      }
+
+      const commentBodies = Array.from(entryEl.querySelectorAll('.review-panel-comment-body'))
+        .map(el => (el.textContent || '').trim())
+        .filter(Boolean);
+      const changeBody = (entryEl.querySelector('.review-panel-change-body')?.textContent || '').trim();
+      const noteText = commentBodies.length ? commentBodies.join(' / ') : changeBody;
+
+      const trimmedSnippet = snippet.length > 220 ? snippet.slice(0, 220) + '…' : snippet;
+      let prompt;
+      if (zh) {
+        prompt = `请根据第 ${lineNo} 行的审阅批注修改此处内容：\n【审阅意见】${noteText || '请润色并优化此处表述'}`;
+        if (trimmedSnippet) prompt += `\n【原文片段】${trimmedSnippet}`;
+      } else {
+        prompt = `Please revise line ${lineNo} according to this review comment:\n[Comment] ${noteText || 'Improve clarity here'}`;
+        if (trimmedSnippet) prompt += `\n[Excerpt] ${trimmedSnippet}`;
+      }
+      fillAiComposer(prompt);
+    }
+
+    function injectAiButtons(miniPanel, editorEl) {
+      const zh = isZh();
+      const entries = miniPanel.querySelectorAll('.review-panel-entry');
+      entries.forEach(entry => {
+        if (entry.querySelector('.xin-rm-ai-btn')) return;
+        const host =
+          entry.querySelector('.review-panel-entry-actions') ||
+          entry.querySelector('.review-panel-entry-header');
+        if (!host) return;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'xin-rm-ai-btn';
+        btn.title = zh ? '一键将原文片段与批注发给 AI 助手修改' : 'Send excerpt & review note to AI Assistant';
+        btn.textContent = zh ? '✦ AI 改' : '✦ AI';
+        btn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+        btn.addEventListener('mouseup', (e) => { e.stopPropagation(); });
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          handleSendEntryToAi(entry, editorEl);
+        });
+        host.insertBefore(btn, host.firstChild);
+      });
+    }
+
+    function ensureNavPill() {
+      const tabsBar = document.querySelector('.editor-tabs-container');
+      if (!tabsBar) return null;
+      let pill = tabsBar.querySelector('#xin-rm-nav-pill');
+      if (!pill) {
+        const zh = isZh();
+        pill = document.createElement('div');
+        pill.id = 'xin-rm-nav-pill';
+        pill.innerHTML = `
+          <span class="xrn-count" title="${zh ? '点击跳转到待处理审阅批注' : 'Jump to review comment'}">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5H6l-3.5 2.5V3.5z"/></svg>
+            <span class="xrn-label"></span>
+          </span>
+          <button type="button" class="xrn-step" data-dir="-1" title="${zh ? '上一处批注' : 'Previous comment'}">▴</button>
+          <button type="button" class="xrn-step" data-dir="1" title="${zh ? '下一处批注' : 'Next comment'}">▾</button>
+        `;
+        const jump = (dir) => {
+          const editor = document.querySelector('.cm-editor.ol-cm-parsed');
+          const scroller = editor && editor.querySelector('.cm-scroller');
+          const entries = editor
+            ? Array.from(editor.querySelectorAll('.review-panel-mini .review-panel-entry'))
+                .sort((a, b) => Number(a.dataset.pos || 0) - Number(b.dataset.pos || 0))
+            : [];
+          if (!entries.length || !scroller) return;
+          navIndex = (navIndex + dir + entries.length) % entries.length;
+          const target = entries[navIndex];
+          const top = parseFloat(target.style.top || target.dataset.top || '0') || 0;
+          scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight * 0.32), behavior: 'smooth' });
+          entries.forEach(el => el.classList.remove('xin-rm-flash'));
+          target.classList.add('xin-rm-flash');
+          setTimeout(() => target.classList.remove('xin-rm-flash'), 1600);
+          const view = getMainCmView(editor);
+          const { op, position } = extractEntryProps(target);
+          if (view && view.state) {
+            const pos = Math.max(0, Math.min(view.state.doc.length, (op && typeof op.p === 'number') ? op.p : position));
+            try { view.dispatch({ selection: { anchor: pos } }); } catch (_) {}
+          }
+        };
+        pill.querySelector('.xrn-count').addEventListener('click', () => jump(1));
+        pill.querySelectorAll('.xrn-step').forEach(b => {
+          b.addEventListener('click', (e) => {
+            e.stopPropagation();
+            jump(Number(b.getAttribute('data-dir')) || 1);
+          });
+        });
+        const zenBtn = tabsBar.querySelector('#xin-tabs-zen-btn');
+        if (zenBtn && zenBtn.parentElement === tabsBar) {
+          tabsBar.insertBefore(pill, zenBtn);
+        } else {
+          tabsBar.appendChild(pill);
+        }
+      }
+      return pill;
+    }
+
+    let lastModeSig = '';
+    function syncLayout() {
+      rafId = 0;
+      const pill = ensureNavPill();
+      const editor = document.querySelector('.cm-editor');
+      const isVisual = !!(editor && editor.classList.contains('ol-cm-parsed'));
+      const miniPanel = isVisual ? editor.querySelector('.review-panel-container.review-panel-mini') : null;
+      const entries = miniPanel ? miniPanel.querySelectorAll('.review-panel-entry') : [];
+      const count = entries.length;
+
+      if (!isVisual || !miniPanel || count === 0) {
+        if (editor) {
+          editor.removeAttribute('data-xin-rm');
+          editor.removeAttribute('data-xin-rm-shift');
+        }
+        if (pill) pill.classList.remove('visible');
+        lastModeSig = '';
+        return;
+      }
+
+      // Update tab-bar pending review counter pill
+      if (pill) {
+        const zh = isZh();
+        const lbl = pill.querySelector('.xrn-label');
+        if (lbl) lbl.textContent = zh ? `批注 ${count}` : `${count}`;
+        pill.classList.add('visible');
+      }
+
+      injectAiButtons(miniPanel, editor);
+
+      const scroller = editor.querySelector('.cm-scroller');
+      const content = editor.querySelector('.cm-content');
+      const gutters = editor.querySelector('.cm-gutters');
+      if (!scroller || !content) return;
+
+      const scrollerW = scroller.clientWidth;
+      const gutterW = (gutters && gutters.offsetWidth) || 0;
+      const availW = scrollerW - gutterW;
+      const chW = measureChWidth(content);
+      const proseTargetW = Math.min(availW * 0.84, 95 * chW);
+      const natPad = Math.max((availW - proseTargetW) / 2, availW * 0.08);
+      const totalMargin = Math.max(0, availW - proseTargetW);
+
+      let mode = 'pill';
+      let shift = '0';
+      let cardW = 224;
+      let rightPx = 12;
+      let pl = 0;
+      let pr = 0;
+
+      if (natPad >= 242) {
+        mode = 'full';
+        shift = '0';
+        cardW = Math.min(248, Math.max(206, Math.floor(natPad - 26)));
+        rightPx = Math.max(12, Math.floor(natPad - cardW - 15));
+      } else if (totalMargin >= 264) {
+        mode = 'full';
+        shift = '1';
+        pr = 236;
+        pl = Math.max(24, Math.floor(totalMargin - pr));
+        cardW = 208;
+        rightPx = 12;
+      }
+
+      if (editor.getAttribute('data-xin-rm') !== mode) editor.setAttribute('data-xin-rm', mode);
+      if (shift === '1') {
+        editor.setAttribute('data-xin-rm-shift', '1');
+        editor.style.setProperty('--xin-rm-pl', pl + 'px');
+        editor.style.setProperty('--xin-rm-pr', pr + 'px');
+      } else {
+        editor.removeAttribute('data-xin-rm-shift');
+        editor.style.removeProperty('--xin-rm-pl');
+        editor.style.removeProperty('--xin-rm-pr');
+      }
+
+      if (mode === 'full') {
+        editor.style.setProperty('--xin-rm-width', cardW + 'px');
+        editor.style.setProperty('--xin-rm-right', rightPx + 'px');
+      }
+
+      // Ask Overleaf's native positionItems() to prevent vertical card overlap once cards expand
+      const sig = `${mode}:${count}:${cardW}`;
+      if (sig !== lastModeSig) {
+        lastModeSig = sig;
+        if (mode === 'full') {
+          setTimeout(() => {
+            const posHost = miniPanel.querySelector('#review-panel-current-file > div:not(.review-panel-empty-state)');
+            if (posHost) posHost.dispatchEvent(new Event('review-panel:position'));
+          }, 60);
+        }
+      }
+
+      if (scroller !== observedScroller) {
+        if (ro && observedScroller) ro.disconnect();
+        observedScroller = scroller;
+        if ('ResizeObserver' in window) {
+          ro = new ResizeObserver(() => scheduleSync());
+          ro.observe(scroller);
+        }
+      }
+    }
+
+    function scheduleSync() {
+      if (rafId) return;
+      rafId = requestAnimationFrame(syncLayout);
+    }
+
+    const mo = new MutationObserver(scheduleSync);
+    mo.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['class']
+    });
+    window.addEventListener('resize', scheduleSync);
+    scheduleSync();
+  }

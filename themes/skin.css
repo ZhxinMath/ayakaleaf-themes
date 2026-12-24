@@ -3877,6 +3877,276 @@ html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
   stroke-linejoin: round !important;
 }
 
+/* === 38. 可视化模式右侧书页边注卡片 × AI 助手一键改稿联动（仅 .cm-editor.ol-cm-parsed 生效） === */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .cm-scroller {
+  position: relative !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content {
+  padding-left: var(--xin-rm-pl, 48px) !important;
+  padding-right: var(--xin-rm-pr, 236px) !important;
+}
+
+/* 1. 宽余页边模式（full）：在正文右侧空白常驻展示温润书页边注卡片 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-container.review-panel-mini {
+  position: absolute !important;
+  top: 0 !important;
+  right: var(--xin-rm-right, 14px) !important;
+  left: auto !important;
+  width: var(--xin-rm-width, 232px) !important;
+  height: 0 !important;
+  order: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 38 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-inner {
+  width: 100% !important;
+  min-height: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  overflow: visible !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry {
+  pointer-events: auto !important;
+  width: 100% !important;
+  margin-left: 0 !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-indicator {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-content {
+  display: flex !important;
+  position: relative !important;
+  left: auto !important;
+  right: auto !important;
+  top: auto !important;
+  width: 100% !important;
+  padding: 8px 10px !important;
+  gap: 6px !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-left: 3px solid var(--xs-tok-env) !important;
+  border-radius: 9px !important;
+  box-shadow: var(--xs-shadow-sm) !important;
+  transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease !important;
+}
+/* 修订记录（Track Changes）用主题绿左竖条区分于批注的琥珀色左竖条 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry:has(.review-panel-change-body) .review-panel-entry-content {
+  border-left-color: var(--xs-accent) !important;
+}
+/* 书页边注与正文高亮句之间的水平虚线引导线 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-content::before {
+  content: "";
+  position: absolute;
+  left: -15px;
+  top: 15px;
+  width: 13px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--xs-tok-env) 34%, transparent);
+  pointer-events: none;
+  transition: border-color 0.16s ease;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry:hover .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-selected .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-highlighted .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-textarea-focused .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry.xin-rm-flash .review-panel-entry-content {
+  background-color: var(--xs-elevated) !important;
+  border-color: color-mix(in srgb, var(--xs-tok-env) 52%, var(--xs-border)) !important;
+  box-shadow: var(--xs-shadow-md) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry:hover .review-panel-entry-content::before,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-selected .review-panel-entry-content::before,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-highlighted .review-panel-entry-content::before {
+  border-top-color: var(--xs-tok-env) !important;
+}
+
+/* 卡片内部排版精简（作者/时间/正文/折叠式回复框） */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header {
+  align-items: center !important;
+  gap: 4px !important;
+  margin-bottom: 2px !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  max-width: 108px !important;
+  text-overflow: ellipsis !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-time {
+  font-size: 10.5px !important;
+  color: var(--xs-muted) !important;
+  line-height: 1.25 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment-body,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-change-body {
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+  color: var(--xs-text) !important;
+}
+/* 未聚焦时收起回复框以保持书页边注紧凑清爽，悬停/选中/聚焦卡片时平滑展开 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry:not(:hover):not(.review-panel-entry-selected):not(.review-panel-entry-textarea-focused) .review-panel-comment-input {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment-input {
+  margin-top: 2px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  font-size: 11.5px !important;
+}
+
+/* 2. 窄屏防遮挡角标模式（pill）：三栏同开窄视口下退化为右侧醒目微角标，悬停向左浮出卡片 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-container.review-panel-mini {
+  position: absolute !important;
+  top: 0 !important;
+  right: 6px !important;
+  left: auto !important;
+  width: 26px !important;
+  height: 0 !important;
+  order: 0 !important;
+  overflow: visible !important;
+  pointer-events: none !important;
+  z-index: 42 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-inner {
+  width: 26px !important;
+  background: transparent !important;
+  border: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry {
+  pointer-events: auto !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-indicator {
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 999px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background-color: color-mix(in srgb, var(--xs-tok-env) 16%, var(--xs-side)) !important;
+  border: 1px solid color-mix(in srgb, var(--xs-tok-env) 42%, var(--xs-border)) !important;
+  color: var(--xs-tok-env) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-hover .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:hover .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-selected .review-panel-entry-content {
+  display: flex !important;
+  position: absolute !important;
+  right: 28px !important;
+  left: auto !important;
+  top: -4px !important;
+  width: 236px !important;
+  padding: 9px 11px !important;
+  background-color: var(--xs-elevated) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-left: 3px solid var(--xs-tok-env) !important;
+  border-radius: 9px !important;
+  box-shadow: var(--xs-shadow-md) !important;
+  z-index: 60 !important;
+}
+
+/* 3. 卡片右上角「✦ AI」一键送入 AI 改稿按钮 */
+.xin-rm-ai-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 2px !important;
+  height: 20px !important;
+  padding: 0 6px !important;
+  border-radius: 5px !important;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, transparent) !important;
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease !important;
+}
+.xin-rm-ai-btn:hover {
+  background-color: var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+
+/* 4. 标签栏右侧「批注 N ▴ ▾」待办导航胶囊 */
+#xin-rm-nav-pill {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px 0 8px;
+  margin-right: 4px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--xs-tok-env) 38%, var(--xs-border));
+  background-color: color-mix(in srgb, var(--xs-tok-env) 11%, var(--xs-side));
+  color: var(--xs-tok-env);
+  font-family: var(--xin-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+#xin-rm-nav-pill.visible {
+  display: inline-flex;
+}
+html[data-xin-zen] #xin-rm-nav-pill {
+  display: none !important;
+}
+#xin-rm-nav-pill .xrn-count {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding-right: 2px;
+}
+#xin-rm-nav-pill .xrn-count svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#xin-rm-nav-pill .xrn-step {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 10px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.8;
+}
+#xin-rm-nav-pill .xrn-step:hover {
+  opacity: 1;
+  background-color: color-mix(in srgb, var(--xs-tok-env) 16%, transparent);
+}
+
+/* AI 输入框收到批注时的柔和呼吸提示 */
+@keyframes xinAiComposerPulse {
+  0% { box-shadow: 0 0 0 0 var(--xs-accent-soft); }
+  50% { box-shadow: 0 0 0 4px var(--xs-accent-soft); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.xin-ai-composer-flash {
+  animation: xinAiComposerPulse 0.75s ease-out;
+}
+
 /* === 39. iPad 弱网护航、PWA 安全区、触屏无悬停手势、软键盘 LaTeX 符号条与手机端四合一单栏布局 === */
 
 /* 1. 顶部弱网状态微胶囊 (#xin-net-pill) & PDF 省流模式提示条 (#xin-pdf-saver-bar) */

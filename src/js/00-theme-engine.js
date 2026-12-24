@@ -506,6 +506,7 @@
     syncActive();
     registerPwaServiceWorker();
     mountZenFullscreen();
+    mountVisualReviewMarginNotes();
     mountFigureLightbox();
     mountAdminI18n();
     mountVisualEditorEnhancer();
