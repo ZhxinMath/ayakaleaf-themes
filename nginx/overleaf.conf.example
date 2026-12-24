@@ -245,7 +245,7 @@ server {
         sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin5';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=c7637942"><script defer src="/__theme/skin.js?v=c7637942"></script><script defer src="/__theme/ai-history.js?v=c7637942"></script></head>';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=efce4f42"><script defer src="/__theme/skin.js?v=efce4f42"></script><script defer src="/__theme/ai-history.js?v=efce4f42"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Connection "";
@@ -274,7 +274,7 @@ server {
         sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin5';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=c7637942"><script defer src="/__theme/skin.js?v=c7637942"></script><script defer src="/__theme/ai-history.js?v=c7637942"></script></head>';
+        sub_filter '</head>' '<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=efce4f42"><script defer src="/__theme/skin.js?v=efce4f42"></script><script defer src="/__theme/ai-history.js?v=efce4f42"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Upgrade $http_upgrade;

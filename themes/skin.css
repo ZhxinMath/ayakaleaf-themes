@@ -3502,6 +3502,329 @@ html[data-xin-skin] [data-assistant-panel] .notification.xin-step-limit-notice .
   font-size: 15px !important;
 }
 
+/* === Antigravity-style AI 上下文窗口环形进度条与额度详情浮窗（100% 统一语义令牌驱动） === */
+#xin-ai-ctx-btn {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  padding: 0 !important;
+  margin-right: 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 10%, transparent) !important;
+  color: var(--xs-accent) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease !important;
+}
+#xin-ai-ctx-btn:hover,
+#xin-ai-ctx-btn.active {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 28%, var(--xs-border)) !important;
+}
+#xin-ai-ctx-btn[data-tone="tone-warn"] {
+  color: var(--xs-tok-env) !important;
+}
+#xin-ai-ctx-btn[data-tone="tone-danger"] {
+  color: var(--xs-danger) !important;
+}
+#xin-ai-ctx-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  transform: rotate(-90deg) !important;
+  overflow: visible !important;
+}
+#xin-ai-ctx-btn .xac-btn-track {
+  fill: none !important;
+  stroke: color-mix(in srgb, var(--xs-muted) 26%, transparent) !important;
+  stroke-width: 2.35 !important;
+}
+#xin-ai-ctx-btn .xac-btn-fill {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2.35 !important;
+  stroke-linecap: round !important;
+  transition: stroke-dashoffset 0.28s ease, stroke 0.2s ease !important;
+}
+
+#xin-ai-ctx-popover {
+  position: fixed;
+  z-index: 10080;
+  width: 282px;
+  background-color: var(--xs-elevated);
+  color: var(--xs-text);
+  border: 1px solid var(--xs-border);
+  border-radius: 13px;
+  box-shadow: var(--xs-shadow-lg);
+  padding: 13px 15px;
+  font-family: var(--xin-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(5px) scale(0.985);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+#xin-ai-ctx-popover.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+#xin-ai-ctx-popover .xac-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+#xin-ai-ctx-popover .xac-sec-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--xs-muted);
+  letter-spacing: 0.01em;
+  margin-bottom: 4px;
+}
+#xin-ai-ctx-popover .xac-sec-head .xac-sec-label {
+  margin-bottom: 0;
+}
+#xin-ai-ctx-popover .xac-compact-btn {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, var(--xs-border));
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  font-family: var(--xin-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+#xin-ai-ctx-popover .xac-compact-btn:hover:not(:disabled) {
+  background-color: var(--xs-accent);
+  color: var(--xs-on-accent);
+  border-color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-compact-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#xin-ai-ctx-popover .xac-auto-tag {
+  font-family: var(--xin-mono);
+  font-size: 10.5px;
+  color: var(--xs-muted);
+  opacity: 0.85;
+}
+#xin-ai-ctx-popover .xac-refresh-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--xs-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+#xin-ai-ctx-popover .xac-refresh-btn:hover {
+  color: var(--xs-accent);
+  background-color: var(--xs-accent-soft);
+}
+#xin-ai-ctx-popover .xac-refresh-btn svg {
+  width: 12.5px;
+  height: 12.5px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes xinCtxSpin {
+  to { transform: rotate(360deg); }
+}
+#xin-ai-ctx-popover .xac-refresh-btn.spinning svg {
+  animation: xinCtxSpin 0.8s linear infinite;
+}
+#xin-ai-ctx-popover .xac-ctx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+#xin-ai-ctx-popover .xac-ctx-pct {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-ctx-tot {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-muted);
+}
+#xin-ai-ctx-popover .xac-bar {
+  display: flex;
+  align-items: stretch;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--xs-muted) 16%, transparent);
+  margin-bottom: 10px;
+}
+#xin-ai-ctx-popover .xac-bar-sys {
+  display: block;
+  height: 100%;
+  background-color: color-mix(in srgb, var(--xs-text) 55%, var(--xs-muted));
+  transition: width 0.25s ease;
+}
+#xin-ai-ctx-popover .xac-bar-conv {
+  display: block;
+  height: 100%;
+  background-color: var(--xs-accent);
+  transition: width 0.25s ease;
+}
+#xin-ai-ctx-popover .xac-bar.tone-warn .xac-bar-conv {
+  background-color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-bar.tone-danger .xac-bar-conv {
+  background-color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#xin-ai-ctx-popover .xac-leg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+#xin-ai-ctx-popover .xac-leg-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-leg-val {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+#xin-ai-ctx-popover .xac-dot.sys {
+  background-color: color-mix(in srgb, var(--xs-text) 55%, var(--xs-muted));
+}
+#xin-ai-ctx-popover .xac-dot.conv {
+  background-color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-dot.conv.tone-warn {
+  background-color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-dot.conv.tone-danger {
+  background-color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-dot.free {
+  background-color: color-mix(in srgb, var(--xs-muted) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xs-muted) 38%, transparent);
+}
+#xin-ai-ctx-popover .xac-compact-note {
+  margin-top: 7px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  font-size: 11px;
+}
+#xin-ai-ctx-popover .xac-divider {
+  height: 1px;
+  background-color: var(--xs-border);
+  margin: 11px -15px;
+}
+#xin-ai-ctx-popover .xac-model-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--xs-text);
+  margin-bottom: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-item + .xac-usage-item {
+  margin-top: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-left {
+  min-width: 0;
+}
+#xin-ai-ctx-popover .xac-usage-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--xs-text);
+  line-height: 1.35;
+}
+#xin-ai-ctx-popover .xac-usage-sub {
+  font-size: 11px;
+  color: var(--xs-muted);
+  line-height: 1.35;
+  margin-top: 1px;
+}
+#xin-ai-ctx-popover .xac-usage-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+#xin-ai-ctx-popover .xac-usage-pct {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-muted);
+}
+#xin-ai-ctx-popover .xac-mini-ring {
+  width: 15px;
+  height: 15px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+  color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-mini-ring.tone-warn {
+  color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-mini-ring.tone-danger {
+  color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--xs-muted) 22%, transparent);
+  stroke-width: 2.1;
+}
+#xin-ai-ctx-popover .xac-ring-fill {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}
+
 /* === 36. 可视化模式纯净轻卡片排版（方案 A · 零 DOM 写入 :nth-child 架构 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
 /* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行底色被 .cm-line transparent 覆盖的问题
    注意：外层 .ol-cm-environment-edge 内部嵌套了 .ol-cm-environment-line，外层必须保持透明，只给 .ol-cm-environment-line 着色，避免双层半透明叠加重影！ */
@@ -4113,8 +4436,8 @@ html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .cm-scroller {
   position: relative !important;
 }
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content {
-  padding-left: var(--xin-rm-pl, 48px) !important;
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content.cm-content {
+  padding-left: var(--xin-rm-pl, 32px) !important;
   padding-right: var(--xin-rm-pr, 236px) !important;
 }
 
@@ -4151,14 +4474,18 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mi
   display: none !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-content {
+  box-sizing: border-box !important;
   display: flex !important;
+  flex-direction: column !important;
   position: relative !important;
   left: auto !important;
   right: auto !important;
   top: auto !important;
   width: 100% !important;
-  padding: 8px 10px !important;
-  gap: 6px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 8px 9px !important;
+  gap: 5px !important;
   background-color: var(--xs-side) !important;
   color: var(--xs-text) !important;
   border: 1px solid var(--xs-border) !important;
@@ -4197,23 +4524,88 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mi
   border-top-color: var(--xs-tok-env) !important;
 }
 
-/* 卡片内部排版精简（作者/时间/正文/折叠式回复框） */
+/* 卡片内部排版精简（作者/时间/正文/折叠式回复框）—— 严格覆盖 Overleaf 原生 min-width: 130px，绝不让 ✓ / ⋮ / − 按钮溢出右边界 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-change {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header {
-  align-items: center !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
   gap: 4px !important;
   margin-bottom: 2px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header > *:first-child {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user * {
+  min-width: 0 !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user {
+  display: block !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
-  max-width: 108px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   text-overflow: ellipsis !important;
+  white-space: nowrap !important;
   color: var(--xs-text) !important;
 }
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user-icon {
+  display: inline-block !important;
+  vertical-align: -1px !important;
+  margin-right: 4px !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-time {
-  font-size: 10.5px !important;
+  display: block !important;
+  font-size: 10px !important;
   color: var(--xs-muted) !important;
   line-height: 1.25 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 1px !important;
+  flex: 0 0 auto !important;
+  margin-left: 2px !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .btn,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions button:not(.xin-rm-ai-btn) {
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--xs-muted) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .btn:hover,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions button:not(.xin-rm-ai-btn):hover {
+  background-color: color-mix(in srgb, var(--xs-muted) 14%, transparent) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .material-symbols {
+  font-size: 13.5px !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment-body,
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-change-body {
@@ -4282,13 +4674,13 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
   z-index: 60 !important;
 }
 
-/* 3. 卡片右上角「✦ AI」一键送入 AI 改稿按钮 */
+/* 3. 卡片右上角「✦ AI」一键改稿按钮 + 单卡「−」折叠按钮 + 折叠态小圆点角标 */
 .xin-rm-ai-btn {
   display: inline-flex !important;
   align-items: center !important;
   gap: 2px !important;
   height: 20px !important;
-  padding: 0 6px !important;
+  padding: 0 5px !important;
   border-radius: 5px !important;
   border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, transparent) !important;
   background-color: var(--xs-accent-soft) !important;
@@ -4307,14 +4699,77 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
   color: var(--xs-on-accent) !important;
   border-color: var(--xs-accent) !important;
 }
+.xin-rm-fold-btn {
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+.xin-rm-fold-btn svg {
+  width: 11px !important;
+  height: 11px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.9 !important;
+  stroke-linecap: round !important;
+}
+/* 窄角标模式（pill）下隐藏单卡折叠按钮（点击外部或移开即自动收起） */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .xin-rm-fold-btn {
+  display: none !important;
+}
 
-/* 4. 标签栏右侧「批注 N ▴ ▾」待办导航胶囊 */
+/* 单卡折叠态（[data-xin-folded="1"]）：使用独立 data-* 属性避免 React className 重绘冲掉状态，将当前卡片收拢为贴靠右边缘的紧凑胶囊角标 */
+.xin-rm-unfold-pin {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] {
+  display: flex !important;
+  justify-content: flex-end !important;
+  pointer-events: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .review-panel-entry-content {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--xs-tok-env) 42%, var(--xs-border)) !important;
+  background-color: color-mix(in srgb, var(--xs-tok-env) 14%, var(--xs-side)) !important;
+  color: var(--xs-tok-env) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--xs-shadow-sm) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: background-color 0.14s ease, transform 0.12s ease !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin:hover {
+  background-color: color-mix(in srgb, var(--xs-tok-env) 22%, var(--xs-elevated)) !important;
+  transform: translateX(-1px) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin svg {
+  width: 11.5px !important;
+  height: 11.5px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* 4. 标签栏右侧「批注 N ▴ ▾ | 折叠/展开」待办导航胶囊 */
 #xin-rm-nav-pill {
   display: none;
   align-items: center;
   gap: 2px;
   height: 24px;
-  padding: 0 6px 0 8px;
+  padding: 0 5px 0 8px;
   margin-right: 4px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--xs-tok-env) 38%, var(--xs-border));
@@ -4328,6 +4783,11 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
 }
 #xin-rm-nav-pill.visible {
   display: inline-flex;
+}
+#xin-rm-nav-pill.is-collapsed {
+  border-color: var(--xs-border);
+  background-color: var(--xs-side);
+  color: var(--xs-muted);
 }
 html[data-xin-zen] #xin-rm-nav-pill {
   display: none !important;
@@ -4348,7 +4808,8 @@ html[data-xin-zen] #xin-rm-nav-pill {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#xin-rm-nav-pill .xrn-step {
+#xin-rm-nav-pill .xrn-step,
+#xin-rm-nav-pill .xrn-fold-all {
   width: 18px;
   height: 18px;
   padding: 0;
@@ -4362,9 +4823,25 @@ html[data-xin-zen] #xin-rm-nav-pill {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.82;
 }
-#xin-rm-nav-pill .xrn-step:hover {
+#xin-rm-nav-pill .xrn-fold-all svg {
+  width: 11.5px;
+  height: 11.5px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#xin-rm-nav-pill .xrn-sep {
+  width: 1px;
+  height: 11px;
+  margin: 0 1px;
+  background-color: color-mix(in srgb, currentColor 24%, transparent);
+}
+#xin-rm-nav-pill .xrn-step:hover,
+#xin-rm-nav-pill .xrn-fold-all:hover {
   opacity: 1;
   background-color: color-mix(in srgb, var(--xs-tok-env) 16%, transparent);
 }
@@ -4779,8 +5256,8 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   html[data-xin-skin]:not([data-xin-zen]) .review-mode-switcher:hover {
     opacity: 1 !important;
   }
-  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度 */
-  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed .cm-content.cm-content {
+  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度（当右侧书页边注启用防遮挡让位时绝不覆盖其右内边距） */
+  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed:not([data-xin-rm-shift="1"]) .cm-content.cm-content {
     padding-left: 18px !important;
     padding-right: 18px !important;
   }

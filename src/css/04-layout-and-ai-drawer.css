@@ -783,3 +783,326 @@ html[data-xin-skin] [data-assistant-panel] .notification.xin-step-limit-notice .
 html[data-xin-skin] [data-assistant-panel] .notification.xin-step-limit-notice .notification-close-btn .material-symbols {
   font-size: 15px !important;
 }
+
+/* === Antigravity-style AI 上下文窗口环形进度条与额度详情浮窗（100% 统一语义令牌驱动） === */
+#xin-ai-ctx-btn {
+  width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  padding: 0 !important;
+  margin-right: 6px !important;
+  border-radius: 999px !important;
+  border: 1px solid transparent !important;
+  background-color: color-mix(in srgb, var(--xs-muted) 10%, transparent) !important;
+  color: var(--xs-accent) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease !important;
+}
+#xin-ai-ctx-btn:hover,
+#xin-ai-ctx-btn.active {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 28%, var(--xs-border)) !important;
+}
+#xin-ai-ctx-btn[data-tone="tone-warn"] {
+  color: var(--xs-tok-env) !important;
+}
+#xin-ai-ctx-btn[data-tone="tone-danger"] {
+  color: var(--xs-danger) !important;
+}
+#xin-ai-ctx-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  transform: rotate(-90deg) !important;
+  overflow: visible !important;
+}
+#xin-ai-ctx-btn .xac-btn-track {
+  fill: none !important;
+  stroke: color-mix(in srgb, var(--xs-muted) 26%, transparent) !important;
+  stroke-width: 2.35 !important;
+}
+#xin-ai-ctx-btn .xac-btn-fill {
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2.35 !important;
+  stroke-linecap: round !important;
+  transition: stroke-dashoffset 0.28s ease, stroke 0.2s ease !important;
+}
+
+#xin-ai-ctx-popover {
+  position: fixed;
+  z-index: 10080;
+  width: 282px;
+  background-color: var(--xs-elevated);
+  color: var(--xs-text);
+  border: 1px solid var(--xs-border);
+  border-radius: 13px;
+  box-shadow: var(--xs-shadow-lg);
+  padding: 13px 15px;
+  font-family: var(--xin-sans);
+  font-size: 12.5px;
+  line-height: 1.45;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(5px) scale(0.985);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+#xin-ai-ctx-popover.open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+#xin-ai-ctx-popover .xac-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+#xin-ai-ctx-popover .xac-sec-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--xs-muted);
+  letter-spacing: 0.01em;
+  margin-bottom: 4px;
+}
+#xin-ai-ctx-popover .xac-sec-head .xac-sec-label {
+  margin-bottom: 0;
+}
+#xin-ai-ctx-popover .xac-compact-btn {
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, var(--xs-border));
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  font-family: var(--xin-sans);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+#xin-ai-ctx-popover .xac-compact-btn:hover:not(:disabled) {
+  background-color: var(--xs-accent);
+  color: var(--xs-on-accent);
+  border-color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-compact-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+#xin-ai-ctx-popover .xac-auto-tag {
+  font-family: var(--xin-mono);
+  font-size: 10.5px;
+  color: var(--xs-muted);
+  opacity: 0.85;
+}
+#xin-ai-ctx-popover .xac-refresh-btn {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--xs-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+#xin-ai-ctx-popover .xac-refresh-btn:hover {
+  color: var(--xs-accent);
+  background-color: var(--xs-accent-soft);
+}
+#xin-ai-ctx-popover .xac-refresh-btn svg {
+  width: 12.5px;
+  height: 12.5px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+@keyframes xinCtxSpin {
+  to { transform: rotate(360deg); }
+}
+#xin-ai-ctx-popover .xac-refresh-btn.spinning svg {
+  animation: xinCtxSpin 0.8s linear infinite;
+}
+#xin-ai-ctx-popover .xac-ctx-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+#xin-ai-ctx-popover .xac-ctx-pct {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-ctx-tot {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-muted);
+}
+#xin-ai-ctx-popover .xac-bar {
+  display: flex;
+  align-items: stretch;
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  overflow: hidden;
+  background-color: color-mix(in srgb, var(--xs-muted) 16%, transparent);
+  margin-bottom: 10px;
+}
+#xin-ai-ctx-popover .xac-bar-sys {
+  display: block;
+  height: 100%;
+  background-color: color-mix(in srgb, var(--xs-text) 55%, var(--xs-muted));
+  transition: width 0.25s ease;
+}
+#xin-ai-ctx-popover .xac-bar-conv {
+  display: block;
+  height: 100%;
+  background-color: var(--xs-accent);
+  transition: width 0.25s ease;
+}
+#xin-ai-ctx-popover .xac-bar.tone-warn .xac-bar-conv {
+  background-color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-bar.tone-danger .xac-bar-conv {
+  background-color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+#xin-ai-ctx-popover .xac-leg-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+}
+#xin-ai-ctx-popover .xac-leg-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-leg-val {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--xs-text);
+}
+#xin-ai-ctx-popover .xac-dot {
+  width: 7.5px;
+  height: 7.5px;
+  border-radius: 999px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+#xin-ai-ctx-popover .xac-dot.sys {
+  background-color: color-mix(in srgb, var(--xs-text) 55%, var(--xs-muted));
+}
+#xin-ai-ctx-popover .xac-dot.conv {
+  background-color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-dot.conv.tone-warn {
+  background-color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-dot.conv.tone-danger {
+  background-color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-dot.free {
+  background-color: color-mix(in srgb, var(--xs-muted) 22%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--xs-muted) 38%, transparent);
+}
+#xin-ai-ctx-popover .xac-compact-note {
+  margin-top: 7px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background-color: var(--xs-accent-soft);
+  color: var(--xs-accent);
+  font-size: 11px;
+}
+#xin-ai-ctx-popover .xac-divider {
+  height: 1px;
+  background-color: var(--xs-border);
+  margin: 11px -15px;
+}
+#xin-ai-ctx-popover .xac-model-title {
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--xs-text);
+  margin-bottom: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-item + .xac-usage-item {
+  margin-top: 8px;
+}
+#xin-ai-ctx-popover .xac-usage-left {
+  min-width: 0;
+}
+#xin-ai-ctx-popover .xac-usage-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--xs-text);
+  line-height: 1.35;
+}
+#xin-ai-ctx-popover .xac-usage-sub {
+  font-size: 11px;
+  color: var(--xs-muted);
+  line-height: 1.35;
+  margin-top: 1px;
+}
+#xin-ai-ctx-popover .xac-usage-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding-top: 1px;
+}
+#xin-ai-ctx-popover .xac-usage-pct {
+  font-family: var(--xin-mono);
+  font-size: 11.5px;
+  color: var(--xs-muted);
+}
+#xin-ai-ctx-popover .xac-mini-ring {
+  width: 15px;
+  height: 15px;
+  transform: rotate(-90deg);
+  flex-shrink: 0;
+  color: var(--xs-accent);
+}
+#xin-ai-ctx-popover .xac-mini-ring.tone-warn {
+  color: var(--xs-tok-env);
+}
+#xin-ai-ctx-popover .xac-mini-ring.tone-danger {
+  color: var(--xs-danger);
+}
+#xin-ai-ctx-popover .xac-ring-track {
+  fill: none;
+  stroke: color-mix(in srgb, var(--xs-muted) 22%, transparent);
+  stroke-width: 2.1;
+}
+#xin-ai-ctx-popover .xac-ring-fill {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+}

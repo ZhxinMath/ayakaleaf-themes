@@ -1026,7 +1026,541 @@
     updateBanner();
     startAiI18nObserver();
     startCopyButtonObserver();
+    mountContextAndQuotaWidget();
     mountBottomDock();
+  }
+
+  // === Antigravity-style Context Window & Usage Quota Radial Ring + Popover ===
+  function mountContextAndQuotaWidget() {
+    if (document.getElementById('xin-ai-ctx-popover')) return;
+
+    const CJK_RE = /[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g;
+    const TOOL_RESULT_CHARS = 6000;
+    const IMAGE_TOKENS = 1500;
+    const FILE_READS = new Set(['get_lines', 'get_file', 'find_in_file']);
+
+    let quotaState = {
+      model: 'MiniMax-M4',
+      contextWindow: 1000000,
+      compactAtTokens: 800000,
+      keepToolOutputTokens: 200000,
+      systemAndToolsTokens: 2450,
+      threadUsage: null,
+      minimax: null,
+      localQuota: null,
+      loading: false,
+      compacting: false,
+      compactToast: '',
+      lastFetchTs: 0,
+    };
+
+    function estTextTokens(text) {
+      if (!text || typeof text !== 'string') return 0;
+      const cjk = (text.match(CJK_RE) || []).length;
+      return cjk + Math.ceil((text.length - cjk) / 4);
+    }
+    function isToolPart(p) {
+      return !!(p && typeof p.type === 'string' && (p.type.startsWith('tool-') || p.type === 'dynamic-tool'));
+    }
+    function getToolName(p) {
+      return p.type === 'dynamic-tool' ? (p.toolName || '') : p.type.slice(5);
+    }
+    function clipStr(s) {
+      return s.length > TOOL_RESULT_CHARS
+        ? `${s.slice(0, TOOL_RESULT_CHARS)} [clipped ${s.length - TOOL_RESULT_CHARS} characters]`
+        : s;
+    }
+    function estCondenseOutput(name, input, output) {
+      if (name === 'web_fetch') {
+        return `[The page ${(input && input.url) || ''}, read in an earlier turn. Left out to save space; read it again if needed.]`;
+      }
+      if (FILE_READS.has(name)) {
+        return `[${(input && input.path) || 'file'}, read in an earlier turn. Left out because the file may have changed since; read it again if needed.]`;
+      }
+      return clipStr(typeof output === 'string' ? output : JSON.stringify(output ?? ''));
+    }
+    function estimateConversationTokens() {
+      const chat = findNativeChat();
+      let msgs = (chat && Array.isArray(chat.messages) && chat.messages.length > 0)
+        ? chat.messages
+        : (loadedContextThread && Array.isArray(loadedContextThread.messages) ? loadedContextThread.messages : []);
+      const summaryStr =
+        (loadedContextThread && typeof loadedContextThread.summary === 'string' ? loadedContextThread.summary : '') || '';
+
+      // Apply condenseOldToolOutputs approximation matching upgraded ContextCompaction.mjs (with stale-edit invalidation)
+      let lastUserIdx = -1;
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        if (msgs[i] && msgs[i].role === 'user') { lastUserIdx = i; break; }
+      }
+      let toolBudget = quotaState.keepToolOutputTokens || 200000;
+      const editedPathsNewer = new Set();
+      let total = summaryStr ? estTextTokens(summaryStr) : 0;
+
+      for (let i = msgs.length - 1; i >= 0; i--) {
+        const m = msgs[i];
+        if (!m) continue;
+        const parts = Array.isArray(m.parts) && m.parts.length
+          ? m.parts
+          : (typeof m.content === 'string' ? [{ type: 'text', text: m.content }] : []);
+        for (let j = parts.length - 1; j >= 0; j--) {
+          const p = parts[j];
+          if (!p) continue;
+          if (p.type === 'text' || p.type === 'reasoning') {
+            total += estTextTokens(p.text || '');
+          } else if (p.type === 'file') {
+            total += IMAGE_TOKENS;
+          } else if (isToolPart(p)) {
+            const name = getToolName(p);
+            if (name === 'propose_edit' && p.input && p.input.path && p.state === 'output-available') {
+              const outStr = JSON.stringify(p.output ?? '').toLowerCase();
+              if (!outStr.includes('declined') && !outStr.includes('rejected') && !outStr.includes('not applied')) {
+                editedPathsNewer.add(String(p.input.path));
+              }
+            }
+            const inTok = estTextTokens(JSON.stringify(p.input ?? ''));
+            if (name === 'render_pdf_page') {
+              total += inTok + IMAGE_TOKENS;
+            } else if (m.role === 'assistant' && p.state === 'output-available') {
+              if (i <= lastUserIdx && (name === 'get_file' || name === 'get_lines') && p.input && p.input.path && editedPathsNewer.has(String(p.input.path))) {
+                total += inTok + estTextTokens(estCondenseOutput(name, p.input, p.output));
+                continue;
+              }
+              const rawOutTok = estTextTokens(JSON.stringify(p.output ?? ''));
+              if (i > lastUserIdx || rawOutTok <= toolBudget) {
+                toolBudget = Math.max(0, toolBudget - rawOutTok);
+                total += inTok + rawOutTok;
+              } else {
+                toolBudget = 0;
+                total += inTok + estTextTokens(estCondenseOutput(name, p.input, p.output));
+              }
+            } else {
+              total += inTok + estTextTokens(JSON.stringify(p.output ?? p.errorText ?? ''));
+            }
+          }
+        }
+      }
+
+      // Include live unsent draft in composer textarea
+      const ta = document.querySelector('[data-assistant-panel] [data-chat-input] textarea');
+      const draftTok = ta && ta.value ? estTextTokens(ta.value) : 0;
+
+      // Calibrate with exact backend LLM inputTokens when threadUsage matches current conversation
+      const tu = quotaState.threadUsage;
+      if (tu && tu.inputTokens > 0 && msgs.length > 0 && (!tu.messageCount || Math.abs(msgs.length - tu.messageCount) <= 2)) {
+        const realConv = Math.max(0, tu.inputTokens - quotaState.systemAndToolsTokens);
+        return Math.max(realConv, Math.round(total * 0.85)) + draftTok;
+      }
+      return total + draftTok;
+    }
+
+    function fmtTok(n) {
+      const val = Math.max(0, Number(n) || 0);
+      if (val >= 1000000) {
+        const m = val / 1000000;
+        return (Number.isInteger(m) ? m : Number(m.toFixed(2))) + 'M';
+      }
+      if (val >= 1000) {
+        const k = val / 1000;
+        return (k >= 100 ? Math.round(k) : Number(k.toFixed(1))) + 'K';
+      }
+      return String(Math.round(val));
+    }
+
+    function fmtCountdownMs(ms, zh) {
+      if (typeof ms !== 'number' || ms <= 0) return zh ? '即将重置' : 'Resets soon';
+      const totalMin = Math.max(1, Math.ceil(ms / 60000));
+      const days = Math.floor(totalMin / 1440);
+      const hours = Math.floor((totalMin % 1440) / 60);
+      const mins = totalMin % 60;
+      if (days > 0) {
+        return zh ? `${days}天 ${hours}小时后重置` : `Resets in ${days}d ${hours}h`;
+      }
+      if (hours > 0) {
+        return zh ? `${hours}小时 ${mins}分后重置` : `Resets in ${hours}h ${mins}m`;
+      }
+      return zh ? `${mins}分钟后重置` : `Resets in ${mins}m`;
+    }
+
+    function miniRingSvg(pct, toneClass) {
+      const clamped = Math.max(0, Math.min(100, Number(pct) || 0));
+      const r = 6.2;
+      const c = 2 * Math.PI * r;
+      const offset = c * (1 - clamped / 100);
+      return `<svg class="xac-mini-ring ${toneClass || ''}" viewBox="0 0 16 16" aria-hidden="true">` +
+        `<circle class="xac-ring-track" cx="8" cy="8" r="${r}"/>` +
+        `<circle class="xac-ring-fill" cx="8" cy="8" r="${r}" stroke-dasharray="${c.toFixed(2)}" stroke-dashoffset="${offset.toFixed(2)}"/>` +
+        `</svg>`;
+    }
+
+    const popover = document.createElement('div');
+    popover.id = 'xin-ai-ctx-popover';
+    popover.setAttribute('role', 'dialog');
+    document.body.appendChild(popover);
+
+    let ringBtn = null;
+    let popoverOpen = false;
+    let pinnedByClick = false;
+    let hoverCloseTimer = 0;
+
+    async function refreshBackendQuota(force) {
+      const now = Date.now();
+      if (quotaState.loading) return;
+      if (!force && now - quotaState.lastFetchTs < 15000) return;
+      quotaState.loading = true;
+      renderWidget();
+      try {
+        const resp = await origFetch(`/workbench/quota?threadId=${encodeURIComponent(currentThreadId)}`, { cache: 'no-store' });
+        if (resp.ok) {
+          const data = await resp.json();
+          if (data && typeof data === 'object') {
+            if (data.model) quotaState.model = data.model;
+            if (data.contextWindow > 0) quotaState.contextWindow = data.contextWindow;
+            if (data.compactAtTokens > 0) quotaState.compactAtTokens = data.compactAtTokens;
+            if (data.keepToolOutputTokens > 0) quotaState.keepToolOutputTokens = data.keepToolOutputTokens;
+            if (data.systemAndToolsTokens > 0) quotaState.systemAndToolsTokens = data.systemAndToolsTokens;
+            quotaState.threadUsage = data.threadUsage || null;
+            quotaState.minimax = data.minimax || null;
+            quotaState.localQuota = data.localQuota || null;
+            quotaState.lastFetchTs = Date.now();
+          }
+        }
+      } catch (_) {}
+      quotaState.loading = false;
+      renderWidget();
+    }
+
+    function positionPopover() {
+      if (!popoverOpen || !ringBtn || !document.contains(ringBtn)) return;
+      const rect = ringBtn.getBoundingClientRect();
+      const popW = 282;
+      popover.style.width = popW + 'px';
+      const popH = popover.offsetHeight || 292;
+      let left = rect.right - popW;
+      if (left < 10) left = 10;
+      if (left + popW > window.innerWidth - 10) left = window.innerWidth - popW - 10;
+      let top = rect.top - popH - 10;
+      if (top < 10) top = rect.bottom + 8;
+      popover.style.left = Math.round(left) + 'px';
+      popover.style.top = Math.round(top) + 'px';
+    }
+
+    function openPopover(byClick) {
+      clearTimeout(hoverCloseTimer);
+      if (byClick) pinnedByClick = true;
+      const wasOpen = popoverOpen;
+      popoverOpen = true;
+      popover.classList.add('open');
+      if (ringBtn) ringBtn.classList.add('active');
+      renderWidget();
+      positionPopover();
+      if (!wasOpen) refreshBackendQuota(false);
+    }
+
+    function closePopover(force) {
+      clearTimeout(hoverCloseTimer);
+      if (pinnedByClick && !force) return;
+      pinnedByClick = false;
+      popoverOpen = false;
+      popover.classList.remove('open');
+      if (ringBtn) ringBtn.classList.remove('active');
+    }
+
+    function scheduleHoverClose() {
+      if (pinnedByClick) return;
+      clearTimeout(hoverCloseTimer);
+      hoverCloseTimer = setTimeout(() => closePopover(true), 240);
+    }
+
+    async function runManualCompact() {
+      if (quotaState.compacting) return;
+      const zh = isZhLocale();
+      const chat = findNativeChat();
+      const msgs = (chat && Array.isArray(chat.messages) && chat.messages.length > 0)
+        ? chat.messages
+        : (loadedContextThread && Array.isArray(loadedContextThread.messages) ? loadedContextThread.messages : []);
+      if (!msgs || msgs.length < 3) return;
+      quotaState.compacting = true;
+      quotaState.compactToast = '';
+      renderWidget();
+      try {
+        const resp = await origFetch('/workbench/compact', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrf(),
+            'X-Overleaf-Project-Id': PROJECT_ID,
+            'X-Workbench-Thread-Id': currentThreadId,
+          },
+          body: JSON.stringify({
+            projectId: PROJECT_ID,
+            threadId: currentThreadId,
+            messages: msgs,
+            summary: (loadedContextThread && loadedContextThread.summary) || '',
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (resp.ok && data && data.ok && Array.isArray(data.messages)) {
+          loadedContextThread = {
+            ...(loadedContextThread || { threadId: currentThreadId, title: zh ? '当前会话' : 'Current Chat' }),
+            threadId: currentThreadId,
+            messages: data.messages,
+            summary: data.summary || '',
+          };
+          setNativeChatMessages(data.messages);
+          quotaState.threadUsage = null;
+          quotaState.compactToast = zh
+            ? `已压缩：${fmtTok(data.beforeTokens)} → ${fmtTok(data.afterTokens)}`
+            : `Compacted: ${fmtTok(data.beforeTokens)} → ${fmtTok(data.afterTokens)}`;
+          updateBanner();
+          setTimeout(() => {
+            quotaState.compactToast = '';
+            renderWidget();
+          }, 4000);
+        } else {
+          quotaState.compactToast = zh ? '当前轮次较少，无需压缩' : 'Too short to compact';
+          setTimeout(() => {
+            quotaState.compactToast = '';
+            renderWidget();
+          }, 2600);
+        }
+      } catch (_) {
+        quotaState.compactToast = zh ? '压缩请求失败，请稍后重试' : 'Compaction failed';
+      }
+      quotaState.compacting = false;
+      renderWidget();
+    }
+
+    popover.addEventListener('mouseenter', () => clearTimeout(hoverCloseTimer));
+    popover.addEventListener('mouseleave', scheduleHoverClose);
+    popover.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const refreshBtn = e.target.closest('.xac-refresh-btn');
+      if (refreshBtn) {
+        refreshBackendQuota(true);
+        return;
+      }
+      const compactBtn = e.target.closest('.xac-compact-btn');
+      if (compactBtn) {
+        runManualCompact();
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (!popoverOpen) return;
+      if (popover.contains(e.target) || (ringBtn && ringBtn.contains(e.target))) return;
+      closePopover(true);
+    });
+    window.addEventListener('resize', positionPopover);
+
+    function renderWidget() {
+      const zh = isZhLocale();
+      const maxWin = quotaState.contextWindow || 100000;
+      const sysTok = quotaState.systemAndToolsTokens || 2450;
+      const convTok = estimateConversationTokens();
+      const usedTok = Math.min(maxWin, sysTok + convTok);
+      const freeTok = Math.max(0, maxWin - usedTok);
+      const usedPctRaw = (usedTok / maxWin) * 100;
+      const usedPctDisplay = usedTok === 0 ? 0 : (usedPctRaw < 1 ? '<1' : Math.min(100, Math.round(usedPctRaw)));
+      const ringPct = Math.max(3, Math.min(100, usedPctRaw));
+      const tone = usedPctRaw >= 90 ? 'tone-danger' : (usedPctRaw >= 75 ? 'tone-warn' : 'tone-ok');
+
+      if (ringBtn) {
+        ringBtn.dataset.tone = tone;
+        const fillCircle = ringBtn.querySelector('.xac-btn-fill');
+        if (fillCircle) {
+          const r = 8.5;
+          const c = 2 * Math.PI * r;
+          fillCircle.setAttribute('stroke-dasharray', c.toFixed(2));
+          fillCircle.setAttribute('stroke-dashoffset', (c * (1 - ringPct / 100)).toFixed(2));
+        }
+        ringBtn.setAttribute(
+          'aria-label',
+          zh ? `上下文窗口已用 ${usedPctDisplay}% · 点击查看上下文与剩余额度` : `Context ${usedPctDisplay}% used · Usage details`
+        );
+      }
+
+      if (!popoverOpen) return;
+
+      const sysW = Math.max(1.5, Math.min(100, (sysTok / maxWin) * 100));
+      const convW = Math.max(0, Math.min(100 - sysW, (convTok / maxWin) * 100));
+      const hasSummary = !!(loadedContextThread && loadedContextThread.summary);
+
+      let usageRowsHtml = '';
+      const mm = quotaState.minimax;
+      const lq = quotaState.localQuota;
+      if (mm) {
+        const wPct = typeof mm.weeklyRemainingPercent === 'number' ? mm.weeklyRemainingPercent : 100;
+        const iPct = typeof mm.intervalRemainingPercent === 'number' ? mm.intervalRemainingPercent : 100;
+        const wTone = wPct <= 12 ? 'tone-danger' : (wPct <= 28 ? 'tone-warn' : 'tone-ok');
+        const iTone = iPct <= 12 ? 'tone-danger' : (iPct <= 28 ? 'tone-warn' : 'tone-ok');
+        const iHours = mm.intervalHours || 5;
+        usageRowsHtml = `
+          <div class="xac-usage-item">
+            <div class="xac-usage-left">
+              <div class="xac-usage-name">${zh ? '每周限额' : 'Weekly limit'}</div>
+              <div class="xac-usage-sub">${escHtml(fmtCountdownMs(mm.weeklyRemainsMs, zh))}</div>
+            </div>
+            <div class="xac-usage-right">
+              <span class="xac-usage-pct">${wPct}% ${zh ? '剩余' : 'left'}</span>
+              ${miniRingSvg(wPct, wTone)}
+            </div>
+          </div>
+          <div class="xac-usage-item">
+            <div class="xac-usage-left">
+              <div class="xac-usage-name">${zh ? `${iHours} 小时限额` : `${iHours}h limit`}</div>
+              <div class="xac-usage-sub">${escHtml(fmtCountdownMs(mm.intervalRemainsMs, zh))}</div>
+            </div>
+            <div class="xac-usage-right">
+              <span class="xac-usage-pct">${iPct}% ${zh ? '剩余' : 'left'}</span>
+              ${miniRingSvg(iPct, iTone)}
+            </div>
+          </div>
+        `;
+      } else if (lq && lq.enabled && lq.limitTokens > 0) {
+        const rPct = typeof lq.remainingPercent === 'number' ? lq.remainingPercent : 100;
+        const rTone = rPct <= 12 ? 'tone-danger' : (rPct <= 28 ? 'tone-warn' : 'tone-ok');
+        const periodLabel = lq.period === 'week' ? (zh ? '每周配额' : 'Weekly limit') : (zh ? '每月配额' : 'Monthly limit');
+        usageRowsHtml = `
+          <div class="xac-usage-item">
+            <div class="xac-usage-left">
+              <div class="xac-usage-name">${periodLabel}</div>
+              <div class="xac-usage-sub">${escHtml(fmtCountdownMs((lq.resetSeconds || 0) * 1000, zh))}</div>
+            </div>
+            <div class="xac-usage-right">
+              <span class="xac-usage-pct">${rPct}% ${zh ? '剩余' : 'left'}</span>
+              ${miniRingSvg(rPct, rTone)}
+            </div>
+          </div>
+        `;
+      } else {
+        const usedPeriod = lq && lq.usedTokens ? fmtTok(lq.usedTokens) : '0';
+        usageRowsHtml = `
+          <div class="xac-usage-item">
+            <div class="xac-usage-left">
+              <div class="xac-usage-name">${zh ? '本周期累计消耗' : 'Period consumption'}</div>
+              <div class="xac-usage-sub">${zh ? '当前实例未设本地硬上限' : 'No local token cap configured'}</div>
+            </div>
+            <div class="xac-usage-right">
+              <span class="xac-usage-pct">${usedPeriod} tokens</span>
+              ${miniRingSvg(100, 'tone-ok')}
+            </div>
+          </div>
+        `;
+      }
+
+      const chatForCnt = findNativeChat();
+      const msgCount = (chatForCnt && Array.isArray(chatForCnt.messages) && chatForCnt.messages.length)
+        || (loadedContextThread && Array.isArray(loadedContextThread.messages) && loadedContextThread.messages.length)
+        || 0;
+      const canManualCompact = msgCount >= 4 || convTok >= 8000;
+      const compactThresholdStr = fmtTok(quotaState.compactAtTokens || Math.floor(maxWin * 0.8));
+
+      popover.innerHTML = `
+        <div class="xac-sec">
+          <div class="xac-sec-head">
+            <span class="xac-sec-label">${zh ? '上下文窗口' : 'Context Window'}</span>
+            ${canManualCompact ? `<button type="button" class="xac-compact-btn" ${quotaState.compacting ? 'disabled' : ''} title="${zh ? `超过 ${compactThresholdStr} 自动摘要压缩，也可点击立即整理早期历史` : `Auto-compacts at ${compactThresholdStr}; click to compact now`}">${quotaState.compacting ? (zh ? '压缩中…' : 'Compacting…') : (zh ? '压缩上下文' : 'Compact')}</button>` : `<span class="xac-auto-tag" title="${zh ? `超过 ${compactThresholdStr} 时自动启用历史摘要` : `Auto-summarizes at ${compactThresholdStr}`}">${zh ? `${compactThresholdStr} 自动压缩` : `Auto @ ${compactThresholdStr}`}</span>`}
+          </div>
+          <div class="xac-ctx-head">
+            <span class="xac-ctx-pct">${usedPctDisplay}% ${zh ? '已用' : 'used'}</span>
+            <span class="xac-ctx-tot">${fmtTok(usedTok)} / ${fmtTok(maxWin)} tokens</span>
+          </div>
+          <div class="xac-bar ${tone}">
+            <span class="xac-bar-sys" style="width:${sysW.toFixed(2)}%"></span>
+            <span class="xac-bar-conv" style="width:${convW.toFixed(2)}%"></span>
+          </div>
+          <div class="xac-legend">
+            <div class="xac-leg-row">
+              <span class="xac-leg-name"><i class="xac-dot sys"></i>${zh ? '系统指令与工具' : 'Instructions and tools'}</span>
+              <span class="xac-leg-val">${fmtTok(sysTok)}</span>
+            </div>
+            <div class="xac-leg-row">
+              <span class="xac-leg-name"><i class="xac-dot conv ${tone}"></i>${zh ? '当前对话' : 'Conversation'}</span>
+              <span class="xac-leg-val">${fmtTok(convTok)}</span>
+            </div>
+            <div class="xac-leg-row">
+              <span class="xac-leg-name"><i class="xac-dot free"></i>${zh ? '剩余可用' : 'Free'}</span>
+              <span class="xac-leg-val">${fmtTok(freeTok)}</span>
+            </div>
+          </div>
+          ${quotaState.compactToast ? `<div class="xac-compact-note">${escHtml(quotaState.compactToast)}</div>` : (hasSummary ? `<div class="xac-compact-note">${zh ? '已启用早期历史摘要压缩（含宏定义与公式标签）' : 'Earlier turns summarized (macros & labels preserved)'}</div>` : '')}
+        </div>
+        <div class="xac-divider"></div>
+        <div class="xac-sec">
+          <div class="xac-sec-head">
+            <span class="xac-sec-label">${zh ? '额度用量' : 'Usage'}</span>
+            <button type="button" class="xac-refresh-btn ${quotaState.loading ? 'spinning' : ''}" title="${zh ? '刷新最新额度' : 'Refresh usage'}">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.4-3.55M13.2 2.8v2.6h-2.6"/></svg>
+            </button>
+          </div>
+          <div class="xac-model-title">${escHtml(quotaState.model || 'AI Model')}</div>
+          ${usageRowsHtml}
+        </div>
+      `;
+      positionPopover();
+    }
+
+    function ensureRingButton() {
+      const inputRoot = document.querySelector('[data-assistant-panel] [data-chat-input]');
+      if (!inputRoot) return;
+      const actionRow = inputRoot.querySelector('.d-flex.align-items-center');
+      if (!actionRow) return;
+      const spacer = actionRow.querySelector('.flex-grow-1');
+      const sendOrStopBtn = spacer ? spacer.nextElementSibling : actionRow.lastElementChild;
+
+      if (!ringBtn || !document.contains(ringBtn) || ringBtn.parentElement !== actionRow) {
+        if (!ringBtn) {
+          ringBtn = document.createElement('button');
+          ringBtn.id = 'xin-ai-ctx-btn';
+          ringBtn.type = 'button';
+          ringBtn.innerHTML =
+            '<svg viewBox="0 0 22 22" aria-hidden="true">' +
+            '<circle class="xac-btn-track" cx="11" cy="11" r="8.5"/>' +
+            '<circle class="xac-btn-fill" cx="11" cy="11" r="8.5"/>' +
+            '</svg>';
+          ringBtn.addEventListener('mouseenter', () => openPopover(false));
+          ringBtn.addEventListener('mouseleave', scheduleHoverClose);
+          ringBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (popoverOpen && pinnedByClick) {
+              closePopover(true);
+            } else {
+              openPopover(true);
+            }
+          });
+        }
+        if (sendOrStopBtn && sendOrStopBtn !== ringBtn && sendOrStopBtn.parentElement === actionRow) {
+          actionRow.insertBefore(ringBtn, sendOrStopBtn);
+        } else {
+          actionRow.appendChild(ringBtn);
+        }
+        renderWidget();
+      }
+
+      const ta = inputRoot.querySelector('textarea');
+      if (ta && !ta.dataset.xinCtxBound) {
+        ta.dataset.xinCtxBound = '1';
+        ta.addEventListener('input', () => renderWidget());
+      }
+    }
+
+    let raf = 0;
+    const schedule = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        ensureRingButton();
+        renderWidget();
+      });
+    };
+    const mo = new MutationObserver(schedule);
+    mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('xin-ai-history-refresh', () => {
+      refreshBackendQuota(true);
+      schedule();
+    });
+    ensureRingButton();
+    setTimeout(() => refreshBackendQuota(false), 900);
   }
 
   // === Unified Bottom Dock: (1) AI Assistant Bottom Docking + (2) Second .tex Reference Split ===

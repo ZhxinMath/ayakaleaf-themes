@@ -350,8 +350,8 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   html[data-xin-skin]:not([data-xin-zen]) .review-mode-switcher:hover {
     opacity: 1 !important;
   }
-  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度 */
-  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed .cm-content.cm-content {
+  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度（当右侧书页边注启用防遮挡让位时绝不覆盖其右内边距） */
+  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed:not([data-xin-rm-shift="1"]) .cm-content.cm-content {
     padding-left: 18px !important;
     padding-right: 18px !important;
   }

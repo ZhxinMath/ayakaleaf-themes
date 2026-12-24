@@ -32,6 +32,17 @@ export default {
       AuthenticationController.requireLogin(),
       WorkbenchController.getAccess
     )
+    webRouter.get(
+      '/workbench/quota',
+      AuthenticationController.requireLogin(),
+      WorkbenchController.getQuota
+    )
+    webRouter.post(
+      '/workbench/compact',
+      AuthenticationController.requireLogin(),
+      PermissionsMiddleware.requireAiAccess,
+      WorkbenchController.compactThread
+    )
     webRouter.post(
       '/workbench/chat',
       AuthenticationController.requireLogin(),

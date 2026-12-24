@@ -1650,29 +1650,122 @@
       fillAiComposer(prompt);
     }
 
+    const RM_COLLAPSED_KEY = 'xin_ol_rm_collapsed';
+    let globalCollapsed = localStorage.getItem(RM_COLLAPSED_KEY) === '1';
+    const foldedEntryKeys = new Set();
+
+    function getEntryStableKey(entryEl) {
+      if (!entryEl) return '';
+      const fk = Object.keys(entryEl).find(k => k.startsWith('__reactFiber$'));
+      let cur = fk ? entryEl[fk] : null;
+      for (let i = 0; cur && i < 10; i++, cur = cur.return) {
+        if (cur.key) return 'k:' + String(cur.key);
+        const p = cur.memoizedProps;
+        if (p && p.entryId) return 'id:' + String(p.entryId);
+        if (p && p.op && p.op.t) return 't:' + String(p.op.t);
+      }
+      const pos = entryEl.dataset.pos || '';
+      const body = (entryEl.querySelector('.review-panel-comment-body, .review-panel-change-body')?.textContent || '').trim().slice(0, 32);
+      return `p:${pos}:${body}`;
+    }
+
+    function setEntryFolded(entryEl, folded) {
+      const key = getEntryStableKey(entryEl);
+      if (folded) {
+        if (key) foldedEntryKeys.add(key);
+        entryEl.setAttribute('data-xin-folded', '1');
+      } else {
+        if (key) foldedEntryKeys.delete(key);
+        entryEl.removeAttribute('data-xin-folded');
+      }
+    }
+
     function injectAiButtons(miniPanel, editorEl) {
       const zh = isZh();
       const entries = miniPanel.querySelectorAll('.review-panel-entry');
       entries.forEach(entry => {
-        if (entry.querySelector('.xin-rm-ai-btn')) return;
+        const key = getEntryStableKey(entry);
+        if (key && foldedEntryKeys.has(key)) {
+          if (entry.getAttribute('data-xin-folded') !== '1') entry.setAttribute('data-xin-folded', '1');
+        } else if (entry.hasAttribute('data-xin-folded')) {
+          entry.removeAttribute('data-xin-folded');
+        }
+
         const host =
           entry.querySelector('.review-panel-entry-actions') ||
           entry.querySelector('.review-panel-entry-header');
         if (!host) return;
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'xin-rm-ai-btn';
-        btn.title = zh ? '一键将原文片段与批注发给 AI 助手修改' : 'Send excerpt & review note to AI Assistant';
-        btn.textContent = zh ? '✦ AI 改' : '✦ AI';
-        btn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
-        btn.addEventListener('mouseup', (e) => { e.stopPropagation(); });
-        btn.addEventListener('click', (e) => {
-          e.preventDefault();
-          e.stopPropagation();
-          handleSendEntryToAi(entry, editorEl);
-        });
-        host.insertBefore(btn, host.firstChild);
+
+        if (!entry.querySelector('.xin-rm-ai-btn')) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'xin-rm-ai-btn';
+          btn.title = zh ? '一键将原文片段与批注发给 AI 助手修改' : 'Send excerpt & review note to AI Assistant';
+          btn.textContent = zh ? '✦ AI' : '✦ AI';
+          btn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+          btn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+          btn.addEventListener('mouseup', (e) => { e.stopPropagation(); });
+          btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleSendEntryToAi(entry, editorEl);
+          });
+          host.insertBefore(btn, host.firstChild);
+        }
+
+        if (!entry.querySelector('.xin-rm-fold-btn')) {
+          const foldBtn = document.createElement('button');
+          foldBtn.type = 'button';
+          foldBtn.className = 'xin-rm-fold-btn';
+          foldBtn.title = zh ? '收起此条批注卡片' : 'Collapse comment card';
+          foldBtn.innerHTML = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 6h7"/></svg>';
+          foldBtn.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+          foldBtn.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+          foldBtn.addEventListener('mouseup', (e) => { e.stopPropagation(); });
+          foldBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEntryFolded(entry, true);
+            scheduleSync();
+          });
+          host.appendChild(foldBtn);
+        }
+
+        if (!entry.querySelector('.xin-rm-unfold-pin')) {
+          const pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'xin-rm-unfold-pin';
+          pin.title = zh ? '点击展开批注卡片' : 'Expand comment card';
+          pin.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5H6l-3.5 2.5V3.5z"/></svg><span>${zh ? '展开' : 'Open'}</span>`;
+          pin.addEventListener('pointerdown', (e) => { e.stopPropagation(); });
+          pin.addEventListener('mousedown', (e) => { e.stopPropagation(); });
+          pin.addEventListener('mouseup', (e) => { e.stopPropagation(); });
+          pin.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            setEntryFolded(entry, false);
+            scheduleSync();
+          });
+          entry.appendChild(pin);
+        }
       });
+    }
+
+    function updateNavPillState(pill, count) {
+      if (!pill) return;
+      const zh = isZh();
+      const lbl = pill.querySelector('.xrn-label');
+      if (lbl) lbl.textContent = zh ? `批注 ${count}` : `${count}`;
+      pill.classList.toggle('is-collapsed', globalCollapsed);
+      const foldAllBtn = pill.querySelector('.xrn-fold-all');
+      if (foldAllBtn) {
+        foldAllBtn.title = globalCollapsed
+          ? (zh ? '展开右侧批注卡片' : 'Expand margin comment cards')
+          : (zh ? '折叠全部批注为侧边微角标' : 'Collapse margin comments to pins');
+        foldAllBtn.innerHTML = globalCollapsed
+          ? '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.8" y="2.2" width="10.4" height="9.6" rx="1.6"/><path d="M8.5 2.2v9.6M6.6 5.4L4.9 7l1.7 1.6"/></svg>'
+          : '<svg viewBox="0 0 14 14" aria-hidden="true"><rect x="1.8" y="2.2" width="10.4" height="9.6" rx="1.6"/><path d="M8.5 2.2v9.6M5.1 5.4L6.8 7 5.1 8.6"/></svg>';
+      }
     }
 
     function ensureNavPill() {
@@ -1690,6 +1783,8 @@
           </span>
           <button type="button" class="xrn-step" data-dir="-1" title="${zh ? '上一处批注' : 'Previous comment'}">▴</button>
           <button type="button" class="xrn-step" data-dir="1" title="${zh ? '下一处批注' : 'Next comment'}">▾</button>
+          <span class="xrn-sep"></span>
+          <button type="button" class="xrn-fold-all"></button>
         `;
         const jump = (dir) => {
           const editor = document.querySelector('.cm-editor.ol-cm-parsed');
@@ -1701,6 +1796,7 @@
           if (!entries.length || !scroller) return;
           navIndex = (navIndex + dir + entries.length) % entries.length;
           const target = entries[navIndex];
+          setEntryFolded(target, false);
           const top = parseFloat(target.style.top || target.dataset.top || '0') || 0;
           scroller.scrollTo({ top: Math.max(0, top - scroller.clientHeight * 0.32), behavior: 'smooth' });
           entries.forEach(el => el.classList.remove('xin-rm-flash'));
@@ -1712,6 +1808,7 @@
             const pos = Math.max(0, Math.min(view.state.doc.length, (op && typeof op.p === 'number') ? op.p : position));
             try { view.dispatch({ selection: { anchor: pos } }); } catch (_) {}
           }
+          scheduleSync();
         };
         pill.querySelector('.xrn-count').addEventListener('click', () => jump(1));
         pill.querySelectorAll('.xrn-step').forEach(b => {
@@ -1719,6 +1816,17 @@
             e.stopPropagation();
             jump(Number(b.getAttribute('data-dir')) || 1);
           });
+        });
+        pill.querySelector('.xrn-fold-all').addEventListener('click', (e) => {
+          e.stopPropagation();
+          globalCollapsed = !globalCollapsed;
+          localStorage.setItem(RM_COLLAPSED_KEY, globalCollapsed ? '1' : '0');
+          if (!globalCollapsed) {
+            foldedEntryKeys.clear();
+            document.querySelectorAll('.cm-editor.ol-cm-parsed .review-panel-entry[data-xin-folded]')
+              .forEach(el => el.removeAttribute('data-xin-folded'));
+          }
+          scheduleSync();
         });
         const zenBtn = tabsBar.querySelector('#xin-tabs-zen-btn');
         if (zenBtn && zenBtn.parentElement === tabsBar) {
@@ -1750,11 +1858,8 @@
         return;
       }
 
-      // Update tab-bar pending review counter pill
       if (pill) {
-        const zh = isZh();
-        const lbl = pill.querySelector('.xrn-label');
-        if (lbl) lbl.textContent = zh ? `批注 ${count}` : `${count}`;
+        updateNavPillState(pill, count);
         pill.classList.add('visible');
       }
 
@@ -1771,7 +1876,8 @@
       const chW = measureChWidth(content);
       const proseTargetW = Math.min(availW * 0.84, 95 * chW);
       const natPad = Math.max((availW - proseTargetW) / 2, availW * 0.08);
-      const totalMargin = Math.max(0, availW - proseTargetW);
+      const isMobileDrawer = document.documentElement.hasAttribute('data-xin-mobile');
+      const allCardsFolded = Array.from(entries).every(el => el.getAttribute('data-xin-folded') === '1');
 
       let mode = 'pill';
       let shift = '0';
@@ -1780,18 +1886,35 @@
       let pl = 0;
       let pr = 0;
 
-      if (natPad >= 234) {
+      if (globalCollapsed || isMobileDrawer || availW < 760) {
+        // Globally collapsed or very narrow editor pane: show non-overlapping right-edge pins
+        mode = 'pill';
+        shift = '0';
+      } else if (allCardsFolded) {
+        // Every individual card was collapsed by user: restore full centered prose & show compact pins
         mode = 'full';
         shift = '0';
-        cardW = Math.min(248, Math.max(204, Math.floor(natPad - 26)));
-        rightPx = Math.max(12, Math.floor(natPad - cardW - 15));
-      } else if (availW >= 800) {
+        cardW = 72;
+        rightPx = 10;
+      } else if (natPad >= 246) {
+        // Wide natural margin (>= 246px): card fits inside natural right margin, but still enforce pr >= cardW + rightPx + 18 to guarantee zero overlap!
+        mode = 'full';
+        cardW = Math.min(244, Math.max(202, Math.floor(natPad - 28)));
+        rightPx = Math.max(12, Math.floor(natPad - cardW - 16));
+        const minSafePr = cardW + rightPx + 18;
+        if (natPad < minSafePr) {
+          shift = '1';
+          pr = minSafePr;
+          pl = Math.max(28, Math.floor(natPad));
+        }
+      } else {
+        // Medium / narrow desktop editor (760px <= availW < ~1380px): reserve dedicated right margin so prose wraps strictly to the left of the card (0px overlap!)
         mode = 'full';
         shift = '1';
-        cardW = availW >= 960 ? 212 : 196;
-        rightPx = 12;
-        pr = cardW + rightPx + 14;
-        pl = Math.max(28, Math.floor(Math.min(natPad, availW - pr - Math.min(proseTargetW, availW - pr - 28))));
+        cardW = availW >= 960 ? 220 : 204;
+        rightPx = 10;
+        pr = cardW + rightPx + 18;
+        pl = availW >= 960 ? 34 : 20;
       }
 
       if (editor.getAttribute('data-xin-rm') !== mode) editor.setAttribute('data-xin-rm', mode);

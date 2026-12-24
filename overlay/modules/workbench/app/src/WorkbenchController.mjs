@@ -1,4 +1,5 @@
 import crypto from 'node:crypto'
+import Settings from '@overleaf/settings'
 import logger from '@overleaf/logger'
 import { expressify } from '@overleaf/promise-utils'
 import { getAiAccess } from './PermissionsMiddleware.mjs'
@@ -24,10 +25,17 @@ import { WEB_SEARCH_TOOL, isWebSearchConfigured } from './WebSearchTool.mjs'
 import { DOCS_SEARCH_TOOL, isDocsSearchConfigured } from './DocsSearchTool.mjs'
 import { WEB_FETCH_TOOL, isWebFetchConfigured } from './WebFetchTool.mjs'
 import { createToolCallLimit } from './ToolCallLimit.mjs'
-import { condenseOldToolOutputs, compactHistory } from './ContextCompaction.mjs'
+import {
+  condenseOldToolOutputs,
+  compactHistory,
+  MODEL_CONTEXT_WINDOW,
+  COMPACT_AT_TOKENS,
+  KEEP_TOOL_OUTPUT_TOKENS,
+} from './ContextCompaction.mjs'
 import {
   isQuotaEnabled,
   getRemainingTokens,
+  getTokenUsage,
   secondsUntilReset,
   recordTokenUsage,
   logQuotaBreach,
@@ -36,6 +44,113 @@ import {
   saveThread,
   extractProjectIdFromReq,
 } from './WorkbenchHistoryController.mjs'
+
+const CJK_RE = /[\u3000-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/g
+function estimateTextTokens(text) {
+  if (!text || typeof text !== 'string') return 0
+  const cjk = text.match(CJK_RE)?.length ?? 0
+  return cjk + Math.ceil((text.length - cjk) / 4)
+}
+
+const BASELINE_SYS_TOOLS_TOKENS = (() => {
+  try {
+    const sysTok = estimateTextTokens(SYSTEM_PROMPT)
+    const toolsJson = JSON.stringify(
+      Object.entries(CLIENT_TOOLS || {}).map(([name, t]) => ({
+        name,
+        description: t?.description || '',
+        inputSchema: t?.inputSchema || t?.parameters || {},
+      }))
+    )
+    // OpenAI / MiniMax function-calling adds ~350 tokens of tool framing overhead
+    return sysTok + estimateTextTokens(toolsJson) + 350
+  } catch {
+    return 2450
+  }
+})()
+
+const lastUsageByThread = new Map()
+function recordThreadUsage(threadId, data) {
+  if (!threadId) return
+  const key = String(threadId)
+  if (lastUsageByThread.has(key)) lastUsageByThread.delete(key)
+  lastUsageByThread.set(key, data)
+  if (lastUsageByThread.size > 500) {
+    const oldest = lastUsageByThread.keys().next().value
+    if (oldest !== undefined) lastUsageByThread.delete(oldest)
+  }
+}
+
+let minimaxQuotaCache = { ts: 0, data: null }
+async function fetchMinimaxCodingPlanQuota(baseURL, apiKey) {
+  if (!apiKey || typeof baseURL !== 'string') return null
+  const lower = baseURL.toLowerCase()
+  const isMiniMax =
+    lower.includes('minimaxi.com') || lower.includes('minimax.io') || lower.includes('minimax.chat')
+  if (!isMiniMax) return null
+
+  const now = Date.now()
+  if (minimaxQuotaCache.data && now - minimaxQuotaCache.ts < 30_000) {
+    return minimaxQuotaCache.data
+  }
+
+  let host = 'https://api.minimaxi.com'
+  try {
+    const parsed = new URL(baseURL)
+    host = `${parsed.protocol}//${parsed.host}`
+  } catch {}
+  const endpoint = `${host}/v1/api/openplatform/coding_plan/remains`
+
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 3500)
+  try {
+    const resp = await fetch(endpoint, {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      signal: controller.signal,
+    })
+    if (!resp.ok) return minimaxQuotaCache.data
+    const json = await resp.json()
+    if (json?.base_resp?.status_code !== 0 || !Array.isArray(json?.model_remains)) {
+      return minimaxQuotaCache.data
+    }
+    const item =
+      json.model_remains.find(m => m && m.model_name === 'general') ||
+      json.model_remains[0]
+    if (!item) return null
+    const intervalSpanMs =
+      typeof item.end_time === 'number' && typeof item.start_time === 'number'
+        ? item.end_time - item.start_time
+        : 5 * 3600 * 1000
+    const data = {
+      provider: 'minimax',
+      intervalHours: Math.max(1, Math.round(intervalSpanMs / 3_600_000) || 5),
+      intervalRemainingPercent:
+        typeof item.current_interval_remaining_percent === 'number'
+          ? Math.max(0, Math.min(100, item.current_interval_remaining_percent))
+          : null,
+      intervalRemainsMs:
+        typeof item.remains_time === 'number' ? Math.max(0, item.remains_time) : null,
+      weeklyRemainingPercent:
+        typeof item.current_weekly_remaining_percent === 'number'
+          ? Math.max(0, Math.min(100, item.current_weekly_remaining_percent))
+          : null,
+      weeklyRemainsMs:
+        typeof item.weekly_remains_time === 'number' ? Math.max(0, item.weekly_remains_time) : null,
+      fetchedAt: now,
+    }
+    minimaxQuotaCache = { ts: now, data }
+    return data
+  } catch (err) {
+    logger.warn({ err }, 'workbench minimax quota fetch failed')
+    return minimaxQuotaCache.data
+  } finally {
+    clearTimeout(timer)
+  }
+}
 
 function hasValidAttachments(messages) {
   return messages.every(message =>
@@ -226,6 +341,18 @@ function cleanModelMessages(modelMessages) {
       tools,
       stopWhen: [toolCallLimit.exhausted, () => res.destroyed],
       onStepFinish: async ({ usage }) => {
+        const inTok = usage?.inputTokens ?? usage?.promptTokens ?? 0
+        const outTok = usage?.outputTokens ?? usage?.completionTokens ?? 0
+        if (inTok > 0) {
+          recordThreadUsage(threadId, {
+            inputTokens: inTok,
+            outputTokens: outTok,
+            totalTokens: usage?.totalTokens || inTok + outTok,
+            model: resolvedModel,
+            messageCount: Array.isArray(messages) ? messages.length : 0,
+            updatedAt: Date.now(),
+          })
+        }
         if (userId) {
           await recordTokenUsage(userId, usage?.totalTokens)
         }
@@ -260,11 +387,19 @@ function cleanModelMessages(modelMessages) {
       },
       onFinish: async ({ messages: finalMessages }) => {
         if (userId && projectId && Array.isArray(finalMessages) && finalMessages.length > 0) {
+          // Persist compacted messages so MongoDB & future browser payloads don't keep resending summarized head turns
+          let toStore = finalMessages
+          if (compaction?.upToMessageId) {
+            const cutIdx = finalMessages.findIndex(m => m && m.id === compaction.upToMessageId)
+            if (cutIdx !== -1 && cutIdx + 1 < finalMessages.length) {
+              toStore = finalMessages.slice(cutIdx + 1)
+            }
+          }
           await saveThread({
             userId,
             projectId,
             threadId,
-            messages: finalMessages,
+            messages: toStore,
             summary: historySummary,
           })
         }
@@ -305,6 +440,100 @@ export default {
     res.set('Cache-Control', 'no-store')
     const access = await getAiAccess(SessionManager.getLoggedInUserId(req.session))
     res.json({ allowed: access.chat, errorAssistant: access.errorAssistant })
+  }),
+  getQuota: expressify(async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    const userId = SessionManager.getLoggedInUserId(req.session)
+    const threadId =
+      typeof req.query?.threadId === 'string' ? req.query.threadId.trim().slice(0, 64) : ''
+    const aiCfg = Settings.workbenchAi || {}
+    const model = aiCfg.model || process.env.AI_MODEL || 'AI Model'
+    const baseURL = aiCfg.baseURL || process.env.AI_BASE_URL || ''
+    const apiKey = aiCfg.apiKey || process.env.AI_API_KEY || ''
+
+    const [minimax, localUsage] = await Promise.all([
+      fetchMinimaxCodingPlanQuota(baseURL, apiKey),
+      userId
+        ? getTokenUsage(userId).catch(() => ({ used: 0, limit: null }))
+        : Promise.resolve({ used: 0, limit: null }),
+    ])
+
+    const quotaEnabled = isQuotaEnabled()
+    const limit = localUsage?.limit ?? null
+    const used = localUsage?.used ?? 0
+    const remaining = limit && limit > 0 ? Math.max(0, limit - used) : null
+    const remainingPercent =
+      limit && limit > 0 ? Math.max(0, Math.min(100, Math.round((remaining / limit) * 100))) : null
+
+    res.json({
+      configured: isConfigured(),
+      model,
+      contextWindow: MODEL_CONTEXT_WINDOW,
+      compactAtTokens: COMPACT_AT_TOKENS,
+      keepToolOutputTokens: KEEP_TOOL_OUTPUT_TOKENS,
+      systemAndToolsTokens: BASELINE_SYS_TOOLS_TOKENS,
+      threadUsage: threadId ? lastUsageByThread.get(threadId) || null : null,
+      minimax,
+      localQuota: {
+        enabled: quotaEnabled,
+        period: aiCfg.tokenQuotaPeriod === 'week' ? 'week' : 'month',
+        usedTokens: used,
+        limitTokens: limit,
+        remainingTokens: remaining,
+        remainingPercent,
+        resetSeconds: secondsUntilReset(),
+      },
+    })
+  }),
+  compactThread: expressify(async (req, res) => {
+    res.set('Cache-Control', 'no-store')
+    const userId = SessionManager.getLoggedInUserId(req.session)
+    const projectId = req.body?.projectId || extractProjectIdFromReq(req)
+    const threadId =
+      (typeof req.body?.threadId === 'string' && req.body.threadId.trim().slice(0, 64)) ||
+      (typeof req.headers['x-workbench-thread-id'] === 'string' &&
+        req.headers['x-workbench-thread-id'].trim().slice(0, 64)) ||
+      ''
+    const { messages, summary } = req.body || {}
+    if (!isConfigured()) {
+      return res.status(403).json({ error: 'ai_not_configured' })
+    }
+    if (!Array.isArray(messages) || messages.length < 3) {
+      return res.status(400).json({ error: 'too_short_to_compact' })
+    }
+    try {
+      const condensed = condenseOldToolOutputs(messages)
+      const result = await compactHistory({
+        messages: condensed,
+        summary: typeof summary === 'string' ? summary : '',
+        userId,
+        force: true,
+      })
+      if (!result) {
+        return res.status(400).json({ error: 'nothing_to_compact' })
+      }
+      if (userId && projectId && threadId) {
+        await saveThread({
+          userId,
+          projectId,
+          threadId,
+          messages: result.messages,
+          summary: result.summary,
+        })
+        lastUsageByThread.delete(String(threadId))
+      }
+      res.json({
+        ok: true,
+        summary: result.summary,
+        messages: result.messages,
+        upToMessageId: result.upToMessageId,
+        beforeTokens: result.beforeTokens,
+        afterTokens: result.afterTokens,
+      })
+    } catch (err) {
+      logger.warn({ err, userId }, 'manual workbench compaction failed')
+      res.status(500).json({ error: 'compaction_failed' })
+    }
   }),
   chat,
 }

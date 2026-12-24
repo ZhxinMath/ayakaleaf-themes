@@ -609,8 +609,8 @@ html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .cm-scroller {
   position: relative !important;
 }
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content {
-  padding-left: var(--xin-rm-pl, 48px) !important;
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content.cm-content {
+  padding-left: var(--xin-rm-pl, 32px) !important;
   padding-right: var(--xin-rm-pr, 236px) !important;
 }
 
@@ -647,14 +647,18 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mi
   display: none !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-content {
+  box-sizing: border-box !important;
   display: flex !important;
+  flex-direction: column !important;
   position: relative !important;
   left: auto !important;
   right: auto !important;
   top: auto !important;
   width: 100% !important;
-  padding: 8px 10px !important;
-  gap: 6px !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  padding: 8px 9px !important;
+  gap: 5px !important;
   background-color: var(--xs-side) !important;
   color: var(--xs-text) !important;
   border: 1px solid var(--xs-border) !important;
@@ -693,23 +697,88 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mi
   border-top-color: var(--xs-tok-env) !important;
 }
 
-/* 卡片内部排版精简（作者/时间/正文/折叠式回复框） */
+/* 卡片内部排版精简（作者/时间/正文/折叠式回复框）—— 严格覆盖 Overleaf 原生 min-width: 130px，绝不让 ✓ / ⋮ / − 按钮溢出右边界 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-change {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header {
-  align-items: center !important;
+  display: flex !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
   gap: 4px !important;
   margin-bottom: 2px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header > *:first-child {
+  flex: 1 1 0% !important;
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user * {
+  min-width: 0 !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user {
+  display: block !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
-  max-width: 108px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
   text-overflow: ellipsis !important;
+  white-space: nowrap !important;
   color: var(--xs-text) !important;
 }
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-header .review-panel-entry-user-icon {
+  display: inline-block !important;
+  vertical-align: -1px !important;
+  margin-right: 4px !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-time {
-  font-size: 10.5px !important;
+  display: block !important;
+  font-size: 10px !important;
   color: var(--xs-muted) !important;
   line-height: 1.25 !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 1px !important;
+  flex: 0 0 auto !important;
+  margin-left: 2px !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .btn,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions button:not(.xin-rm-ai-btn) {
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 5px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--xs-muted) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .btn:hover,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions button:not(.xin-rm-ai-btn):hover {
+  background-color: color-mix(in srgb, var(--xs-muted) 14%, transparent) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-entry-actions .material-symbols {
+  font-size: 13.5px !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-comment-body,
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .review-panel-change-body {
@@ -778,13 +847,13 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
   z-index: 60 !important;
 }
 
-/* 3. 卡片右上角「✦ AI」一键送入 AI 改稿按钮 */
+/* 3. 卡片右上角「✦ AI」一键改稿按钮 + 单卡「−」折叠按钮 + 折叠态小圆点角标 */
 .xin-rm-ai-btn {
   display: inline-flex !important;
   align-items: center !important;
   gap: 2px !important;
   height: 20px !important;
-  padding: 0 6px !important;
+  padding: 0 5px !important;
   border-radius: 5px !important;
   border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, transparent) !important;
   background-color: var(--xs-accent-soft) !important;
@@ -803,14 +872,77 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
   color: var(--xs-on-accent) !important;
   border-color: var(--xs-accent) !important;
 }
+.xin-rm-fold-btn {
+  border: none !important;
+  background: transparent !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+}
+.xin-rm-fold-btn svg {
+  width: 11px !important;
+  height: 11px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.9 !important;
+  stroke-linecap: round !important;
+}
+/* 窄角标模式（pill）下隐藏单卡折叠按钮（点击外部或移开即自动收起） */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .xin-rm-fold-btn {
+  display: none !important;
+}
 
-/* 4. 标签栏右侧「批注 N ▴ ▾」待办导航胶囊 */
+/* 单卡折叠态（[data-xin-folded="1"]）：使用独立 data-* 属性避免 React className 重绘冲掉状态，将当前卡片收拢为贴靠右边缘的紧凑胶囊角标 */
+.xin-rm-unfold-pin {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] {
+  display: flex !important;
+  justify-content: flex-end !important;
+  pointer-events: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .review-panel-entry-content {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  height: 24px !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--xs-tok-env) 42%, var(--xs-border)) !important;
+  background-color: color-mix(in srgb, var(--xs-tok-env) 14%, var(--xs-side)) !important;
+  color: var(--xs-tok-env) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  box-shadow: var(--xs-shadow-sm) !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  transition: background-color 0.14s ease, transform 0.12s ease !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin:hover {
+  background-color: color-mix(in srgb, var(--xs-tok-env) 22%, var(--xs-elevated)) !important;
+  transform: translateX(-1px) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry[data-xin-folded="1"] .xin-rm-unfold-pin svg {
+  width: 11.5px !important;
+  height: 11.5px !important;
+  stroke: currentColor !important;
+  fill: none !important;
+  stroke-width: 1.8 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+
+/* 4. 标签栏右侧「批注 N ▴ ▾ | 折叠/展开」待办导航胶囊 */
 #xin-rm-nav-pill {
   display: none;
   align-items: center;
   gap: 2px;
   height: 24px;
-  padding: 0 6px 0 8px;
+  padding: 0 5px 0 8px;
   margin-right: 4px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--xs-tok-env) 38%, var(--xs-border));
@@ -824,6 +956,11 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
 }
 #xin-rm-nav-pill.visible {
   display: inline-flex;
+}
+#xin-rm-nav-pill.is-collapsed {
+  border-color: var(--xs-border);
+  background-color: var(--xs-side);
+  color: var(--xs-muted);
 }
 html[data-xin-zen] #xin-rm-nav-pill {
   display: none !important;
@@ -844,7 +981,8 @@ html[data-xin-zen] #xin-rm-nav-pill {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-#xin-rm-nav-pill .xrn-step {
+#xin-rm-nav-pill .xrn-step,
+#xin-rm-nav-pill .xrn-fold-all {
   width: 18px;
   height: 18px;
   padding: 0;
@@ -858,9 +996,25 @@ html[data-xin-zen] #xin-rm-nav-pill {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  opacity: 0.8;
+  opacity: 0.82;
 }
-#xin-rm-nav-pill .xrn-step:hover {
+#xin-rm-nav-pill .xrn-fold-all svg {
+  width: 11.5px;
+  height: 11.5px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#xin-rm-nav-pill .xrn-sep {
+  width: 1px;
+  height: 11px;
+  margin: 0 1px;
+  background-color: color-mix(in srgb, currentColor 24%, transparent);
+}
+#xin-rm-nav-pill .xrn-step:hover,
+#xin-rm-nav-pill .xrn-fold-all:hover {
   opacity: 1;
   background-color: color-mix(in srgb, var(--xs-tok-env) 16%, transparent);
 }
