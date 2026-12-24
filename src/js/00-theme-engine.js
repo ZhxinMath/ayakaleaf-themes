@@ -124,6 +124,199 @@
   }
   applyState(getState());
 
+  // Root-cause fix & self-healer for Visual Editor MathJax race condition ("Label '...' multiply defined")
+  // 1. Enables ignoreDuplicateLabels on MathJax TeX config AND live ParserConfiguration (parseOptions.options)
+  // 2. Serializes tex2svgPromise and resets tag/label tables before each formula render
+  // 3. Purges any previously poisoned <mjx-merror> entries from IndexedDB (xin_ve_idb_v1) and live-heals DOM widgets
+  (function installMathJaxRaceFix() {
+    let queue = Promise.resolve();
+    const poisonedByLabel = new Map();
+
+    function patchRuntime(mj) {
+      if (!mj || typeof mj !== 'object') return false;
+      if (mj.tex && typeof mj.tex === 'object') {
+        mj.tex.ignoreDuplicateLabels = true;
+      }
+      try {
+        const inputs = (mj.startup && (mj.startup.input || (mj.startup.document && mj.startup.document.inputJax))) || [];
+        const list = Array.isArray(inputs) ? inputs : Array.from(inputs || []);
+        list.forEach(j => {
+          if (!j) return;
+          if (j.options) j.options.ignoreDuplicateLabels = true;
+          if (j.parseOptions && j.parseOptions.options) j.parseOptions.options.ignoreDuplicateLabels = true;
+          if (j._parseOptions && j._parseOptions.options) j._parseOptions.options.ignoreDuplicateLabels = true;
+        });
+      } catch (_) {}
+      if (typeof mj.tex2svgPromise === 'function' && !mj.__xinPatched) {
+        const orig = mj.tex2svgPromise;
+        mj.tex2svgPromise = function (tex, opts) {
+          const task = () => {
+            try {
+              patchRuntime(mj);
+              if (opts !== undefined && typeof mj.texReset === 'function') {
+                mj.texReset([0]);
+              }
+            } catch (_) {}
+            return orig.call(mj, tex, opts);
+          };
+          const next = queue.then(task, task);
+          queue = next.catch(() => {});
+          return next;
+        };
+        mj.__xinPatched = true;
+      }
+      return !!mj.__xinPatched;
+    }
+
+    function hookConfig(mj) {
+      if (!mj || typeof mj !== 'object') return;
+      patchRuntime(mj);
+      if (mj.startup && !mj.startup.__xinHooked) {
+        mj.startup.__xinHooked = true;
+        const origReady = mj.startup.ready;
+        mj.startup.ready = async function () {
+          const res = origReady ? await origReady.apply(this, arguments) : await mj.startup.defaultReady();
+          patchRuntime(window.MathJax || mj);
+          healLiveDomErrors();
+          return res;
+        };
+      }
+      if (mj.startup && mj.startup.promise && typeof mj.startup.promise.then === 'function') {
+        mj.startup.promise.then(() => {
+          patchRuntime(window.MathJax || mj);
+          healLiveDomErrors();
+        }).catch(() => {});
+      }
+    }
+
+    try {
+      let currentMj = window.MathJax;
+      if (currentMj) hookConfig(currentMj);
+      const desc = Object.getOwnPropertyDescriptor(window, 'MathJax');
+      if (!desc || desc.configurable) {
+        Object.defineProperty(window, 'MathJax', {
+          configurable: true,
+          enumerable: true,
+          get() { return currentMj; },
+          set(val) {
+            currentMj = val;
+            hookConfig(val);
+          }
+        });
+      }
+    } catch (_) {}
+
+    async function healSingleErrorNode(mathWrap) {
+      if (!mathWrap || mathWrap.__xinHealing) return;
+      const errEl = mathWrap.querySelector('mjx-merror');
+      if (!errEl) return;
+      const errTxt = (errEl.getAttribute('data-mjx-error') || errEl.textContent || '').trim();
+      const m = errTxt.match(/Label\s+'([^']+)'\s+multiply\s+defined/i);
+      if (!m) return;
+      const label = m[1];
+      const info = poisonedByLabel.get(label);
+      const mj = window.MathJax;
+      if (!info || !mj || typeof mj.tex2svgPromise !== 'function') return;
+      mathWrap.__xinHealing = true;
+      try {
+        patchRuntime(mj);
+        if (info.pre) {
+          try { await mj.tex2svgPromise(info.pre); } catch (_) {}
+        }
+        const met = typeof mj.getMetricsFor === 'function' ? mj.getMetricsFor(mathWrap, info.disp) : {};
+        const cleanSvg = await mj.tex2svgPromise(info.math, Object.assign({}, met, { display: info.disp }));
+        if (cleanSvg && !cleanSvg.querySelector('mjx-merror')) {
+          mathWrap.replaceChildren(cleanSvg.cloneNode(true));
+          mathWrap.style.height = 'auto';
+          // Write clean SVG back to IDB so subsequent reloads hit valid cache
+          try {
+            const req = indexedDB.open('xin_ve_idb_v1', 1);
+            req.onsuccess = () => {
+              const db = req.result;
+              const tx = db.transaction('math', 'readwrite');
+              tx.objectStore('math').put({ k: info.ck, s: cleanSvg.outerHTML, h: mathWrap.offsetHeight || 0, t: Date.now() });
+            };
+          } catch (_) {}
+        }
+      } catch (_) {
+      } finally {
+        mathWrap.__xinHealing = false;
+      }
+    }
+
+    function healLiveDomErrors() {
+      if (!document.body) return;
+      document.querySelectorAll('.ol-cm-math').forEach(el => {
+        if (el.querySelector('mjx-merror')) healSingleErrorNode(el);
+      });
+    }
+
+    // Purge poisoned <mjx-merror> entries persisted in xin_ve_idb_v1 from previous sessions
+    function purgePoisonedIdbCache() {
+      if (typeof indexedDB === 'undefined') return;
+      try {
+        const req = indexedDB.open('xin_ve_idb_v1', 1);
+        req.onsuccess = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains('math')) return;
+          const tx = db.transaction('math', 'readwrite');
+          const st = tx.objectStore('math');
+          const allReq = st.getAll();
+          allReq.onsuccess = () => {
+            const rows = allReq.result || [];
+            for (let i = 0; i < rows.length; i++) {
+              const r = rows[i];
+              if (r && r.k && typeof r.s === 'string' && (r.s.includes('mjx-merror') || r.s.includes('multiply defined'))) {
+                try { st.delete(r.k); } catch (_) {}
+                // Parse ck = (disp ? "D\0" : "I\0") + pre + "\0" + math
+                const firstNull = r.k.indexOf('\0');
+                const secondNull = firstNull >= 0 ? r.k.indexOf('\0', firstNull + 1) : -1;
+                if (firstNull >= 0 && secondNull >= 0) {
+                  const disp = r.k.slice(0, firstNull) === 'D';
+                  const pre = r.k.slice(firstNull + 1, secondNull);
+                  const math = r.k.slice(secondNull + 1);
+                  const lm = r.s.match(/Label\s+(?:&#x27;|'|&apos;)([^'&<]+)(?:&#x27;|'|&apos;)\s+multiply\s+defined/i) || math.match(/\\label\s*\{\s*([^}]+)\s*\}/);
+                  if (lm && lm[1]) {
+                    poisonedByLabel.set(lm[1].trim(), { ck: r.k, disp, pre, math });
+                  }
+                }
+              }
+            }
+            if (poisonedByLabel.size > 0) {
+              setTimeout(healLiveDomErrors, 120);
+              setTimeout(healLiveDomErrors, 900);
+            }
+          };
+        };
+      } catch (_) {}
+    }
+    purgePoisonedIdbCache();
+
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      const ready = window.MathJax && patchRuntime(window.MathJax);
+      if (poisonedByLabel.size > 0) healLiveDomErrors();
+      if (ready && tries > 16) {
+        clearInterval(timer);
+      } else if (tries > 120) {
+        clearInterval(timer);
+      }
+    }, 250);
+
+    const startObserver = () => {
+      if (!document.body) return;
+      const mo = new MutationObserver(() => {
+        if (poisonedByLabel.size > 0 && document.querySelector('.ol-cm-math mjx-merror')) {
+          healLiveDomErrors();
+        }
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    };
+    if (document.body) startObserver();
+    else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+  })();
+
   function renderSkinButtons(mode) {
     return Object.entries(THEMES).filter(([, t]) => t.mode === mode).map(([id, t]) => {
       const dots = t.swatches.map(c => `<span class="xs-dot" style="background:${c}"></span>`).join('');

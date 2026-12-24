@@ -126,8 +126,24 @@ function __xinFlushMathIDB(){
     for(let i=0;i<batch.length;i++)st.put(batch[i]);
   }catch{}
 }
+function __xinHasMathErr(x){
+  if(!x)return!0;
+  if("string"==typeof x)return x.includes("mjx-merror")||x.includes("multiply defined");
+  return!!(x.querySelector&&x.querySelector("mjx-merror"));
+}
+function __xinPatchMjOpts(mj){
+  try{
+    if(mj&&mj.tex)mj.tex.ignoreDuplicateLabels=!0;
+    const ins=mj&&mj.startup&&(mj.startup.input||(mj.startup.document&&mj.startup.document.inputJax));
+    if(ins)for(const j of ins){
+      if(j&&j.options)j.options.ignoreDuplicateLabels=!0;
+      if(j&&j.parseOptions&&j.parseOptions.options)j.parseOptions.options.ignoreDuplicateLabels=!0;
+      if(j&&j._parseOptions&&j._parseOptions.options)j._parseOptions.options.ignoreDuplicateLabels=!0;
+    }
+  }catch{}
+}
 function __xinQueueMathIDB(ck,svgNode,h){
-  if(!__XIN_DB||!svgNode)return;
+  if(!__XIN_DB||!svgNode||__xinHasMathErr(svgNode))return;
   try{
     __XIN_IDB_DIRTY_M.set(ck,{k:ck,s:svgNode.outerHTML,h:h||0,t:Date.now()});
     if(!__XIN_IDB_FT)__XIN_IDB_FT=window.setTimeout(__xinFlushMathIDB,1500);
@@ -164,7 +180,7 @@ function __xinSavePdfIDB(url,canvasEl,w,h,pw,ph){
           const start=rows.length>2500?rows.length-2500:0;
           for(let i=start;i<rows.length;i++){
             const r=rows[i];
-            if(r&&r.k&&r.s&&!__XIN_MC.has(r.k)){
+            if(r&&r.k&&r.s&&!__xinHasMathErr(r.s)&&!__XIN_MC.has(r.k)){
               __XIN_MC.set(r.k,{tpl:null,s:r.s,h:r.h||0});
               __XIN_MQ.delete(r.k);
               __XIN_STATS.idbMathHydrated++;
@@ -224,13 +240,17 @@ window.__xinRenderMathSvg=async function(latex,displayMode,customPreamble){
     const probe=document.querySelector(".cm-editor.ol-cm-parsed .cm-content")||document.body;
     met=mj.getMetricsFor(probe,disp);
   }
+  __xinPatchMjOpts(mj);
   mj.texReset([0]);
   if(pre)try{await mj.tex2svgPromise(pre)}catch{}
+  if(__xinPatchMjOpts(mj),mj.texReset([0]),!math)return null;
   const svgNode=await mj.tex2svgPromise(math,{...met,display:disp});
   __XIN_STATS.peekRenders++;
-  const cloned=svgNode.cloneNode(!0);
-  __xinPutLRU(__XIN_MC,4000,ck,{tpl:cloned,h:0});
-  __xinQueueMathIDB(ck,cloned,0);
+  if(!__xinHasMathErr(svgNode)){
+    const cloned=svgNode.cloneNode(!0);
+    __xinPutLRU(__XIN_MC,4000,ck,{tpl:cloned,h:0});
+    __xinQueueMathIDB(ck,cloned,0);
+  }
   return svgNode.cloneNode(!0);
 };
 function __xinSchedulePW(delay){
@@ -264,13 +284,18 @@ async function __xinRunPW(){
         __XIN_MET[slot]=met;
       }
       try{
+        __xinPatchMjOpts(mj);
         mj.texReset([0]);
         if(item.preamble)try{await mj.tex2svgPromise(item.preamble)}catch{}
+        __xinPatchMjOpts(mj);
+        mj.texReset([0]);
         const svgNode=await mj.tex2svgPromise(item.math,{...met,display:item.displayMode});
-        const cloned=svgNode.cloneNode(!0);
-        __xinPutLRU(__XIN_MC,4000,ck,{tpl:cloned,h:0});
-        __xinQueueMathIDB(ck,cloned,0);
-        __XIN_STATS.mathPrewarmed++;
+        if(!__xinHasMathErr(svgNode)){
+          const cloned=svgNode.cloneNode(!0);
+          __xinPutLRU(__XIN_MC,4000,ck,{tpl:cloned,h:0});
+          __xinQueueMathIDB(ck,cloned,0);
+          __XIN_STATS.mathPrewarmed++;
+        }
       }catch{}
       count++;
     }
@@ -337,8 +362,11 @@ class ${className} extends ${baseExpr}{
     try{
       const t=await ${mjLoaderExpr}();
       if(this.destroyed)return;
+      __xinPatchMjOpts(t);
       if(t.texReset([0]),this.preamble)try{await t.tex2svgPromise(this.preamble)}catch{}
       if(!e.isConnected)return;
+      __xinPatchMjOpts(t);
+      t.texReset([0]);
       const met=t.getMetricsFor(e,this.displayMode);
       __XIN_MET[this.displayMode?1:0]=met;
       const n=await t.tex2svgPromise(this.math,{...met,display:this.displayMode});
@@ -347,9 +375,11 @@ class ${className} extends ${baseExpr}{
       const h=e.offsetHeight;
       this.cachedHeight=h;
       __XIN_STATS.mathMisses++;
-      const cloned=n.cloneNode(!0);
-      __xinPutLRU(__XIN_MC,4000,this._ck,{tpl:cloned,h:h||0});
-      __xinQueueMathIDB(this._ck,cloned,h||0);
+      if(!__xinHasMathErr(n)){
+        const cloned=n.cloneNode(!0);
+        __xinPutLRU(__XIN_MC,4000,this._ck,{tpl:cloned,h:h||0});
+        __xinQueueMathIDB(this._ck,cloned,h||0);
+      }
     }finally{
       __XIN_LIVE--;
     }
