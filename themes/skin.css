@@ -93,6 +93,7 @@ html[data-xin-skin], html[data-xin-skin] [data-theme] {
   --ide-rail-background: var(--xs-rail) !important; --ide-rail-color: var(--xs-text) !important; --ide-rail-border-colour: var(--xs-border) !important;
   --ide-rail-link-active-background: var(--xs-accent-soft) !important; --ide-rail-link-active-color: var(--xs-accent) !important;
   --navbar-bg: var(--xs-bar) !important; --pdf-bg: var(--xs-pdf) !important;
+  --editor-toolbar-bg: var(--xs-bar) !important; --toolbar-header-bg-color: var(--xs-bar) !important; --toolbar-alt-bg-color: var(--xs-bar) !important;
   --green-50: var(--xs-accent) !important; --green-60: var(--xs-accent-hover) !important; --green-70: var(--xs-accent) !important; --green-bright: var(--xs-accent) !important;
   --bg-accent-01: var(--xs-accent) !important; --bg-accent-02: var(--xs-accent-hover) !important; --btn-primary-background: var(--xs-accent) !important;
   --navbar-primary-bg: var(--xs-accent) !important; --navbar-primary-hover-bg: var(--xs-accent-hover) !important; --toolbar-btn-active-bg-color: var(--xs-accent) !important;
@@ -3401,15 +3402,37 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:h
 }
 
 /* === 37. 极简静默自动隐藏（编辑器工具条 / SyncTeX 交换键 / 文件树滚动条） === */
-/* 1. 编辑器格式化工具条（.ol-cm-toolbar）：常态与 Zen 模式统一静默折叠，悬停标签栏/顶边平滑显现，移开 450ms 后收起 */
+/* 1. 编辑器格式化工具条（.ol-cm-toolbar 及审阅面板联动的 .ol-cm-toolbar-portal / .review-panel-header）：常态与 Zen 模式统一静默折叠为 0px，悬停标签栏/顶边平滑显现，移开 450ms 后收起 */
 html[data-xin-skin] .ide-redesign-editor-content,
 html[data-xin-skin] .cm-panels,
 html[data-xin-skin] .cm-panels-top {
   background-color: var(--xs-bg) !important;
 }
+html[data-xin-skin] .ol-cm-toolbar-portal {
+  background-color: var(--xs-bar) !important;
+}
+html[data-xin-skin] .review-panel-resolved-comments {
+  --bs-popover-bg: var(--xs-elevated) !important;
+  --bs-popover-body-color: var(--xs-text) !important;
+}
+html[data-xin-skin] .review-panel-resolved-comment {
+  background-color: var(--xs-elevated) !important;
+  border: 1px solid var(--xs-border) !important;
+}
 html[data-xin-skin][data-xin-zen] .cm-panels-top {
   min-height: 12px !important;
   border-bottom: none !important;
+}
+html[data-xin-skin] .ol-cm-toolbar-portal > .review-panel-header {
+  max-height: 0 !important;
+  height: 0 !important;
+  min-height: 0 !important;
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+  border-bottom: 0 solid transparent !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
+  transition: max-height 0.22s ease 0.45s, height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, border-color 0.2s ease 0.45s !important;
 }
 html[data-xin-skin] .ol-cm-toolbar {
   max-height: 0 !important;
@@ -3423,6 +3446,21 @@ html[data-xin-skin] .ol-cm-toolbar {
   overflow: hidden !important;
   transition: max-height 0.22s ease 0.45s, min-height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, padding 0.22s ease 0.45s, border-color 0.2s ease 0.45s !important;
 }
+html[data-xin-skin] .ol-cm-toolbar-portal:hover > .review-panel-header,
+html[data-xin-skin] .ol-cm-toolbar-portal:focus-within > .review-panel-header,
+html[data-xin-skin] .ol-cm-toolbar-portal:has([aria-expanded="true"]) > .review-panel-header,
+html[data-xin-skin] .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar-portal > .review-panel-header,
+html[data-xin-skin] .editor-tabs-container:hover + * .ol-cm-toolbar-portal > .review-panel-header,
+html[data-xin-skin] :has(> .editor-tabs-container:hover) .ol-cm-toolbar-portal > .review-panel-header,
+html[data-xin-skin][data-xin-zen] .cm-panels-top:hover .ol-cm-toolbar-portal > .review-panel-header {
+  max-height: 36px !important;
+  height: 36px !important;
+  border-bottom-width: 1px !important;
+  border-bottom-color: var(--xs-border) !important;
+  opacity: 1 !important;
+  transition: max-height 0.18s ease 0s, height 0.18s ease 0s, opacity 0.16s ease 0s, border-color 0.16s ease 0s !important;
+}
+html[data-xin-skin] .ol-cm-toolbar-portal:hover .ol-cm-toolbar,
 html[data-xin-skin] .ol-cm-toolbar:hover,
 html[data-xin-skin] .ol-cm-toolbar:focus-within,
 html[data-xin-skin] .ol-cm-toolbar:has([aria-expanded="true"]),

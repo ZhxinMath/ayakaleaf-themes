@@ -93,6 +93,7 @@ html[data-xin-skin], html[data-xin-skin] [data-theme] {
   --ide-rail-background: var(--xs-rail) !important; --ide-rail-color: var(--xs-text) !important; --ide-rail-border-colour: var(--xs-border) !important;
   --ide-rail-link-active-background: var(--xs-accent-soft) !important; --ide-rail-link-active-color: var(--xs-accent) !important;
   --navbar-bg: var(--xs-bar) !important; --pdf-bg: var(--xs-pdf) !important;
+  --editor-toolbar-bg: var(--xs-bar) !important; --toolbar-header-bg-color: var(--xs-bar) !important; --toolbar-alt-bg-color: var(--xs-bar) !important;
   --green-50: var(--xs-accent) !important; --green-60: var(--xs-accent-hover) !important; --green-70: var(--xs-accent) !important; --green-bright: var(--xs-accent) !important;
   --bg-accent-01: var(--xs-accent) !important; --bg-accent-02: var(--xs-accent-hover) !important; --btn-primary-background: var(--xs-accent) !important;
   --navbar-primary-bg: var(--xs-accent) !important; --navbar-primary-hover-bg: var(--xs-accent-hover) !important; --toolbar-btn-active-bg-color: var(--xs-accent) !important;
