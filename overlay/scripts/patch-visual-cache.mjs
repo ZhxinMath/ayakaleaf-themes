@@ -128,8 +128,8 @@ function __xinFlushMathIDB(){
 }
 function __xinHasMathErr(x){
   if(!x)return!0;
-  if("string"==typeof x)return x.includes("mjx-merror")||x.includes("multiply defined");
-  return!!(x.querySelector&&x.querySelector("mjx-merror"));
+  if("string"==typeof x)return x.includes("data-mjx-error")||x.includes('data-mml-node="merror"')||x.includes("mjx-merror")||x.includes("multiply defined");
+  return!!(x.querySelector&&x.querySelector('[data-mjx-error],[data-mml-node="merror"],mjx-merror'));
 }
 function __xinPatchMjOpts(mj){
   try{
@@ -178,13 +178,23 @@ function __xinSavePdfIDB(url,canvasEl,w,h,pw,ph){
         mReq.onsuccess=()=>{
           const rows=mReq.result||[];
           const start=rows.length>2500?rows.length-2500:0;
+          const badKeys=[];
           for(let i=start;i<rows.length;i++){
             const r=rows[i];
-            if(r&&r.k&&r.s&&!__xinHasMathErr(r.s)&&!__XIN_MC.has(r.k)){
-              __XIN_MC.set(r.k,{tpl:null,s:r.s,h:r.h||0});
-              __XIN_MQ.delete(r.k);
-              __XIN_STATS.idbMathHydrated++;
+            if(r&&r.k&&r.s){
+              if(__xinHasMathErr(r.s)){badKeys.push(r.k);continue}
+              if(!__XIN_MC.has(r.k)){
+                __XIN_MC.set(r.k,{tpl:null,s:r.s,h:r.h||0});
+                __XIN_MQ.delete(r.k);
+                __XIN_STATS.idbMathHydrated++;
+              }
             }
+          }
+          if(badKeys.length){
+            try{
+              const dtx=db.transaction("math","readwrite"),dst=dtx.objectStore("math");
+              for(let i=0;i<badKeys.length;i++)dst.delete(badKeys[i]);
+            }catch{}
           }
         };
         if("function"==typeof window.createImageBitmap){

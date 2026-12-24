@@ -23,12 +23,12 @@ if [ -z "${DEPLOY_TARGET:-}" ]; then
   sudo mkdir -p "$NGINX_THEME_DIR"
   sudo cp "$ROOT_DIR"/themes/* "$NGINX_THEME_DIR/"
   if [ -f "$NGINX_SITE_CONF" ]; then
-    sudo sed -i -E "s|(/_?_theme/(skin\.css|skin\.js|ai-history\.js)\?)v=[a-zA-Z0-9_-]+|\1v=${HASH}|g" "$NGINX_SITE_CONF"
+    sudo sed -i -E "s#(/_?_theme/(skin\.css|skin\.js|ai-history\.js)\?)v=[a-zA-Z0-9_-]+#\1v=${HASH}#g" "$NGINX_SITE_CONF"
   fi
   sudo nginx -t && sudo systemctl reload nginx
   echo "[deploy] Deployed locally -> ?v=${HASH}"
 else
   scp "$ROOT_DIR"/themes/* "${DEPLOY_TARGET}:/tmp/"
-  ssh "${DEPLOY_TARGET}" "sudo mkdir -p '${NGINX_THEME_DIR}' && sudo mv /tmp/skin.css /tmp/skin.js /tmp/ai-history.js /tmp/sw.js /tmp/manifest.json /tmp/icon.svg /tmp/build-manifest.json '${NGINX_THEME_DIR}/' && sudo sed -i -E 's|(/_?_theme/(skin\.css|skin\.js|ai-history\.js)\?)v=[a-zA-Z0-9_-]+|\1v=${HASH}|g' '${NGINX_SITE_CONF}' && sudo nginx -t && sudo systemctl reload nginx"
+  ssh "${DEPLOY_TARGET}" "sudo mkdir -p '${NGINX_THEME_DIR}' && sudo mv /tmp/skin.css /tmp/skin.js /tmp/ai-history.js /tmp/sw.js /tmp/manifest.json /tmp/icon.svg /tmp/build-manifest.json '${NGINX_THEME_DIR}/' && sudo sed -i -E 's#(/_?_theme/(skin\.css|skin\.js|ai-history\.js)\?)v=[a-zA-Z0-9_-]+#\1v=${HASH}#g' '${NGINX_SITE_CONF}' && sudo nginx -t && sudo systemctl reload nginx"
   echo "[deploy] Deployed to ${DEPLOY_TARGET} -> ?v=${HASH}"
 fi

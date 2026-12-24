@@ -206,14 +206,29 @@
       }
     } catch (_) {}
 
+    const MERR_SEL = '[data-mjx-error], [data-mml-node="merror"], mjx-merror';
+    function hasMathErrStr(s) {
+      return typeof s === 'string' && (
+        s.includes('data-mjx-error') ||
+        s.includes('data-mml-node="merror"') ||
+        s.includes('mjx-merror') ||
+        s.includes('multiply defined')
+      );
+    }
+
     async function healSingleErrorNode(mathWrap) {
       if (!mathWrap || mathWrap.__xinHealing) return;
-      const errEl = mathWrap.querySelector('mjx-merror');
+      const errEl = mathWrap.querySelector(MERR_SEL);
       if (!errEl) return;
-      const errTxt = (errEl.getAttribute('data-mjx-error') || errEl.textContent || '').trim();
+      const errTxt = (
+        errEl.getAttribute('data-mjx-error') ||
+        errEl.getAttribute('title') ||
+        errEl.textContent ||
+        ''
+      ).trim();
       const m = errTxt.match(/Label\s+'([^']+)'\s+multiply\s+defined/i);
       if (!m) return;
-      const label = m[1];
+      const label = m[1].trim();
       const info = poisonedByLabel.get(label);
       const mj = window.MathJax;
       if (!info || !mj || typeof mj.tex2svgPromise !== 'function') return;
@@ -225,10 +240,9 @@
         }
         const met = typeof mj.getMetricsFor === 'function' ? mj.getMetricsFor(mathWrap, info.disp) : {};
         const cleanSvg = await mj.tex2svgPromise(info.math, Object.assign({}, met, { display: info.disp }));
-        if (cleanSvg && !cleanSvg.querySelector('mjx-merror')) {
+        if (cleanSvg && !cleanSvg.querySelector(MERR_SEL)) {
           mathWrap.replaceChildren(cleanSvg.cloneNode(true));
           mathWrap.style.height = 'auto';
-          // Write clean SVG back to IDB so subsequent reloads hit valid cache
           try {
             const req = indexedDB.open('xin_ve_idb_v1', 1);
             req.onsuccess = () => {
@@ -247,11 +261,11 @@
     function healLiveDomErrors() {
       if (!document.body) return;
       document.querySelectorAll('.ol-cm-math').forEach(el => {
-        if (el.querySelector('mjx-merror')) healSingleErrorNode(el);
+        if (el.querySelector(MERR_SEL)) healSingleErrorNode(el);
       });
     }
 
-    // Purge poisoned <mjx-merror> entries persisted in xin_ve_idb_v1 from previous sessions
+    // Purge poisoned error SVG entries persisted in xin_ve_idb_v1 from previous sessions
     function purgePoisonedIdbCache() {
       if (typeof indexedDB === 'undefined') return;
       try {
@@ -266,9 +280,8 @@
             const rows = allReq.result || [];
             for (let i = 0; i < rows.length; i++) {
               const r = rows[i];
-              if (r && r.k && typeof r.s === 'string' && (r.s.includes('mjx-merror') || r.s.includes('multiply defined'))) {
+              if (r && r.k && hasMathErrStr(r.s)) {
                 try { st.delete(r.k); } catch (_) {}
-                // Parse ck = (disp ? "D\0" : "I\0") + pre + "\0" + math
                 const firstNull = r.k.indexOf('\0');
                 const secondNull = firstNull >= 0 ? r.k.indexOf('\0', firstNull + 1) : -1;
                 if (firstNull >= 0 && secondNull >= 0) {
@@ -283,6 +296,7 @@
               }
             }
             if (poisonedByLabel.size > 0) {
+              healLiveDomErrors();
               setTimeout(healLiveDomErrors, 120);
               setTimeout(healLiveDomErrors, 900);
             }
@@ -296,7 +310,9 @@
     const timer = setInterval(() => {
       tries++;
       const ready = window.MathJax && patchRuntime(window.MathJax);
-      if (poisonedByLabel.size > 0) healLiveDomErrors();
+      if (poisonedByLabel.size > 0 || (document.body && document.querySelector('.ol-cm-math [data-mjx-error], .ol-cm-math [data-mml-node="merror"]'))) {
+        healLiveDomErrors();
+      }
       if (ready && tries > 16) {
         clearInterval(timer);
       } else if (tries > 120) {
@@ -307,7 +323,7 @@
     const startObserver = () => {
       if (!document.body) return;
       const mo = new MutationObserver(() => {
-        if (poisonedByLabel.size > 0 && document.querySelector('.ol-cm-math mjx-merror')) {
+        if (document.querySelector('.ol-cm-math [data-mjx-error], .ol-cm-math [data-mml-node="merror"], .ol-cm-math mjx-merror')) {
           healLiveDomErrors();
         }
       });

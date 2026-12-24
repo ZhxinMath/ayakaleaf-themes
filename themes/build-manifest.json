@@ -1,6 +1,6 @@
 {
-  "version": "824b74f4",
-  "builtAt": "2026-12-24T01:00:22.846Z",
+  "version": "a2d7b384",
+  "builtAt": "2026-12-24T01:09:56.838Z",
   "cssModules": [
     "01-tokens-and-base.css",
     "02-ai-zen-and-dock.css",
@@ -17,8 +17,8 @@
     "04-compile-logs-and-draft.js"
   ],
   "sizes": {
-    "skin.css": 219208,
-    "skin.js": 176650,
+    "skin.css": 219628,
+    "skin.js": 177026,
     "ai-history.js": 61718
   }
 }

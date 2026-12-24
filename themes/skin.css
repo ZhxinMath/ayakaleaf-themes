@@ -3272,6 +3272,14 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 /* === 36. 可视化模式纯净轻卡片排版（方案 A · 零 DOM 写入 :nth-child 架构 · 仅作用于 Visual Editor .ol-cm-parsed）=== */
 /* 1. 修复 Figure / Table / Preamble 原生卡片中间文字行底色被 .cm-line transparent 覆盖的问题
    注意：外层 .ol-cm-environment-edge 内部嵌套了 .ol-cm-environment-line，外层必须保持透明，只给 .ol-cm-environment-line 着色，避免双层半透明叠加重影！ */
+/* 修复原版 Visual Editor 把 MathJax SVG merror 背景矩形与文字同时染成 currentColor 导致报错变成纯黑条的问题 */
+html[data-xin-skin] .ol-cm-math svg [data-mml-node="merror"] > rect[data-background-node] {
+  fill: var(--xs-danger-soft) !important;
+}
+html[data-xin-skin] .ol-cm-math svg [data-mml-node="merror"] > g {
+  fill: var(--xs-danger) !important;
+  color: var(--xs-danger) !important;
+}
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure.ol-cm-environment-edge,
 html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-table.ol-cm-environment-edge {
   background-color: transparent !important;
