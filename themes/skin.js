@@ -1558,17 +1558,30 @@
       return { op: null, position: Number(entryEl.dataset.pos || 0) };
     }
 
+    function applyValueToTextarea(ta, promptText) {
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');
+      if (setter && setter.set) setter.set.call(ta, promptText);
+      else ta.value = promptText;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      ta.dispatchEvent(new Event('change', { bubbles: true }));
+      ta.focus();
+      try { ta.setSelectionRange(promptText.length, promptText.length); } catch (_) {}
+    }
+
     function fillAiComposer(promptText) {
       const tryFill = (attempt) => {
         const panel = document.querySelector('[data-assistant-panel]');
         const ta = panel && panel.querySelector('textarea');
         if (ta && panel.offsetParent !== null) {
-          const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');
-          if (setter && setter.set) setter.set.call(ta, promptText);
-          else ta.value = promptText;
-          ta.dispatchEvent(new Event('input', { bubbles: true }));
-          ta.focus();
-          try { ta.setSelectionRange(promptText.length, promptText.length); } catch (_) {}
+          applyValueToTextarea(ta, promptText);
+          // Re-verify after React processes CodeMirror selectionNote re-render
+          setTimeout(() => {
+            const panel2 = document.querySelector('[data-assistant-panel]');
+            const ta2 = panel2 && panel2.querySelector('textarea');
+            if (ta2 && (!ta2.value || !ta2.value.trim())) {
+              applyValueToTextarea(ta2, promptText);
+            }
+          }, 90);
           const box = ta.closest('.rounded') || ta.parentElement;
           if (box) {
             box.classList.remove('xin-ai-composer-flash');
@@ -1582,11 +1595,12 @@
           const aiTab = document.querySelector('[role="tab"][aria-label*="AI" i], [role="tab"][data-rr-ui-event-key="workbench"]');
           if (aiTab && (!panel || panel.offsetParent === null)) aiTab.click();
         }
-        if (attempt < 8) {
+        if (attempt < 10) {
           setTimeout(() => tryFill(attempt + 1), 70);
         }
       };
-      tryFill(0);
+      // Yield 45ms so CodeMirror selectionNote updates Composer props first
+      setTimeout(() => tryFill(0), 45);
     }
 
     function handleSendEntryToAi(entryEl, editorEl) {
@@ -1766,18 +1780,18 @@
       let pl = 0;
       let pr = 0;
 
-      if (natPad >= 242) {
+      if (natPad >= 234) {
         mode = 'full';
         shift = '0';
-        cardW = Math.min(248, Math.max(206, Math.floor(natPad - 26)));
+        cardW = Math.min(248, Math.max(204, Math.floor(natPad - 26)));
         rightPx = Math.max(12, Math.floor(natPad - cardW - 15));
-      } else if (totalMargin >= 264) {
+      } else if (availW >= 800) {
         mode = 'full';
         shift = '1';
-        pr = 236;
-        pl = Math.max(24, Math.floor(totalMargin - pr));
-        cardW = 208;
+        cardW = availW >= 960 ? 212 : 196;
         rightPx = 12;
+        pr = cardW + rightPx + 14;
+        pl = Math.max(28, Math.floor(Math.min(natPad, availW - pr - Math.min(proseTargetW, availW - pr - 28))));
       }
 
       if (editor.getAttribute('data-xin-rm') !== mode) editor.setAttribute('data-xin-rm', mode);
