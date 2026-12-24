@@ -124,6 +124,83 @@
   }
   applyState(getState());
 
+  // Fix upstream Overleaf Visual Editor MathJax async race condition ("Label '...' multiply defined")
+  (function installMathJaxRaceFix() {
+    let queue = Promise.resolve();
+    function patchRuntime(mj) {
+      if (!mj || typeof mj !== 'object') return false;
+      if (mj.tex && typeof mj.tex === 'object') {
+        mj.tex.ignoreDuplicateLabels = true;
+      }
+      try {
+        const inputs = (mj.startup && (mj.startup.input || (mj.startup.document && mj.startup.document.inputJax))) || [];
+        if (Array.isArray(inputs)) {
+          inputs.forEach(j => { if (j && j.options) j.options.ignoreDuplicateLabels = true; });
+        }
+      } catch (_) {}
+      if (typeof mj.tex2svgPromise === 'function' && !mj.__xinPatched) {
+        const orig = mj.tex2svgPromise;
+        mj.tex2svgPromise = function (tex, opts) {
+          const task = () => {
+            try {
+              if (opts !== undefined && typeof mj.texReset === 'function') {
+                mj.texReset([0]);
+              }
+            } catch (_) {}
+            return orig.call(mj, tex, opts);
+          };
+          const next = queue.then(task, task);
+          queue = next.catch(() => {});
+          return next;
+        };
+        mj.__xinPatched = true;
+      }
+      return !!mj.__xinPatched;
+    }
+
+    function hookConfig(mj) {
+      if (!mj || typeof mj !== 'object') return;
+      patchRuntime(mj);
+      if (mj.startup && !mj.startup.__xinHooked) {
+        mj.startup.__xinHooked = true;
+        const origReady = mj.startup.ready;
+        mj.startup.ready = async function () {
+          const res = origReady ? await origReady.apply(this, arguments) : await mj.startup.defaultReady();
+          patchRuntime(window.MathJax || mj);
+          return res;
+        };
+      }
+      if (mj.startup && mj.startup.promise && typeof mj.startup.promise.then === 'function') {
+        mj.startup.promise.then(() => patchRuntime(window.MathJax || mj)).catch(() => {});
+      }
+    }
+
+    try {
+      let currentMj = window.MathJax;
+      if (currentMj) hookConfig(currentMj);
+      const desc = Object.getOwnPropertyDescriptor(window, 'MathJax');
+      if (!desc || desc.configurable) {
+        Object.defineProperty(window, 'MathJax', {
+          configurable: true,
+          enumerable: true,
+          get() { return currentMj; },
+          set(val) {
+            currentMj = val;
+            hookConfig(val);
+          }
+        });
+      }
+    } catch (_) {}
+
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries++;
+      if ((window.MathJax && patchRuntime(window.MathJax)) || tries > 120) {
+        clearInterval(timer);
+      }
+    }, 250);
+  })();
+
   function renderSkinButtons(mode) {
     return Object.entries(THEMES).filter(([, t]) => t.mode === mode).map(([id, t]) => {
       const dots = t.swatches.map(c => `<span class="xs-dot" style="background:${c}"></span>`).join('');
