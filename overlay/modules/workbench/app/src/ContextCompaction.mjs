@@ -162,20 +162,26 @@ function clip(text) {
     : text
 }
 
-const FILE_READS = new Set(['get_lines', 'get_file', 'find_in_file'])
+const FILE_READS = new Set(['get_lines', 'get_file', 'find_in_file', 'read_multiple_files'])
 
 function condenseOutput(name, input, output, invalidatedByEdit = false) {
   if (name === 'web_fetch') {
     return `[The page ${input?.url || ''}, read in an earlier turn. Left out to save space; read it again if needed.]`
+  }
+  if (name === 'render_pdf_page') {
+    return `[PDF page ${input?.page || '?'} rendered in an earlier turn. Call render_pdf_page again if you need to re-inspect the updated page.]`
   }
   if (FILE_READS.has(name)) {
     const what = {
       get_lines: `Lines ${input?.start}-${input?.end} of ${input?.path}`,
       get_file: input?.path || 'file',
       find_in_file: `Search for "${input?.text}" in ${input?.path}`,
+      read_multiple_files: Array.isArray(input?.files)
+        ? `Files (${input.files.map(f => f?.path).filter(Boolean).join(', ')})`
+        : 'Multiple files',
     }[name]
     const reason = invalidatedByEdit
-      ? 'Invalidated because this file was subsequently edited; call get_lines or get_file to read updated line numbers.'
+      ? 'Invalidated because a file in this read was subsequently edited; read updated lines before proposing edits.'
       : 'Left out because the file may have changed since; read it again if needed.'
     return `[${what}, read in an earlier turn. ${reason}]`
   }
@@ -232,17 +238,30 @@ export function condenseOldToolOutputs(messages) {
         }
       }
 
-      if (part.state !== 'output-available' || name === 'render_pdf_page') {
+      if (part.state !== 'output-available') {
+        continue
+      }
+
+      // 0. Strip multi-hundred-KB base64 PNGs from earlier turns' render_pdf_page calls
+      if (name === 'render_pdf_page') {
+        if (i < lastUser && typeof part.output === 'string' && part.output.length > 1024) {
+          parts[j] = {
+            ...part,
+            output: condenseOutput(name, part.input, part.output, false),
+          }
+        }
         continue
       }
 
       // 1. Stale-read invalidation: if this file was edited in a newer step/turn, drop stale lines immediately!
-      if (
-        i <= lastUser &&
-        (name === 'get_file' || name === 'get_lines') &&
-        part.input?.path &&
-        editedPathsSeenNewer.has(String(part.input.path))
-      ) {
+      const readTouchesEditedPath =
+        ((name === 'get_file' || name === 'get_lines') &&
+          part.input?.path &&
+          editedPathsSeenNewer.has(String(part.input.path))) ||
+        (name === 'read_multiple_files' &&
+          Array.isArray(part.input?.files) &&
+          part.input.files.some(f => f?.path && editedPathsSeenNewer.has(String(f.path))))
+      if (i <= lastUser && readTouchesEditedPath) {
         parts[j] = {
           ...part,
           output: condenseOutput(name, part.input, part.output, true),

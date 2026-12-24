@@ -89,6 +89,9 @@
     'AI quota used up': 'AI 额度已用尽',
     'AI is not available': '当前项目不可用 AI 助手',
     'The user wrote again without applying or rejecting this edit; it was not applied.': '已发送新消息而未确认此修改，该修改未应用。',
+    'search_project': '全项目跨文件检索',
+    'get_project_structure': '扫描项目章节与符号结构',
+    'read_multiple_files': '批量读取关联章节',
   };
 
   // Pattern-based UI translations (tool cards, reasoning timer, result counts)
@@ -229,6 +232,78 @@
     });
   }
 
+  function enhanceServerToolCardLabels(panel) {
+    if (!panel) return;
+    const zh = isZhLocale();
+    const chat = findNativeChat();
+    const msgs = (chat && Array.isArray(chat.messages)) ? chat.messages : [];
+    const partByCallId = new Map();
+    for (const m of msgs) {
+      if (!m || !Array.isArray(m.parts)) continue;
+      for (const p of m.parts) {
+        if (p && p.toolCallId) partByCallId.set(String(p.toolCallId), p);
+      }
+    }
+    if (!partByCallId.size) return;
+
+    const formatServerToolLabel = (name, input, out) => {
+      if (name === 'search_project') {
+        const q = (input && input.query) || '';
+        const cnt = out && typeof out.totalMatches === 'number' ? `（${out.totalMatches} 处匹配）` : '';
+        return zh ? `全项目检索“${q}”${cnt}` : `Search project for “${q}”`;
+      }
+      if (name === 'get_project_structure') {
+        const cnt = out && typeof out.fileCount === 'number' ? `（${out.fileCount} 个文件）` : '';
+        return zh ? `读取项目章节与符号大纲${cnt}` : `Read project structure${cnt}`;
+      }
+      if (name === 'read_multiple_files') {
+        const files = (input && Array.isArray(input.files)) ? input.files.map(f => f && f.path).filter(Boolean) : [];
+        const short = files.length <= 2 ? files.join(', ') : `${files.slice(0, 2).join(', ')} 等 ${files.length} 个文件`;
+        return zh ? `批量读取 ${short || '多个文件'}` : `Read ${files.length || 'multiple'} files`;
+      }
+      return null;
+    };
+
+    // Walk tool cards inside steps boxes and upgrade bare tool-name labels using React Fiber key (= toolCallId)
+    panel.querySelectorAll('.rounded.overflow-hidden > div:not(.xin-steps-toggle)').forEach(row => {
+      let f = getFiberFromEl(row);
+      let callId = null;
+      for (let d = 0; f && d < 8; d++, f = f.return) {
+        if (f.key && partByCallId.has(String(f.key))) {
+          callId = String(f.key);
+          break;
+        }
+        if (f.memoizedProps && f.memoizedProps.name && ['search_project', 'get_project_structure', 'read_multiple_files'].includes(f.memoizedProps.name)) {
+          // Match by order fallback if needed
+          break;
+        }
+      }
+      if (!callId) return;
+      const part = partByCallId.get(callId);
+      if (!part) return;
+      const name = part.type === 'dynamic-tool' ? part.toolName : (typeof part.type === 'string' && part.type.startsWith('tool-') ? part.type.slice(5) : '');
+      const pretty = formatServerToolLabel(name, part.input, part.output);
+      if (!pretty) return;
+      const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+      let n;
+      while ((n = walker.nextNode())) {
+        const t = (n.nodeValue || '').trim();
+        if (
+          t === name ||
+          t === '全项目跨文件检索' ||
+          t === '扫描项目章节与符号结构' ||
+          t === '批量读取关联章节' ||
+          t.startsWith('全项目检索“') ||
+          t.startsWith('读取项目章节与符号大纲') ||
+          t.startsWith('批量读取 ')
+        ) {
+          if (n.nodeValue !== pretty) n.nodeValue = pretty;
+          break;
+        }
+      }
+    });
+  }
+
   function startAiI18nObserver() {
     let scheduled = false;
     const run = () => {
@@ -236,6 +311,7 @@
       const panel = document.querySelector('[data-assistant-panel]');
       if (panel) {
         if (isZhLocale()) translateAiElementTree(panel);
+        enhanceServerToolCardLabels(panel);
         enhanceStepLimitNotices(panel);
       }
       if (!isZhLocale()) return;
@@ -432,6 +508,38 @@
             if (!parsed.summary && loadedContextThread.summary) {
               parsed.summary = loadedContextThread.summary;
               modified = true;
+            }
+          }
+        }
+        // Wire-payload slimming: strip 200KB-400KB base64 PNG outputs from OLD turns' render_pdf_page calls
+        // before uploading over the network (keeps local React chat.messages UI image previews 100% untouched!)
+        if (Array.isArray(parsed.messages) && parsed.messages.length > 1) {
+          let lastUserIdx = -1;
+          for (let i = parsed.messages.length - 1; i >= 0; i--) {
+            if (parsed.messages[i] && parsed.messages[i].role === 'user') {
+              lastUserIdx = i;
+              break;
+            }
+          }
+          if (lastUserIdx > 0) {
+            for (let i = 0; i < lastUserIdx; i++) {
+              const m = parsed.messages[i];
+              if (!m || m.role !== 'assistant' || !Array.isArray(m.parts)) continue;
+              for (let j = 0; j < m.parts.length; j++) {
+                const p = m.parts[j];
+                if (!p) continue;
+                const isPdfRender =
+                  p.type === 'tool-render_pdf_page' ||
+                  (p.type === 'dynamic-tool' && p.toolName === 'render_pdf_page');
+                if (isPdfRender && p.state === 'output-available' && typeof p.output === 'string' && p.output.length > 4096) {
+                  const pg = (p.input && p.input.page) || '?';
+                  m.parts[j] = {
+                    ...p,
+                    output: `[PDF page ${pg} rendered in an earlier turn. Call render_pdf_page(${pg}) again if you need to inspect the updated page.]`,
+                  };
+                  modified = true;
+                }
+              }
             }
           }
         }

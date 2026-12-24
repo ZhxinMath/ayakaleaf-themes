@@ -24,6 +24,7 @@ import { CLIENT_TOOLS, convertWorkbenchMessages } from './WorkbenchTools.mjs'
 import { WEB_SEARCH_TOOL, isWebSearchConfigured } from './WebSearchTool.mjs'
 import { DOCS_SEARCH_TOOL, isDocsSearchConfigured } from './DocsSearchTool.mjs'
 import { WEB_FETCH_TOOL, isWebFetchConfigured } from './WebFetchTool.mjs'
+import { createProjectServerTools } from './ProjectServerTools.mjs'
 import { createToolCallLimit } from './ToolCallLimit.mjs'
 import {
   condenseOldToolOutputs,
@@ -230,12 +231,21 @@ async function chat(req, res) {
   const webSearch = enabledTools.includes('web_search') && isWebSearchConfigured()
   const docsSearch = enabledTools.includes('search_docs') && isDocsSearchConfigured()
   const webFetch = enabledTools.includes('web_fetch') && isWebFetchConfigured()
-  const tools = { ...CLIENT_TOOLS }
+  const projectTools =
+    userId && projectId ? createProjectServerTools({ userId, projectId }) : {}
+  const tools = { ...CLIENT_TOOLS, ...projectTools }
   if (webSearch) tools.web_search = WEB_SEARCH_TOOL
   if (docsSearch) tools.search_docs = DOCS_SEARCH_TOOL
   if (webFetch) tools.web_fetch = WEB_FETCH_TOOL
 
   let system = SYSTEM_PROMPT
+  if (projectTools.search_project) {
+    system += `\n\nFast server-side project tools are available and run directly on the server with zero round-trip latency:
+- Use search_project(query, isRegex, filePattern) to search across ALL .tex/.bib files in one step instead of calling find_in_file repeatedly on individual files.
+- Use get_project_structure() to inspect the full file tree, \\input topology, section outline, \\label{...} locations, BibTeX keys, and custom macro names in one step before reading huge preamble files.
+- Use read_multiple_files(files) when you need to read several sections or line ranges together in a single step.
+- When polishing or editing academic prose, strictly preserve existing mathematical notation, custom macros, \\label{...} keys, and \\cite{...} keys unless the user explicitly asks to change them.`
+  }
   if (webSearch || webFetch) {
     system += `\n\nToday is ${new Date().toISOString().slice(0, 10)}.`
   }

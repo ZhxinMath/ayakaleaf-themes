@@ -71,9 +71,17 @@ function stripNullPartFields(part) {
   return clean
 }
 
-/** Avoid storing huge inline base64 PDFs/images in MongoDB history documents. */
+/** Avoid storing huge inline base64 PDFs/images or old rendered PDF page PNGs in MongoDB history documents. */
 function sanitizeMessagesForStorage(messages) {
-  return (messages || []).map(msg => {
+  const list = messages || []
+  let lastUserIdx = -1
+  for (let i = list.length - 1; i >= 0; i--) {
+    if (list[i] && list[i].role === 'user') {
+      lastUserIdx = i
+      break
+    }
+  }
+  return list.map((msg, msgIdx) => {
     if (!msg || typeof msg !== 'object') return msg
     const cleanMsg = {}
     for (const [k, v] of Object.entries(msg)) {
@@ -93,6 +101,22 @@ function sanitizeMessagesForStorage(messages) {
           return {
             type: 'text',
             text: `[已省略大型附件: ${part.filename || part.mediaType || 'file'}]`,
+          }
+        }
+        // Strip 200KB-400KB base64 PNGs from earlier turns' render_pdf_page tool outputs (keep latest turn's preview intact!)
+        const isRenderPdf =
+          part &&
+          (part.type === 'tool-render_pdf_page' ||
+            (part.type === 'dynamic-tool' && part.toolName === 'render_pdf_page'))
+        if (
+          isRenderPdf &&
+          msgIdx < lastUserIdx &&
+          typeof part.output === 'string' &&
+          part.output.length > 4096
+        ) {
+          return {
+            ...part,
+            output: `[PDF page ${part.input?.page || '?'} rendered in an earlier turn]`,
           }
         }
         return part
