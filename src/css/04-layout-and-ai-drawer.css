@@ -553,3 +553,104 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
 .xin-steps-toggle:hover { color: var(--xs-accent); background: var(--xs-accent-soft); }
 .xin-steps-collapsed > .xin-steps-toggle { border-bottom: none !important; }
 .xin-steps-collapsed > :not(.xin-steps-toggle) { display: none !important; }
+
+/* AI 助手消息内代码块（CodeBlock / pre / code）皮肤配色统一 + 自动软换行（彻底消除 oneDark 黑条与横向拖动滚动） */
+html[data-xin-skin] [data-assistant-panel] .position-relative.rounded:has(code),
+html[data-xin-skin] [data-assistant-panel] pre {
+  background-color: color-mix(in srgb, var(--xs-side) 76%, var(--xs-bg) 24%) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  padding: 9px 34px 9px 11px !important;
+  overflow-x: hidden !important;
+  max-width: 100% !important;
+}
+html[data-xin-skin] [data-assistant-panel] .position-relative.rounded:has(code) > div:not(.position-absolute),
+html[data-xin-skin] [data-assistant-panel] pre,
+html[data-xin-skin] [data-assistant-panel] pre code,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"],
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] span {
+  background: transparent !important;
+  background-color: transparent !important;
+  text-shadow: none !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+  line-height: 1.65 !important;
+}
+html[data-xin-skin] [data-assistant-panel] pre code,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"],
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] span {
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.comment,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.prolog,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.cdata {
+  color: var(--xs-tok-com) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.function,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.keyword,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.selector,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.tag {
+  color: var(--xs-tok-cmd) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.builtin,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.class-name,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.important,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.atrule {
+  color: var(--xs-tok-env) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.number,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.boolean,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.constant,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.symbol,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.equation {
+  color: var(--xs-tok-math) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.string,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.char,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.attr-value,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.inserted {
+  color: var(--xs-tok-str) !important;
+}
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.punctuation,
+html[data-xin-skin] [data-assistant-panel] code[class*="language-"] .token.operator {
+  color: var(--xs-muted) !important;
+}
+/* 代码块右上角复制按钮精修 */
+html[data-xin-skin] [data-assistant-panel] .position-relative.rounded:has(code) > .position-absolute button {
+  width: 24px !important;
+  height: 24px !important;
+  border-radius: 6px !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--xs-muted) !important;
+  text-decoration: none !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] [data-assistant-panel] .position-relative.rounded:has(code) > .position-absolute button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+/* AI 行内短代码与 propose_edit 差异高亮护眼柔和化 */
+html[data-xin-skin] [data-assistant-panel] :not(pre) > code:not([class*="language-"]):not(.flex-grow-1) {
+  background-color: color-mix(in srgb, var(--xs-muted) 11%, transparent) !important;
+  color: var(--xs-text) !important;
+  padding: 1px 5px !important;
+  border-radius: 4px !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+}
+html[data-xin-skin] [data-assistant-panel] code.flex-grow-1 ins {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  border-radius: 3px !important;
+  padding: 0 2px !important;
+}
+html[data-xin-skin] [data-assistant-panel] code.flex-grow-1 del {
+  background-color: var(--xs-danger-soft) !important;
+  color: var(--xs-danger) !important;
+  border-radius: 3px !important;
+  padding: 0 2px !important;
+}

@@ -874,3 +874,51 @@ html[data-xin-zen] #xin-rm-nav-pill {
 .xin-ai-composer-flash {
   animation: xinAiComposerPulse 0.75s ease-out;
 }
+
+/* 5. 划词选中悬浮菜单（「添加评论」.editor-floating-menu / .review-tooltip-menu）全皮肤配色统一 */
+html[data-xin-skin] .cm-tooltip:has(.editor-floating-menu),
+html[data-xin-skin] .cm-tooltip:has(.review-tooltip-menu) {
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .editor-floating-menu,
+html[data-xin-skin] .review-tooltip-menu {
+  background-color: var(--xs-elevated) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 9px !important;
+  padding: 4px !important;
+  box-shadow: var(--xs-shadow-md) !important;
+}
+html[data-xin-skin] .editor-floating-menu-button,
+html[data-xin-skin] .review-tooltip-menu-button {
+  background-color: transparent !important;
+  color: var(--xs-text) !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 5px 10px !important;
+  gap: 6px !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1.2 !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .editor-floating-menu-button .material-symbols,
+html[data-xin-skin] .editor-floating-menu-button svg,
+html[data-xin-skin] .review-tooltip-menu-button .material-symbols,
+html[data-xin-skin] .review-tooltip-menu-button svg {
+  color: var(--xs-accent) !important;
+  font-size: 15px !important;
+}
+html[data-xin-skin] .editor-floating-menu-button:hover,
+html[data-xin-skin] .review-tooltip-menu-button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .editor-floating-menu-divider,
+html[data-xin-skin] .review-tooltip-menu-divider {
+  background-color: var(--xs-border) !important;
+}
