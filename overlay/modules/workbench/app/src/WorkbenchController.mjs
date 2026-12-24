@@ -83,7 +83,9 @@ async function chat(req, res) {
   if (!hasValidAttachments(messages)) {
     return res.status(400).json({ error: 'invalid_attachments' })
   }
-  const toolCallLimit = createToolCallLimit(messages, getMaxSteps())
+  // Lift default 20-step budget to 60 so multi-file LaTeX manuscripts can be searched in a single turn
+  const effectiveMaxSteps = Math.max(getMaxSteps(), 60)
+  const toolCallLimit = createToolCallLimit(messages, effectiveMaxSteps)
   if (toolCallLimit.exhausted()) {
     return res.status(409).json({ error: 'ai_tool_call_limit_exceeded' })
   }

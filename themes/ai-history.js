@@ -84,6 +84,11 @@
     'Move to the left': '停靠到左侧',
     'Move to the right': '停靠到右侧',
     'Attach image or PDF': '上传图片或 PDF',
+    'The assistant used all the steps it may take for one message. Reply to let it carry on.': '单轮检索步数已满，点右侧可接着完成。',
+    'The AI service returned an error. Please try again.': 'AI 服务返回异常，请稍后重试。',
+    'AI quota used up': 'AI 额度已用尽',
+    'AI is not available': '当前项目不可用 AI 助手',
+    'The user wrote again without applying or rejecting this edit; it was not applied.': '已发送新消息而未确认此修改，该修改未应用。',
   };
 
   // Pattern-based UI translations (tool cards, reasoning timer, result counts)
@@ -144,13 +149,96 @@
     });
   }
 
+  function triggerContinueTurn(noticeEl, btnEl) {
+    const zh = isZhLocale();
+    const panel = document.querySelector('[data-assistant-panel]');
+    const inputRoot = panel && panel.querySelector('[data-chat-input]');
+    const ta = inputRoot && inputRoot.querySelector('textarea');
+    if (!ta) return;
+
+    if (btnEl) {
+      btnEl.disabled = true;
+      const lbl = btnEl.querySelector('.xsc-label');
+      if (lbl) lbl.textContent = zh ? '续跑中…' : 'Resuming…';
+    }
+
+    const savedDraft = (ta.value || '').trim();
+    const continueMsg = zh ? '请继续' : 'Please continue';
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value');
+    const setTaVal = (v) => {
+      if (setter && setter.set) setter.set.call(ta, v);
+      else ta.value = v;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+    };
+
+    setTaVal(continueMsg);
+    setTimeout(() => {
+      const sendBtn =
+        inputRoot.querySelector('button[aria-label*="发送"], button[aria-label*="Send" i]') ||
+        Array.from(inputRoot.querySelectorAll('button')).find(b => b.textContent && b.textContent.includes('arrow_upward'));
+      if (sendBtn && !sendBtn.disabled) {
+        sendBtn.click();
+      } else {
+        ta.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true, cancelable: true }));
+      }
+      const closeBtn = noticeEl && noticeEl.querySelector('.notification-close-btn button');
+      if (closeBtn) closeBtn.click();
+      if (savedDraft) {
+        setTimeout(() => setTaVal(savedDraft), 90);
+      }
+    }, 40);
+  }
+
+  function enhanceStepLimitNotices(panel) {
+    if (!panel) return;
+    const zh = isZhLocale();
+    panel.querySelectorAll('.notification').forEach(notice => {
+      const contentEl = notice.querySelector('.notification-content');
+      const txt = ((contentEl && contentEl.textContent) || '').trim();
+      const isStepLimit =
+        notice.classList.contains('xin-step-limit-notice') ||
+        txt.includes('used all the steps') ||
+        txt.includes('单轮检索步数已满');
+      if (!isStepLimit) return;
+
+      notice.classList.add('xin-step-limit-notice');
+
+      const iconBox = notice.querySelector('.notification-icon');
+      if (iconBox && !iconBox.querySelector('.xin-step-ico')) {
+        iconBox.innerHTML =
+          '<svg class="xin-step-ico" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.1"/><path d="M6.3 5.5v5M9.7 5.5v5"/></svg>';
+      }
+
+      const ctaWrap = notice.querySelector('.notification-content-and-cta');
+      if (ctaWrap && !ctaWrap.querySelector('.xin-step-continue-btn')) {
+        const cta = document.createElement('div');
+        cta.className = 'xin-step-cta';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'xin-step-continue-btn';
+        btn.title = zh ? '重置步数上限并让 AI 接着完成当前任务' : 'Reset step budget and continue';
+        btn.innerHTML = `<span class="xsc-label">${zh ? '继续' : 'Continue'}</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.1 2.1l6.3 3.9-6.3 3.9V2.1z"/></svg>`;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          triggerContinueTurn(notice, btn);
+        });
+        cta.appendChild(btn);
+        ctaWrap.appendChild(cta);
+      }
+    });
+  }
+
   function startAiI18nObserver() {
-    if (!isZhLocale()) return;
     let scheduled = false;
     const run = () => {
       scheduled = false;
       const panel = document.querySelector('[data-assistant-panel]');
-      if (panel) translateAiElementTree(panel);
+      if (panel) {
+        if (isZhLocale()) translateAiElementTree(panel);
+        enhanceStepLimitNotices(panel);
+      }
+      if (!isZhLocale()) return;
       // Translate AI rail tab label / tooltip
       document.querySelectorAll('[aria-label="AI assistant"], [title="AI assistant"]').forEach(el => {
         if (el.getAttribute('aria-label') === 'AI assistant') el.setAttribute('aria-label', 'AI 助手');
