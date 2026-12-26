@@ -805,14 +805,24 @@
     let lastVeScanTs = 0;
     function scheduleScan() {
       if (rafId || scrollThrottleTimer) return;
+      const now = performance.now();
+      // Never rewrite <style> / adoptedStyleSheets mid-flight while the 3 top bars are animating on GPU!
+      const animUntil = window.__xinHeaderAnimUntil || 0;
+      if (now < animUntil) {
+        scrollThrottleTimer = setTimeout(() => {
+          scrollThrottleTimer = 0;
+          scheduleScan();
+        }, Math.max(24, Math.ceil(animUntil - now + 12)));
+        return;
+      }
       // Coalesce rapid virtualized-DOM :nth-child updates during 120Hz momentum scrolling so adoptedStyleSheets doesn't thrash every frame!
-      if (document.documentElement.hasAttribute('data-xin-scrolling')) {
-        const elapsed = performance.now() - lastVeScanTs;
-        if (elapsed < 95) {
+      if (now < (window.__xinActiveScrollUntil || 0)) {
+        const elapsed = now - lastVeScanTs;
+        if (elapsed < 125) {
           scrollThrottleTimer = setTimeout(() => {
             scrollThrottleTimer = 0;
             scheduleScan();
-          }, 95 - elapsed);
+          }, 125 - elapsed);
           return;
         }
       }
@@ -3609,7 +3619,7 @@
     });
     document.addEventListener('scroll', (e) => {
       if (card.classList.contains('open') && !card.contains(e.target)) hideCard();
-    }, true);
+    }, { capture: true, passive: true });
 
     // Pre-index quietly 2.5s after opening project so first hover is 0ms instant!
     setTimeout(() => {
@@ -6887,16 +6897,84 @@
       if (enabled) {
         if (root.getAttribute('data-xin-touch-choreo') !== '1') {
           root.setAttribute('data-xin-touch-choreo', '1');
-          root.setAttribute('data-xin-hdr-rest', '1');
         }
+        ensureRow3ShelfMounted();
         measureOverlayPadding();
       } else if (root.hasAttribute('data-xin-touch-choreo')) {
         resetHeaders(false);
+        clearDirectBarStyles();
         root.removeAttribute('data-xin-touch-choreo');
-        root.removeAttribute('data-xin-hdr-rest');
       }
       return enabled;
     };
+
+    // Cached direct GPU layer element references — avoids :root CSS custom-property & attribute mutations
+    // (which would otherwise invalidate computed styles across all 4,500+ CodeMirror/MathJax nodes every frame on WebKit!)
+    let cachedBars = null;
+    let lastBarCacheTs = 0;
+
+    function ensureRow3ShelfMounted() {
+      const edContainer = document.querySelector(
+        '[data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container'
+      );
+      if (!edContainer) return null;
+      let shelf = document.getElementById('xin-row3-shelf');
+      if (!shelf) {
+        shelf = document.createElement('div');
+        shelf.id = 'xin-row3-shelf';
+        shelf.setAttribute('aria-hidden', 'true');
+        edContainer.insertBefore(shelf, edContainer.firstChild);
+      } else if (shelf.parentElement !== edContainer) {
+        edContainer.insertBefore(shelf, edContainer.firstChild);
+      }
+      return shelf;
+    }
+
+    function getBarElements(forceRefresh) {
+      const now = performance.now();
+      if (
+        !forceRefresh &&
+        cachedBars &&
+        now - lastBarCacheTs < 1200 &&
+        cachedBars.row1 &&
+        cachedBars.row1.isConnected &&
+        (!cachedBars.row3 || cachedBars.row3.isConnected)
+      ) {
+        return cachedBars;
+      }
+      lastBarCacheTs = now;
+      cachedBars = {
+        row1: document.querySelector('.ide-redesign-toolbar'),
+        row2: document.querySelector('[data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container'),
+        row3: document.querySelector(
+          '[data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top'
+        ),
+        shelf: ensureRow3ShelfMounted(),
+        pdfBar: document.querySelector(
+          '[data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf, [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar'
+        ),
+        blogBar: document.querySelector('[data-panel-id="ide-redesign-pdf-panel"] .xbp-toolbar'),
+        saverBar: document.getElementById('xin-pdf-saver-bar'),
+        dock: document.getElementById('xin-mobile-tabbar')
+      };
+      return cachedBars;
+    }
+
+    function clearDirectBarStyles() {
+      const b = getBarElements(true);
+      const list = [b.row1, b.row2, b.row3, b.shelf, b.pdfBar, b.blogBar, b.saverBar, b.dock];
+      for (let i = 0; i < list.length; i++) {
+        const el = list[i];
+        if (!el) continue;
+        el.style.removeProperty('transform');
+        el.style.removeProperty('transition');
+        el.style.removeProperty('opacity');
+        el.style.removeProperty('pointer-events');
+      }
+      lastAppliedHdrRounded = 0;
+      lastAppliedHdrSnap = false;
+      hdrOffset = 0;
+    }
 
     // Measure actual Row 3 (.cm-panels-top) height ONLY when idle (e.g. if Ctrl+F search panel opens inside .cm-panels-top)
     function measureOverlayPadding() {
@@ -6912,13 +6990,20 @@
       const r3 = panelsTop ? Math.max(36, Math.round(panelsTop.offsetHeight || 38)) : 38;
       const total = 74 + r3;
       maxHdr = total;
-      root.style.setProperty('--xin-cm-top-pad', `${total}px`);
+      if (root.style.getPropertyValue('--xin-cm-top-pad') !== `${total}px`) {
+        root.style.setProperty('--xin-cm-top-pad', `${total}px`);
+      }
     }
 
     let lastAppliedHdrRounded = -1;
     let lastAppliedHdrSnap = false;
+    const SNAP_TRANS = 'transform 0.20s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.16s ease';
 
     function applyHeaderOffsetDom(nextOffset, withSnap) {
+      if (root.hasAttribute('data-xin-kb-soft') || root.hasAttribute('data-xin-zen') || root.hasAttribute('data-xin-history')) {
+        clearDirectBarStyles();
+        return;
+      }
       hdrOffset = Math.max(0, Math.min(maxHdr, nextOffset));
       const rounded = Math.round(hdrOffset * 10) / 10;
       const snapBool = Boolean(withSnap);
@@ -6930,45 +7015,95 @@
 
       const ratio = maxHdr > 0 ? Math.min(1, Math.max(0, rounded / maxHdr)) : 0;
       const dockY = Math.round(ratio * DOCK_TRAVEL * 10) / 10;
-
-      if (snapBool) {
-        root.setAttribute('data-xin-hdr-snap', '1');
-        clearTimeout(snapTimer);
-        snapTimer = setTimeout(() => {
-          lastAppliedHdrSnap = false;
-          root.removeAttribute('data-xin-hdr-snap');
-        }, 210);
-      } else if (root.hasAttribute('data-xin-hdr-snap')) {
-        root.removeAttribute('data-xin-hdr-snap');
-      }
-
-      root.style.setProperty('--xin-hdr-y', `${-rounded}px`);
-      root.style.setProperty('--xin-dock-y', `${dockY}px`);
-      root.style.setProperty('--xin-dock-op', String(Math.max(0, Math.round((1 - ratio * 1.05) * 100) / 100)));
-
+      const dockOp = Math.max(0, Math.round((1 - ratio * 1.05) * 100) / 100);
       const atRest = rounded <= 0.5;
       const fullyHidden = rounded >= maxHdr - 1;
 
-      if (atRest) {
-        if (!root.hasAttribute('data-xin-hdr-rest')) root.setAttribute('data-xin-hdr-rest', '1');
-      } else if (root.hasAttribute('data-xin-hdr-rest')) {
-        root.removeAttribute('data-xin-hdr-rest');
+      const b = getBarElements(false);
+      const topList = [b.row1, b.row2, b.row3, b.shelf, b.pdfBar, b.blogBar, b.saverBar];
+      const topTf = atRest ? 'translate3d(0, 0px, 0)' : `translate3d(0, ${-rounded}px, 0)`;
+      const transVal = snapBool ? SNAP_TRANS : 'none';
+
+      for (let i = 0; i < topList.length; i++) {
+        const el = topList[i];
+        if (!el) continue;
+        el.style.setProperty('transition', transVal, 'important');
+        el.style.setProperty('transform', topTf, 'important');
+        if (fullyHidden) {
+          el.style.setProperty('opacity', '0', 'important');
+          el.style.setProperty('pointer-events', 'none', 'important');
+        } else {
+          el.style.removeProperty('opacity');
+          el.style.removeProperty('pointer-events');
+        }
       }
 
-      if (fullyHidden) {
-        if (!root.hasAttribute('data-xin-hdr-hidden')) root.setAttribute('data-xin-hdr-hidden', '1');
-      } else if (root.hasAttribute('data-xin-hdr-hidden')) {
-        root.removeAttribute('data-xin-hdr-hidden');
+      const w = window.innerWidth;
+      if (b.dock && w <= 900) {
+        const isTabletPortrait = w >= 768;
+        const dockTf = isTabletPortrait
+          ? `translate3d(-50%, ${dockY}px, 0)`
+          : `translate3d(0, ${dockY}px, 0)`;
+        b.dock.style.setProperty('transition', transVal, 'important');
+        b.dock.style.setProperty('transform', dockTf, 'important');
+        b.dock.style.setProperty('opacity', String(dockOp), 'important');
+        if (fullyHidden) {
+          b.dock.style.setProperty('pointer-events', 'none', 'important');
+        } else {
+          b.dock.style.removeProperty('pointer-events');
+        }
+      }
+
+      clearTimeout(snapTimer);
+      if (snapBool) {
+        window.__xinHeaderAnimUntil = performance.now() + 215;
+        snapTimer = setTimeout(() => {
+          lastAppliedHdrSnap = false;
+          const bNow = getBarElements(false);
+          const all = [bNow.row1, bNow.row2, bNow.row3, bNow.shelf, bNow.pdfBar, bNow.blogBar, bNow.saverBar, bNow.dock];
+          const restNow = hdrOffset <= 0.5;
+          for (let i = 0; i < all.length; i++) {
+            const el = all[i];
+            if (!el) continue;
+            el.style.removeProperty('transition');
+            // Clear inline transform at rest so Bootstrap/Popper dropdowns have zero containing-block offset!
+            if (restNow) {
+              el.style.removeProperty('transform');
+              el.style.removeProperty('opacity');
+              el.style.removeProperty('pointer-events');
+            }
+          }
+        }, 215);
+      } else if (atRest) {
+        // Immediate non-animated reset: clear inline transforms right away
+        for (let i = 0; i < topList.length; i++) {
+          const el = topList[i];
+          if (!el) continue;
+          el.style.removeProperty('transform');
+          el.style.removeProperty('transition');
+        }
+        if (b.dock) {
+          b.dock.style.removeProperty('transform');
+          b.dock.style.removeProperty('transition');
+          b.dock.style.removeProperty('opacity');
+        }
       }
     }
 
     function resetHeaders(withSnap = true) {
       dirAccum = 0;
-      // Avoid toggling data-xin-hdr-snap CSS transitions when headers are already at rest (0px) — prevents iPad tab-switch flicker!
       const shouldSnap = Boolean(withSnap && hdrOffset > 0.5);
       applyHeaderOffsetDom(0, shouldSnap);
     }
     window.__xinResetTouchHeaders = resetHeaders;
+
+    // Auto-clear inline transforms whenever soft keyboard opens so [data-xin-kb-soft="true"] CSS rules take clean control
+    const kbAttrMo = new MutationObserver(() => {
+      if (root.hasAttribute('data-xin-kb-soft') || root.hasAttribute('data-xin-zen') || root.hasAttribute('data-xin-history')) {
+        clearDirectBarStyles();
+      }
+    });
+    kbAttrMo.observe(root, { attributes: true, attributeFilter: ['data-xin-kb-soft', 'data-xin-zen', 'data-xin-history'] });
 
     function snapIfMidway(scrollerEl) {
       if (touchDragging || hdrOffset <= 0.5 || hdrOffset >= maxHdr - 0.5) return;
@@ -7011,8 +7146,11 @@
         touchStartX = e.touches[0].clientX;
         touchStartY = e.touches[0].clientY;
         touchMaxTravel = 0;
-        clearTimeout(snapTimer);
-        if (root.hasAttribute('data-xin-hdr-snap')) root.removeAttribute('data-xin-hdr-snap');
+        // On iPad (>=768px) finger-coupled mode, pause ongoing snap transition on touch grab;
+        // on iPhone (<768px), let hardware CoreAnimation finish its 200ms glide undisturbed!
+        if (window.innerWidth >= 768) {
+          clearTimeout(snapTimer);
+        }
       }
     }, { capture: true, passive: true });
 
@@ -7031,7 +7169,6 @@
         const idleFor = performance.now() - lastScrollEventTs;
         if (idleFor >= 145) {
           scrollIdleTimer = 0;
-          root.removeAttribute('data-xin-scrolling');
           snapIfMidway(lastActiveScroller);
         } else {
           scrollIdleTimer = setTimeout(check, Math.max(30, Math.round(150 - idleFor)));
@@ -7045,8 +7182,10 @@
       if (touchMaxTravel > 12) {
         lastTouchDragEndTs = performance.now();
       }
-      lastScrollEventTs = performance.now();
-      armScrollIdleCheck();
+      if (window.innerWidth >= 768) {
+        lastScrollEventTs = performance.now();
+        armScrollIdleCheck();
+      }
     };
     document.addEventListener('touchend', onTouchEnd, { capture: true, passive: true });
     document.addEventListener('touchcancel', onTouchEnd, { capture: true, passive: true });
@@ -7108,23 +7247,59 @@
 
       lastActiveScroller = t;
       const st = Math.max(0, t.scrollTop || 0);
-      // Seed initial scrollTop from 0 when starting near the top so the very first drag/wheel frame tracks 1:1 without dropping!
       const prevY = scrollerLastY.has(t) ? scrollerLastY.get(t) : (st <= 320 ? 0 : st);
       scrollerLastY.set(t, st);
 
       const dy = st - prevY;
       if (Math.abs(dy) < 0.2) return;
 
+      const now = performance.now();
       // Ignore programmatic CodeMirror scrollIntoView caused by typing or outline jump
-      if (st > 16 && (performance.now() < typingSuppressUntil || Date.now() < suppressEditorScrollUntil)) {
+      if (st > 16 && (now < typingSuppressUntil || Date.now() < suppressEditorScrollUntil)) {
         return;
       }
+      window.__xinActiveScrollUntil = now + 150;
       lastScrollDir = dy > 0 ? 1 : -1;
 
-      if (!root.hasAttribute('data-xin-scrolling')) {
-        root.setAttribute('data-xin-scrolling', '1');
+      // Ignore iOS bottom rubber-band snap-back (negative dy while pinned against bottom overscroll)
+      const maxScroll = Math.max(0, (t.scrollHeight || 0) - (t.clientHeight || 0));
+      if (dy < 0 && maxScroll > 40 && st >= maxScroll - 8) {
+        return;
       }
-      lastScrollEventTs = performance.now();
+
+      // iPhone (<768px) Fast-Path: 1-Shot Off-Main-Thread CoreAnimation GPU Compositor Glide!
+      // Instead of stepping JS rAF every frame while CodeMirror mounts virtualized MathJax widgets on iPhone CPU,
+      // hand the entire 200ms cubic-bezier slide straight to iOS CoreAnimation in a single style commit (0 dropped frames!).
+      if (window.innerWidth < 768) {
+        if (st <= 16) {
+          dirAccum = 0;
+          if (hdrOffset > 0.5) applyHeaderOffsetDom(0, true);
+          return;
+        }
+        if ((dy > 0 && dirAccum < 0) || (dy < 0 && dirAccum > 0)) {
+          dirAccum = 0;
+        }
+        dirAccum += dy;
+        if (dy > 0) {
+          // Already tucked -> 0.0005ms instant exit, zero rAF, zero DOM touch!
+          if (hdrOffset >= maxHdr - 0.5) return;
+          if (st > 20 && dirAccum >= 9) {
+            dirAccum = 0;
+            applyHeaderOffsetDom(maxHdr, true);
+          }
+        } else {
+          // Already visible -> 0.0005ms instant exit!
+          if (hdrOffset <= 0.5) return;
+          if (dirAccum <= -9) {
+            dirAccum = 0;
+            applyHeaderOffsetDom(0, true);
+          }
+        }
+        return;
+      }
+
+      // iPad / Large Touch (>=768px): 1:1 finger-coupled direct-layer transform + magnetic snap
+      lastScrollEventTs = now;
       armScrollIdleCheck();
 
       pendingDy += dy;
@@ -7137,14 +7312,12 @@
           const curSt = pendingSt;
           pendingDy = 0;
 
-          // Near document top: always couple header smoothly back to 0 so line 1 is never covered
           if (curSt <= 6) {
             dirAccum = 0;
             applyHeaderOffsetDom(0, !touchDragging);
             return;
           }
 
-          // Small 3.5px reversal hysteresis prevents sub-pixel finger tremor jitter while keeping 1:1 tracking
           if ((stepDy > 0 && dirAccum < 0) || (stepDy < 0 && dirAccum > 0)) {
             dirAccum = 0;
           }
@@ -7154,7 +7327,6 @@
           }
 
           let target = hdrOffset + stepDy;
-          // Don't hide further than current scrollTop so top of document never leaves an empty gap
           if (curSt < maxHdr) {
             target = Math.min(target, curSt);
           }
@@ -8304,6 +8476,7 @@
     bodyEl.innerHTML = htmlParts.join('');
     syncActiveOutlineCursorHighlight(sections);
   }
+
 
 
   function checkEditorTabAutoCenter() {

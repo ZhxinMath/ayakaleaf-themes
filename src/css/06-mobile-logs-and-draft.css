@@ -135,13 +135,8 @@ html[data-xin-skin] .ide-redesign-toolbar-offline-indicator > span:last-child {
 }
 html[data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) #xin-pdf-saver-bar {
   top: 80px !important;
-}
-html[data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) #xin-pdf-saver-bar {
-  transform: translate3d(0, var(--xin-hdr-y, 0px), 0) !important;
-}
-html[data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) #xin-pdf-saver-bar {
-  opacity: 0 !important;
-  pointer-events: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 #xin-pdf-saver-bar.visible {
   display: flex !important;

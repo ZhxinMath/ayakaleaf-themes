@@ -807,7 +807,16 @@ html[data-xin-skin] .outline-header,
 html[data-xin-skin] .editor-tabs-container,
 html[data-xin-skin] .toolbar-pdf,
 html[data-xin-skin] .pdf-toolbar,
-html[data-xin-skin] .toolbar-header.pdf-toolbar,
+html[data-xin-skin] .toolbar-header.pdf-toolbar {
+  height: 38px !important;
+  min-height: 38px !important;
+  max-height: 38px !important;
+  box-sizing: border-box !important;
+  display: flex !important;
+  align-items: center !important;
+  background-color: var(--xs-bar) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+}
 
 /* Fix double 2px horizontal line under 批注 / Editor Tabs:
    (a) Keep .editor-tabs-row transparent & 37px so it never paints over left half of .editor-tabs-container's 1px border-bottom;
@@ -821,18 +830,20 @@ html[data-xin-skin] .editor-tabs-row {
   display: flex !important;
   align-items: center !important;
 }
-/* Subtle 20px edge-fade mask on .editor-tabs-row when multiple open chapter tabs overflow horizontally */
-html[data-xin-skin] .editor-tabs-container [data-xin-ov="r"] {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
-}
-html[data-xin-skin] .editor-tabs-container [data-xin-ov="l"] {
-  -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 22px) !important;
-  mask-image: linear-gradient(to right, transparent 0px, #000 22px) !important;
-}
-html[data-xin-skin] .editor-tabs-container [data-xin-ov="lr"] {
-  -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 20px, #000 calc(100% - 20px), transparent 100%) !important;
-  mask-image: linear-gradient(to right, transparent 0px, #000 20px, #000 calc(100% - 20px), transparent 100%) !important;
+/* Subtle 20px edge-fade mask on .editor-tabs-row ONLY on tablet/desktop when multiple tabs overflow (disabled on <768px phone to avoid WebKit FBO alpha-mask overhead) */
+@media (min-width: 768px) {
+  html[data-xin-skin] .editor-tabs-container [data-xin-ov="r"] {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent 100%) !important;
+  }
+  html[data-xin-skin] .editor-tabs-container [data-xin-ov="l"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 22px) !important;
+    mask-image: linear-gradient(to right, transparent 0px, #000 22px) !important;
+  }
+  html[data-xin-skin] .editor-tabs-container [data-xin-ov="lr"] {
+    -webkit-mask-image: linear-gradient(to right, transparent 0px, #000 20px, #000 calc(100% - 20px), transparent 100%) !important;
+    mask-image: linear-gradient(to right, transparent 0px, #000 20px, #000 calc(100% - 20px), transparent 100%) !important;
+  }
 }
 html[data-xin-skin] .cm-editor .cm-panels-top,
 html[data-xin-skin] .cm-panels.cm-panels-top,
@@ -1706,42 +1717,39 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
 }
 
 /* Center Editor Overlaid Row 2 (.editor-tabs-container, top: 36px) & Row 3 (.cm-panels-top, top: 74px)
-   + Permanent Row 3 Backdrop Shelf (::before) so switching tabs never flashes white while CodeMirror swaps documents! */
+   + Permanent Row 3 Backdrop Shelf (#xin-row3-shelf) so switching tabs never flashes white while CodeMirror swaps documents! */
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container {
   position: relative !important;
   height: 100% !important;
   max-height: 100% !important;
   overflow: hidden !important;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
-  content: "" !important;
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) #xin-row3-shelf {
   position: absolute !important;
   top: 74px !important;
   left: 0 !important;
   right: 0 !important;
-  height: 37px !important;
+  height: 38px !important;
   background-color: var(--xs-bar) !important;
   border-bottom: 1px solid var(--xs-border) !important;
   z-index: 46 !important;
   pointer-events: none !important;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: layout paint style;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
-  transform: translate3d(0, var(--xin-hdr-y, 0px), 0) !important;
+html[data-xin-skin]:not([data-xin-touch-choreo="1"]) #xin-row3-shelf,
+html[data-xin-skin][data-xin-zen] #xin-row3-shelf,
+html[data-xin-skin][data-xin-history="1"] #xin-row3-shelf {
+  display: none !important;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
-  transform: none !important;
-}
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
-  transition: none !important;
-}
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease !important;
-}
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-container::before {
+html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) #xin-row3-shelf {
   opacity: 0 !important;
   transform: translate3d(0, -140px, 0) !important;
+}
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) .ide-redesign-toolbar {
+  background-color: var(--xs-bar) !important;
+  backface-visibility: hidden;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container {
   position: absolute !important;
@@ -1749,7 +1757,11 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   left: 0 !important;
   right: 0 !important;
   z-index: 48 !important;
+  background-color: var(--xs-bar) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content {
   position: absolute !important;
@@ -1768,6 +1780,8 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   background-color: var(--xs-bar) !important;
   border-bottom: 1px solid var(--xs-border) !important;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-scroller {
   height: 100% !important;
@@ -1802,7 +1816,11 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   left: 0 !important;
   right: 0 !important;
   z-index: 48 !important;
+  background-color: var(--xs-bar) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
   will-change: transform;
+  backface-visibility: hidden;
+  contain: layout style;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .new-logs-pane,
@@ -1812,67 +1830,10 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   box-sizing: border-box !important;
 }
 
-/* Continuous 1:1 GPU Compositor Transform Driven by --xin-hdr-y (0ms lag during finger drag!) */
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) .ide-redesign-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-kb-soft="true"]):not([data-xin-hdr-rest="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar {
-  transform: translate3d(0, var(--xin-hdr-y, 0px), 0) !important;
-}
-
-/* At rest (hdrOffset == 0): clear transform so Bootstrap/Popper dropdown menus have zero containing-block shift */
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) .ide-redesign-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-rest="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar {
-  transform: none !important;
-}
-
-/* Enable smooth 180ms magnetic snap ONLY on finger release / programmatic reset (never during active touch drag!) */
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) .ide-redesign-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-snap="1"]) #xin-mobile-tabbar {
-  transition: none !important;
-}
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] .ide-redesign-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-snap="1"] #xin-mobile-tabbar {
-  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease !important;
-}
-
-/* Fully tucked state: prevent hidden bars from intercepting taps near top/bottom edges */
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) .ide-redesign-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .editor-tabs-container,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor > .cm-panels.cm-panels-top,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-toolbar,
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-hdr-hidden="1"]:not([data-xin-kb-soft="true"]) #xin-mobile-tabbar {
-  pointer-events: none !important;
-  opacity: 0 !important;
-}
-
-/* Continuous 1:1 Bottom Floating Dock Coupling */
+/* Bottom Floating Dock Compositor Layer (driven directly on #xin-mobile-tabbar with zero :root style invalidation) */
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-kb-soft="true"]) #xin-mobile-tabbar {
   will-change: transform, opacity;
-  opacity: var(--xin-dock-op, 1) !important;
-}
-@media (max-width: 767.98px) {
-  html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-rest="1"]):not([data-xin-kb-soft="true"]) #xin-mobile-tabbar {
-    transform: translate3d(0, var(--xin-dock-y, 0px), 0) !important;
-  }
-}
-@media (min-width: 768px) and (max-width: 900px) {
-  html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-hdr-rest="1"]):not([data-xin-kb-soft="true"]) #xin-mobile-tabbar {
-    transform: translate3d(-50%, var(--xin-dock-y, 0px), 0) !important;
-  }
+  backface-visibility: hidden;
 }
 
 /* Soft-Keyboard Compact Single-Bar Mode inside Overlay Architecture (Row 2 pinned cleanly at top: 0 across all columns!) */
@@ -1977,11 +1938,15 @@ html[data-xin-skin] .ide-redesign-toolbar:has(.ide-redesign-toolbar-offline-indi
 html[data-xin-skin] .pdfViewer .page {
   contain: layout paint;
 }
-/* Suspend expensive dual-pass backdrop-filter blur sampling during active touch momentum scrolling on iPad/Phone */
-@media (pointer: coarse), (max-width: 1194px) {
-  html[data-xin-scrolling="1"] #xin-mobile-tabbar,
-  html[data-xin-scrolling="1"] #xin-kb-restore-pill,
-  html[data-xin-scrolling="1"] #xin-zen-exit {
+/* Permanently avoid expensive live backdrop-filter blur pass on mobile/touch floating bars */
+@media (pointer: coarse), (max-width: 900px) {
+  html[data-xin-skin] #xin-mobile-tabbar {
+    background-color: var(--xs-bar) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html[data-xin-skin] #xin-kb-restore-pill,
+  html[data-xin-skin] #xin-zen-exit {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }

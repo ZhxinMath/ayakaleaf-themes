@@ -80,14 +80,24 @@
     let lastVeScanTs = 0;
     function scheduleScan() {
       if (rafId || scrollThrottleTimer) return;
+      const now = performance.now();
+      // Never rewrite <style> / adoptedStyleSheets mid-flight while the 3 top bars are animating on GPU!
+      const animUntil = window.__xinHeaderAnimUntil || 0;
+      if (now < animUntil) {
+        scrollThrottleTimer = setTimeout(() => {
+          scrollThrottleTimer = 0;
+          scheduleScan();
+        }, Math.max(24, Math.ceil(animUntil - now + 12)));
+        return;
+      }
       // Coalesce rapid virtualized-DOM :nth-child updates during 120Hz momentum scrolling so adoptedStyleSheets doesn't thrash every frame!
-      if (document.documentElement.hasAttribute('data-xin-scrolling')) {
-        const elapsed = performance.now() - lastVeScanTs;
-        if (elapsed < 95) {
+      if (now < (window.__xinActiveScrollUntil || 0)) {
+        const elapsed = now - lastVeScanTs;
+        if (elapsed < 125) {
           scrollThrottleTimer = setTimeout(() => {
             scrollThrottleTimer = 0;
             scheduleScan();
-          }, 95 - elapsed);
+          }, 125 - elapsed);
           return;
         }
       }

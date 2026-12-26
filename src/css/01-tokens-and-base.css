@@ -751,11 +751,7 @@ html[data-xin-skin] .compile-button-group .compile-dropdown-toggle svg {
   justify-content: center !important;
 }
 
-/* 多标签页右边缘柔和渐隐 */
-html[data-xin-skin] .editor-tabs-row {
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
-  mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
-}
+/* 多标签页右边缘柔和渐隐由 [data-xin-ov] 按实际溢出动态挂载，默认不常驻开启 alpha mask FBO 以避免移动端合成开销 */
 
 /* 皮肤面板细节：复选框跟随主题色 + 名称与色点间距 */
 #xin-skin-panel #xs-compact {

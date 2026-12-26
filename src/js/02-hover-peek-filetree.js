@@ -1008,7 +1008,7 @@
     });
     document.addEventListener('scroll', (e) => {
       if (card.classList.contains('open') && !card.contains(e.target)) hideCard();
-    }, true);
+    }, { capture: true, passive: true });
 
     // Pre-index quietly 2.5s after opening project so first hover is 0ms instant!
     setTimeout(() => {
