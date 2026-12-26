@@ -800,8 +800,13 @@
 
     function setMobileTab(tab) {
       if (tab === 'split' && window.innerWidth < 768) tab = 'editor';
+      const prevPdfLayout = document.documentElement.getAttribute('data-xin-pdf-layout') || '';
       currentTab = tab;
       document.documentElement.setAttribute('data-xin-mtab', tab);
+      const pdfLayoutChanged = (tab === 'split' || tab === 'pdf') && tab !== prevPdfLayout;
+      if (tab === 'split' || tab === 'pdf') {
+        document.documentElement.setAttribute('data-xin-pdf-layout', tab);
+      }
       tabbar.querySelectorAll('.xmt-btn').forEach((b) => b.classList.toggle('active', b.dataset.mtab === tab));
       if (tab === 'files' || tab === 'ai') ensureRailPanelOpen(tab);
       if (tab === 'editor' || tab === 'split') scrollActiveEditorTabIntoView();
@@ -809,8 +814,10 @@
         const hideBtn = document.querySelector('#xin-latex-kb-bar .xlk-hide');
         if (hideBtn) hideBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       }
-      // Dispatch staggered resize events so CodeMirror & PDF.js recalculate full-pane width cleanly
-      [25, 140, 360, 700].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+      // Only notify window resize when PDF/Editor column width ratio actually changed (e.g. iPad 50/50 split <-> 100% full)
+      if (pdfLayoutChanged) {
+        [20, 140].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+      }
       if (tab === 'pdf' || tab === 'split') {
         setTimeout(() => {
           if (

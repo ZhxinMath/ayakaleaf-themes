@@ -6106,17 +6106,41 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     height: auto !important;
   }
 
-  /* Tab A: 编辑器单栏全屏 */
+  /* Tab A: 编辑器单栏全屏（右侧 PDF 面板移至屏外保活，保持 100% 原始宽高与滚动位置，切回 PDF 0ms 瞬开不重载） */
   html[data-xin-mobile="1"][data-xin-mtab="editor"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="rail-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="assistant-right-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="editor"] .ide-redesign-inner > :not([data-panel-id="ide-redesign-editor-and-pdf-panel"]),
-  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [data-resize-handle],
+  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [role="separator"] {
     display: none !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
+    display: flex !important;
+    flex-direction: column !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translate3d(-200vw, 0, 0) !important;
+    z-index: -1 !important;
+  }
+  @media (min-width: 768px) and (max-width: 900px) {
+    html[data-xin-mobile="1"][data-xin-pdf-layout="split"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
+      width: 50% !important;
+      max-width: 50% !important;
+    }
   }
   html[data-xin-mobile="1"][data-xin-mtab="editor"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-panel"] {
+    position: relative !important;
     display: flex !important;
     flex: 1 1 0% !important;
     width: 100% !important;
@@ -6162,13 +6186,28 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     border-left: 1px solid var(--xs-border) !important;
   }
 
-  /* Tab B: PDF 预览单栏 100% 全宽（消除内部固定 flex-basis 造成的右侧空白条，并保留内部 .pdfjs-viewer 纵向滚动） */
+  /* Tab B: PDF 预览单栏 100% 全宽（左侧编辑器移至屏外保活，外层 .pdfjs-viewer 严格 overflow:hidden，唯一滚动层收敛至 .pdfjs-viewer-inner） */
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="rail-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="assistant-right-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .ide-redesign-inner > :not([data-panel-id="ide-redesign-editor-and-pdf-panel"]),
-  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [data-resize-handle],
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [role="separator"] {
     display: none !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"] {
+    display: flex !important;
+    flex-direction: column !important;
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translate3d(-200vw, 0, 0) !important;
+    z-index: -1 !important;
   }
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
@@ -6177,6 +6216,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf.full-size,
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf-viewer:not(.hidden),
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .new-logs-pane:not(.hidden) {
+    position: relative !important;
     display: flex !important;
     flex-direction: column !important;
     flex: 1 1 0% !important;
@@ -6188,13 +6228,24 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     max-height: 100% !important;
   }
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdfjs-viewer {
+    position: relative !important;
     flex: 1 1 0% !important;
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
     min-height: 0 !important;
+    padding-top: 0 !important;
+    overflow: hidden !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdfjs-viewer .pdfjs-viewer-inner {
+    position: absolute !important;
+    inset: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
     overflow-y: auto !important;
     -webkit-overflow-scrolling: touch !important;
+    overscroll-behavior-y: contain !important;
   }
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] .pdf.full-size {
     position: relative !important;
@@ -6207,12 +6258,43 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     flex: 0 0 auto !important;
   }
 
-  /* Tab C: 目录（文件树）单栏 100% 全宽（显式隐藏 AI 面板，补齐 min-height: 0 保证底部不越界） */
-  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
+  /* Tab C: 目录（文件树）单栏 100% 全宽（编辑器与 PDF 屏外等宽保活，切回 0 重排） */
   html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="assistant-right-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="files"] #ide-rail-tabs-tabpane-workbench,
   html[data-xin-mobile="1"][data-xin-mtab="files"] [data-assistant-panel] {
     display: none !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner,
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner {
+    position: relative !important;
+  }
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="ide-redesign-editor-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-editor-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="ide-redesign-pdf-panel"],
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-pdf-panel"] {
+    display: flex !important;
+    flex-direction: column !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translate3d(-200vw, 0, 0) !important;
+    z-index: -1 !important;
+  }
+  @media (min-width: 768px) and (max-width: 900px) {
+    html[data-xin-mobile="1"][data-xin-pdf-layout="split"][data-xin-mtab="files"] [data-panel-id="ide-redesign-pdf-panel"],
+    html[data-xin-mobile="1"][data-xin-pdf-layout="split"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-pdf-panel"] {
+      width: 50% !important;
+      max-width: 50% !important;
+    }
   }
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner,
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
@@ -6235,7 +6317,6 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   }
 
   /* Tab D: AI 助手单栏 100% 全宽（完整传递 min-height: 0 + max-height: 100%，确保底部输入框 100% 停在底栏上方） */
-  html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="ide-redesign-editor-and-pdf-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="ai"] #ide-rail-tabs-tabpane-file-tree {
     display: none !important;
   }
@@ -10300,7 +10381,30 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   backface-visibility: hidden;
   contain: layout style;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin] .pdf-viewer .pdfjs-viewer.pdfjs-viewer-outer {
+  position: relative !important;
+  padding-top: 0 !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfjs-viewer-inner,
+html[data-xin-skin] .pdf-viewer .pdfjs-viewer .pdfjs-viewer-inner {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding-top: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+}
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer {
+  padding-top: 78px !important;
+}
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer .page:first-child {
+  margin-top: 4px !important;
+}
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .new-logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-logs {
@@ -10339,7 +10443,9 @@ html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([dat
   padding-top: 38px !important;
   scroll-padding-top: 50px !important;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer {
+  padding-top: 42px !important;
+}
 html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-logs {
   padding-top: 38px !important;
@@ -10414,7 +10520,23 @@ html[data-xin-skin] .ide-redesign-toolbar:has(.ide-redesign-toolbar-offline-indi
 
 /* === Section 16: GPU Compositor & Layout/Paint Containment Optimizations === */
 html[data-xin-skin] .pdfViewer .page {
-  contain: layout paint;
+  contain: layout style;
+}
+/* Eliminate iOS WebKit per-page offscreen GPU tile purges & CAShapeLayer mask/blur-shadow thrash when scrolling back up */
+@media (pointer: coarse), (max-width: 1100px) {
+  html[data-xin-skin] .pdf-viewer .pdfjs-viewer .annotationLayer,
+  html[data-xin-skin] .pdf-viewer .pdfjs-viewer .textLayer,
+  html[data-xin-skin] .pdfViewer .annotationLayer,
+  html[data-xin-skin] .pdfViewer .textLayer {
+    will-change: auto !important;
+  }
+  html[data-xin-skin] .pdfViewer .page,
+  html[data-xin-skin]:not([data-xin-mode="dark"])[data-xin-pdf-paper="1"] .pdfViewer .page,
+  html[data-xin-skin][data-xin-mode="dark"][data-xin-pdf-paper="1"] .pdfViewer .page {
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 2px !important;
+  }
 }
 /* Permanently avoid expensive live backdrop-filter blur pass on mobile/touch floating bars */
 @media (pointer: coarse), (max-width: 900px) {

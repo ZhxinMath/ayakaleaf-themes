@@ -1832,7 +1832,30 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   backface-visibility: hidden;
   contain: layout style;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin] .pdf-viewer .pdfjs-viewer.pdfjs-viewer-outer {
+  position: relative !important;
+  padding-top: 0 !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfjs-viewer-inner,
+html[data-xin-skin] .pdf-viewer .pdfjs-viewer .pdfjs-viewer-inner {
+  position: absolute !important;
+  inset: 0 !important;
+  top: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  padding-top: 0 !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch !important;
+  overscroll-behavior-y: contain !important;
+}
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer {
+  padding-top: 78px !important;
+}
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer .page:first-child {
+  margin-top: 4px !important;
+}
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .new-logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-logs {
@@ -1871,7 +1894,9 @@ html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([dat
   padding-top: 38px !important;
   scroll-padding-top: 50px !important;
 }
-html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer .pdfViewer {
+  padding-top: 42px !important;
+}
 html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"][data-xin-kb-soft="true"]:not([data-xin-kb-tools="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-logs {
   padding-top: 38px !important;
@@ -1946,7 +1971,23 @@ html[data-xin-skin] .ide-redesign-toolbar:has(.ide-redesign-toolbar-offline-indi
 
 /* === Section 16: GPU Compositor & Layout/Paint Containment Optimizations === */
 html[data-xin-skin] .pdfViewer .page {
-  contain: layout paint;
+  contain: layout style;
+}
+/* Eliminate iOS WebKit per-page offscreen GPU tile purges & CAShapeLayer mask/blur-shadow thrash when scrolling back up */
+@media (pointer: coarse), (max-width: 1100px) {
+  html[data-xin-skin] .pdf-viewer .pdfjs-viewer .annotationLayer,
+  html[data-xin-skin] .pdf-viewer .pdfjs-viewer .textLayer,
+  html[data-xin-skin] .pdfViewer .annotationLayer,
+  html[data-xin-skin] .pdfViewer .textLayer {
+    will-change: auto !important;
+  }
+  html[data-xin-skin] .pdfViewer .page,
+  html[data-xin-skin]:not([data-xin-mode="dark"])[data-xin-pdf-paper="1"] .pdfViewer .page,
+  html[data-xin-skin][data-xin-mode="dark"][data-xin-pdf-paper="1"] .pdfViewer .page {
+    overflow: visible !important;
+    box-shadow: none !important;
+    border-radius: 2px !important;
+  }
 }
 /* Permanently avoid expensive live backdrop-filter blur pass on mobile/touch floating bars */
 @media (pointer: coarse), (max-width: 900px) {

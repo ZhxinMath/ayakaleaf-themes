@@ -1539,7 +1539,7 @@
       if (cl) {
         if (cl.contains('cm-scroller') && !t.closest('.review-panel-mini, [data-assistant-panel]')) {
           kind = 1; // Main CodeMirror editor
-        } else if (t.hasAttribute('data-xin-scroll-pane') || cl.contains('pdfjs-viewer') || cl.contains('pdfViewer')) {
+        } else if (t.hasAttribute('data-xin-scroll-pane') || cl.contains('pdfjs-viewer-inner') || cl.contains('pdfjs-viewer') || cl.contains('pdfViewer')) {
           kind = 2; // PDF / Auxiliary preview pane
         } else if (t.closest && t.closest('.pdfjs-viewer') && t.scrollHeight > t.clientHeight + 40) {
           kind = 2;
@@ -2887,6 +2887,334 @@
   }
 
 
+  // --- Right PDF Instant Page-Retention, Smart Retina DPR & Lookahead Pre-Render Engine ---
+  function installPdfInstantRetentionEngine() {
+    if (window.__xinPdfRetentionInstalled) return;
+    window.__xinPdfRetentionInstalled = true;
+
+    const stats = (window.__xinPdfRetentionStats = {
+      patchedLib: false,
+      patchedViewer: false,
+      retainedEvictionsPrevented: 0,
+      forcedLRUReleases: 0,
+      recompileCleanups: 0,
+      lookaheadHits: 0,
+      fullPdfAutoFetched: 0,
+      residentPagesCount: 0,
+      dprCapApplied: 0
+    });
+
+    const residentPages = new Set();
+    let activeViewer = null;
+    let origPageDestroy = null;
+
+    function getResidentCap() {
+      if (document.documentElement.getAttribute('data-xin-datasaver') === 'true') return 18;
+      const coarse =
+        window.innerWidth <= 900 ||
+        (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+      return coarse ? 48 : 96;
+    }
+
+    function getVisibleIdSet(viewer) {
+      const ids = new Set();
+      try {
+        const vis = viewer && typeof viewer._getVisiblePages === 'function' ? viewer._getVisiblePages() : null;
+        if (vis && vis.ids) {
+          vis.ids.forEach((id) => ids.add(id));
+        }
+      } catch (_) {}
+      return ids;
+    }
+
+    function forceDestroyPage(pg) {
+      if (!pg || !origPageDestroy) return;
+      pg.__xinForceDestroy = true;
+      try {
+        origPageDestroy.call(pg);
+      } catch (_) {
+      } finally {
+        pg.__xinForceDestroy = false;
+      }
+    }
+
+    function evictExcessResidentPages(viewer) {
+      const cap = getResidentCap();
+      if (residentPages.size <= cap) {
+        stats.residentPagesCount = residentPages.size;
+        return;
+      }
+      const visIds = getVisibleIdSet(viewer || activeViewer);
+      for (const pg of residentPages) {
+        if (residentPages.size <= cap) break;
+        if (!pg) {
+          residentPages.delete(pg);
+          continue;
+        }
+        // Always pin Page 1 (top of manuscript) + protect currently visible pages & +/-1 immediate neighbors
+        if (pg.id === 1 || visIds.has(pg.id) || visIds.has(pg.id - 1) || visIds.has(pg.id + 1)) {
+          continue;
+        }
+        residentPages.delete(pg);
+        forceDestroyPage(pg);
+        stats.forcedLRUReleases++;
+      }
+      stats.residentPagesCount = residentPages.size;
+    }
+
+    function touchResidentPage(pg) {
+      if (!pg) return;
+      if (residentPages.has(pg)) residentPages.delete(pg);
+      residentPages.add(pg);
+      stats.residentPagesCount = residentPages.size;
+    }
+
+    function upgradeRenderingQueue(rq) {
+      if (!rq || typeof rq !== 'object') return;
+      const rqProto = Object.getPrototypeOf(rq);
+      if (!rqProto || rqProto.__xinLookaheadPatched || typeof rqProto.getHighestPriority !== 'function') return;
+      const origGetHP = rqProto.getHighestPriority;
+      rqProto.__xinLookaheadPatched = true;
+      rqProto.getHighestPriority = function (visible, views, scrolledDown, preRenderExtra, ignoreDetailCancel) {
+        const hit = origGetHP.call(this, visible, views, scrolledDown, preRenderExtra, ignoreDetailCancel);
+        if (hit) return hit;
+        if (document.documentElement.getAttribute('data-xin-datasaver') === 'true') return null;
+        if (!visible || !visible.first || !visible.last || !views || !views.length) return null;
+        const firstIdx = visible.first.id - 1;
+        const lastIdx = visible.last.id - 1;
+        const candidates = scrolledDown
+          ? [lastIdx + 2, firstIdx - 1, lastIdx + 3, firstIdx - 2, lastIdx + 4, firstIdx - 3]
+          : [firstIdx - 2, lastIdx + 1, firstIdx - 3, lastIdx + 2, firstIdx - 4, lastIdx + 3];
+        for (let i = 0; i < candidates.length; i++) {
+          const idx = candidates[i];
+          if (idx >= 0 && idx < views.length) {
+            const cand = views[idx];
+            if (cand && !this.isViewFinished(cand)) {
+              stats.lookaheadHits++;
+              return cand;
+            }
+          }
+        }
+        return null;
+      };
+    }
+
+    function upgradeViewerInstance(viewer) {
+      if (!viewer || typeof viewer !== 'object') return;
+      activeViewer = viewer;
+      viewer.enableDetailCanvas = false;
+      if (!viewer.maxCanvasPixels || viewer.maxCanvasPixels < 25165824) {
+        viewer.maxCanvasPixels = 25165824;
+      }
+      if (Array.isArray(viewer._pages)) {
+        for (let i = 0; i < viewer._pages.length; i++) {
+          const p = viewer._pages[i];
+          if (!p) continue;
+          p.enableDetailCanvas = false;
+          if (!p.maxCanvasPixels || p.maxCanvasPixels < 25165824) {
+            p.maxCanvasPixels = 25165824;
+          }
+          if (p.detailView) {
+            try { p.detailView.reset(); } catch (_) {}
+            p.detailView = null;
+          }
+          if (p.canvas) touchResidentPage(p);
+        }
+      }
+      if (viewer.renderingQueue) upgradeRenderingQueue(viewer.renderingQueue);
+    }
+
+    function scheduleFullPdfPreload(viewer, pdfDoc) {
+      if (!pdfDoc || typeof pdfDoc.getData !== 'function' || pdfDoc.__xinPreloadScheduled) return;
+      if (document.documentElement.getAttribute('data-xin-datasaver') === 'true') return;
+      pdfDoc.__xinPreloadScheduled = true;
+      const trigger = () => {
+        if (!viewer || viewer.pdfDocument !== pdfDoc) return;
+        if (document.documentElement.getAttribute('data-xin-datasaver') === 'true') return;
+        const startFetch = () => {
+          if (viewer.pdfDocument !== pdfDoc) return;
+          pdfDoc.getData().then(() => {
+            stats.fullPdfAutoFetched++;
+          }).catch(() => {});
+        };
+        if (typeof pdfDoc.getDownloadInfo === 'function') {
+          pdfDoc.getDownloadInfo().then((info) => {
+            if (!info || !info.length || info.length <= 45 * 1024 * 1024) {
+              startFetch();
+            }
+          }).catch(startFetch);
+        } else {
+          startFetch();
+        }
+      };
+      const readyPromise = viewer.onePageRendered || viewer.firstPagePromise;
+      if (readyPromise && typeof readyPromise.then === 'function') {
+        readyPromise.then(() => setTimeout(trigger, 220)).catch(() => setTimeout(trigger, 600));
+      } else {
+        setTimeout(trigger, 500);
+      }
+    }
+
+    function tryPatchPdfJs() {
+      try {
+        const lib = window.pdfjsLib;
+        if (lib && lib.OutputScale && !stats.patchedLib) {
+          Object.defineProperty(lib.OutputScale, 'pixelRatio', {
+            configurable: true,
+            get() {
+              const dpr = window.devicePixelRatio || 1;
+              const coarse =
+                window.innerWidth <= 900 ||
+                (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+              if (coarse && dpr > 2.25) {
+                stats.dprCapApplied = 2.25;
+                return 2.25;
+              }
+              stats.dprCapApplied = dpr;
+              return dpr;
+            }
+          });
+          stats.patchedLib = true;
+        }
+      } catch (_) {}
+
+      try {
+        const pv = window.pdfjsViewer;
+        const ViewerCtor = pv && pv.PDFViewer;
+        const PageCtor = pv && pv.PDFPageView;
+        if (ViewerCtor && PageCtor && !stats.patchedViewer) {
+          const ViewerProto = ViewerCtor.prototype;
+          const PageProto = PageCtor.prototype;
+          if (!ViewerProto || !PageProto) return;
+          stats.patchedViewer = true;
+
+          if (typeof PageProto.updateVisibleArea === 'function') {
+            PageProto.updateVisibleArea = function () {
+              if (this.detailView) {
+                try { this.detailView.reset(); } catch (_) {}
+                this.detailView = null;
+              }
+            };
+          }
+
+          if (typeof PageProto.draw === 'function') {
+            const origDraw = PageProto.draw;
+            PageProto.draw = function () {
+              this.enableDetailCanvas = false;
+              if (!this.maxCanvasPixels || this.maxCanvasPixels < 25165824) {
+                this.maxCanvasPixels = 25165824;
+              }
+              const res = origDraw.apply(this, arguments);
+              touchResidentPage(this);
+              evictExcessResidentPages(activeViewer);
+              if (res && typeof res.then === 'function') {
+                res.then(() => {
+                  if (this.canvas) {
+                    touchResidentPage(this);
+                    evictExcessResidentPages(activeViewer);
+                  }
+                }).catch(() => {});
+              }
+              return res;
+            };
+          }
+
+          if (typeof PageProto.destroy === 'function') {
+            origPageDestroy = PageProto.destroy;
+            PageProto.destroy = function () {
+              if (this.__xinForceDestroy) {
+                residentPages.delete(this);
+                stats.residentPagesCount = residentPages.size;
+                return origPageDestroy.apply(this, arguments);
+              }
+              if (this.canvas) {
+                stats.retainedEvictionsPrevented++;
+                touchResidentPage(this);
+                evictExcessResidentPages(activeViewer);
+                return;
+              }
+              residentPages.delete(this);
+              stats.residentPagesCount = residentPages.size;
+              return origPageDestroy.apply(this, arguments);
+            };
+          }
+
+          if (typeof ViewerProto.setDocument === 'function') {
+            const origSetDoc = ViewerProto.setDocument;
+            ViewerProto.setDocument = function (pdfDoc) {
+              if (this.pdfDocument && this.pdfDocument !== pdfDoc) {
+                if (Array.isArray(this._pages)) {
+                  for (let i = 0; i < this._pages.length; i++) {
+                    const oldPg = this._pages[i];
+                    if (oldPg && oldPg.canvas) forceDestroyPage(oldPg);
+                  }
+                }
+                for (const oldPg of Array.from(residentPages)) {
+                  forceDestroyPage(oldPg);
+                }
+                residentPages.clear();
+                stats.residentPagesCount = 0;
+                stats.recompileCleanups++;
+              }
+              upgradeViewerInstance(this);
+              const ret = origSetDoc.apply(this, arguments);
+              upgradeViewerInstance(this);
+              if (pdfDoc) scheduleFullPdfPreload(this, pdfDoc);
+              return ret;
+            };
+          }
+
+          if (typeof ViewerProto.update === 'function') {
+            const origUpdate = ViewerProto.update;
+            ViewerProto.update = function () {
+              if (activeViewer !== this || this.enableDetailCanvas !== false) {
+                upgradeViewerInstance(this);
+              }
+              try {
+                const vis = this._getVisiblePages();
+                if (vis && Array.isArray(vis.views)) {
+                  for (let i = 0; i < vis.views.length; i++) {
+                    const vw = vis.views[i] && vis.views[i].view;
+                    if (vw && vw.canvas) touchResidentPage(vw);
+                  }
+                }
+              } catch (_) {}
+              return origUpdate.apply(this, arguments);
+            };
+          }
+        }
+      } catch (_) {}
+    }
+
+    ['pdfjsLib', 'pdfjsViewer'].forEach((prop) => {
+      try {
+        if (window[prop]) return;
+        let val = window[prop];
+        Object.defineProperty(window, prop, {
+          configurable: true,
+          enumerable: true,
+          get() {
+            return val;
+          },
+          set(v) {
+            val = v;
+            if (typeof queueMicrotask === 'function') queueMicrotask(tryPatchPdfJs);
+            else Promise.resolve().then(tryPatchPdfJs);
+          }
+        });
+      } catch (_) {}
+    });
+
+    tryPatchPdfJs();
+    let tries = 0;
+    const pollId = setInterval(() => {
+      tryPatchPdfJs();
+      if ((stats.patchedLib && stats.patchedViewer) || ++tries > 40) {
+        clearInterval(pollId);
+      }
+    }, 300);
+  }
+
 
   function checkEditorTabAutoCenter() {
     const tabName = getActiveTabName();
@@ -2897,6 +3225,7 @@
   }
 
   function boot() {
+    installPdfInstantRetentionEngine();
     installTouchAppScrollChoreography();
     installEditorTabsEnhancer();
 
