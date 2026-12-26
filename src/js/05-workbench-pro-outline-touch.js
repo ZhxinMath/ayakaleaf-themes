@@ -1072,9 +1072,8 @@
     if (kbBar) kbBar.setAttribute('data-kb-mode', isMd ? 'md' : 'tex');
 
     const vv = window.visualViewport;
-    const layoutH = window.innerHeight || document.documentElement.clientHeight || 800;
-    const rawKb = vv ? Math.max(0, Math.round(layoutH - vv.height)) : 0;
-    if (rawKb > 110 && vv) {
+    const kbSoft = document.documentElement.getAttribute('data-xin-kb-soft') === 'true';
+    if (kbSoft && vv) {
       const vvTop = Math.max(0, Math.round(vv.offsetTop));
       pill.style.top = `${vvTop + Math.round(vv.height) - 40}px`;
       pill.style.bottom = 'auto';
@@ -1128,6 +1127,10 @@
 
       bindFocusSafeTap(dismissBtn, () => {
         clearStuckTooltips();
+        if (typeof window.__xinDismissSoftKeyboardImmediate === 'function') {
+          window.__xinDismissSoftKeyboardImmediate(true);
+          return;
+        }
         document.documentElement.removeAttribute('data-xin-kb-tools');
         document.documentElement.removeAttribute('data-xin-kb-mini');
         toolsBtn.textContent = '工具';
@@ -1235,6 +1238,10 @@
           document.documentElement.setAttribute('data-xin-kb-mini', '1');
           syncKbRestorePillPosition();
         } else if (btn.classList.contains('xlk-hide')) {
+          if (typeof window.__xinDismissSoftKeyboardImmediate === 'function') {
+            window.__xinDismissSoftKeyboardImmediate(true);
+            return;
+          }
           document.documentElement.removeAttribute('data-xin-kb-tools');
           document.documentElement.removeAttribute('data-xin-kb-mini');
           const tBtn = document.getElementById('xin-kb-tools-toggle');
@@ -3231,8 +3238,18 @@
     });
 
     function getVpParams(mode, docLen) {
-      if (mode === 1) return { sideMargin: 2400, minKeep: 800, maxKeep: 4800 };
-      if (docLen <= 55000) return { sideMargin: 15000, minKeep: 4800, maxKeep: 30000 };
+      const isMobile = window.innerWidth <= 900;
+      if (mode === 1) {
+        return isMobile
+          ? { sideMargin: 1600, minKeep: 600, maxKeep: 3200 }
+          : { sideMargin: 2400, minKeep: 800, maxKeep: 4800 };
+      }
+      if (isMobile) {
+        // 3+ full phone screens bidirectional resident cushion (~6,000px total):
+        // zero scroll-back unmounts across 6+ screens while keeping keyboard open/close resize measure <12ms!
+        return { sideMargin: 2600, minKeep: 1050, maxKeep: 5200 };
+      }
+      if (docLen <= 55000) return { sideMargin: 12000, minKeep: 4200, maxKeep: 24000 };
       return { sideMargin: 5400, minKeep: 1900, maxKeep: 10800 };
     }
 

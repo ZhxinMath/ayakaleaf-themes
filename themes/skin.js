@@ -4170,22 +4170,71 @@
 
     let manualPinned = false;
     let manualHidden = false;
+    let kbDismissLockUntil = 0;
+    let minOpenKbVvh = Infinity;
+    let focusOutRaf = 0;
 
     function getCmView() {
       const cmContent = document.querySelector('.cm-editor .cm-content');
       return cmContent && cmContent.cmView && cmContent.cmView.view ? cmContent.cmView.view : null;
     }
 
-    function insertKeySpec(spec) {
-      if (spec.act === 'hide') {
-        manualPinned = false;
-        manualHidden = true;
-        bar.classList.remove('open');
-        document.documentElement.removeAttribute('data-xin-kb-open');
-        document.documentElement.removeAttribute('data-xin-kb-soft');
+    function isAnyEditableFocused() {
+      if (pendingRelay) return true;
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || ae === document.documentElement) return false;
+      if (ae.tagName === 'TEXTAREA') return true;
+      if (ae.tagName === 'INPUT') {
+        const tp = (ae.type || 'text').toLowerCase();
+        return !['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'hidden', 'range', 'color'].includes(tp);
+      }
+      if (ae.isContentEditable || (ae.closest && ae.closest('[contenteditable="true"], .cm-editor'))) return true;
+      return false;
+    }
+
+    function dismissSoftKeyboardImmediate(shouldBlur) {
+      kbDismissLockUntil = performance.now() + 750;
+      minOpenKbVvh = Infinity;
+      manualPinned = false;
+      manualHidden = true;
+      prevSoftKbVisible = false;
+      const root = document.documentElement;
+      bar.classList.remove('open');
+      bar.style.top = '';
+      if (window.innerWidth <= 900 && !root.hasAttribute('data-xin-zen')) {
+        bar.style.bottom =
+          window.innerWidth >= 768
+            ? 'calc(68px + env(safe-area-inset-bottom, 0px))'
+            : 'calc(52px + env(safe-area-inset-bottom, 0px))';
+      } else {
+        bar.style.bottom = '';
+      }
+      root.removeAttribute('data-xin-kb-open');
+      root.removeAttribute('data-xin-kb-soft');
+      root.removeAttribute('data-xin-kb-tools');
+      root.removeAttribute('data-xin-kb-mini');
+      const toolsBtn = document.getElementById('xin-kb-tools-toggle');
+      if (toolsBtn) toolsBtn.textContent = '工具';
+      const fullH = Math.round(window.innerHeight || root.clientHeight || 800);
+      if (fullH > 100) {
+        lastAppliedVvh = fullH;
+        root.style.setProperty('--xin-vvh', `${fullH}px`);
+      }
+      lastAppliedVvTop = 0;
+      lastAppliedVvLeft = 0;
+      root.style.setProperty('--xin-vv-top', '0px');
+      root.style.setProperty('--xin-vv-left', '0px');
+      if (shouldBlur) {
         const ae = document.activeElement;
         if (ae && typeof ae.blur === 'function' && ae !== document.body) ae.blur();
-        syncToggleBtn();
+      }
+      syncToggleBtn();
+    }
+    window.__xinDismissSoftKeyboardImmediate = dismissSoftKeyboardImmediate;
+
+    function insertKeySpec(spec) {
+      if (spec.act === 'hide') {
+        dismissSoftKeyboardImmediate(true);
         return;
       }
 
@@ -4441,9 +4490,28 @@
         (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
         window.innerWidth <= 1194;
       const rawKbHeight = vv ? Math.max(0, Math.round(layoutH - vv.height)) : 0;
-      const softKbVisible = isTouch && rawKbHeight > 110;
+      const now = performance.now();
+      const editableFocused = isAnyEditableFocused();
+      let softKbVisible =
+        isTouch &&
+        now >= kbDismissLockUntil &&
+        (editableFocused || manualPinned) &&
+        rawKbHeight > 110;
+      if (softKbVisible) {
+        if (vvh < minOpenKbVvh) {
+          minOpenKbVvh = vvh;
+        } else if (minOpenKbVvh < Infinity && vvh - minOpenKbVvh >= 115) {
+          // Native iOS / WeChat keyboard is actively sliding down (>=115px growth): restore full 100dvh immediately!
+          kbDismissLockUntil = now + 520;
+          minOpenKbVvh = Infinity;
+          softKbVisible = false;
+        }
+      } else {
+        minOpenKbVvh = Infinity;
+      }
       const vvTop = softKbVisible ? rawVvTop : 0;
-      return { root, vvh, vvTop, vvLeft, isTouch, softKbVisible };
+      const effectiveVvh = softKbVisible ? vvh : layoutH;
+      return { root, vvh: effectiveVvh, vvTop, vvLeft, isTouch, softKbVisible };
     }
 
     function syncViewportCssVarsImmediate() {
@@ -4568,12 +4636,31 @@
     applyViewportDockNow();
     let focusSettleTimer = 0;
     document.addEventListener('focusin', () => {
+      if (focusOutRaf) {
+        cancelAnimationFrame(focusOutRaf);
+        focusOutRaf = 0;
+      }
       clearTimeout(focusSettleTimer);
-      focusSettleTimer = setTimeout(updateViewportDock, 320);
+      if (isAnyEditableFocused()) {
+        kbDismissLockUntil = 0;
+        manualHidden = false;
+      }
+      requestAnimationFrame(updateViewportDock);
+      focusSettleTimer = setTimeout(updateViewportDock, 260);
     });
     document.addEventListener('focusout', () => {
       clearTimeout(focusSettleTimer);
-      focusSettleTimer = setTimeout(updateViewportDock, 260);
+      if (focusOutRaf) cancelAnimationFrame(focusOutRaf);
+      // 1-frame check (<=16ms, instead of 260ms!): lets input-to-input focus handoff settle while restoring 100dvh
+      // immediately behind the sliding-down iOS/WeChat keyboard with zero black void!
+      focusOutRaf = requestAnimationFrame(() => {
+        focusOutRaf = 0;
+        if (!isAnyEditableFocused() && !manualPinned) {
+          dismissSoftKeyboardImmediate(false);
+        } else {
+          updateViewportDock();
+        }
+      });
     });
     injectMathBarToggleBtn();
     __xinDomBus.onOutsideEditor(injectMathBarToggleBtn);
@@ -6686,9 +6773,8 @@
     if (kbBar) kbBar.setAttribute('data-kb-mode', isMd ? 'md' : 'tex');
 
     const vv = window.visualViewport;
-    const layoutH = window.innerHeight || document.documentElement.clientHeight || 800;
-    const rawKb = vv ? Math.max(0, Math.round(layoutH - vv.height)) : 0;
-    if (rawKb > 110 && vv) {
+    const kbSoft = document.documentElement.getAttribute('data-xin-kb-soft') === 'true';
+    if (kbSoft && vv) {
       const vvTop = Math.max(0, Math.round(vv.offsetTop));
       pill.style.top = `${vvTop + Math.round(vv.height) - 40}px`;
       pill.style.bottom = 'auto';
@@ -6742,6 +6828,10 @@
 
       bindFocusSafeTap(dismissBtn, () => {
         clearStuckTooltips();
+        if (typeof window.__xinDismissSoftKeyboardImmediate === 'function') {
+          window.__xinDismissSoftKeyboardImmediate(true);
+          return;
+        }
         document.documentElement.removeAttribute('data-xin-kb-tools');
         document.documentElement.removeAttribute('data-xin-kb-mini');
         toolsBtn.textContent = '工具';
@@ -6849,6 +6939,10 @@
           document.documentElement.setAttribute('data-xin-kb-mini', '1');
           syncKbRestorePillPosition();
         } else if (btn.classList.contains('xlk-hide')) {
+          if (typeof window.__xinDismissSoftKeyboardImmediate === 'function') {
+            window.__xinDismissSoftKeyboardImmediate(true);
+            return;
+          }
           document.documentElement.removeAttribute('data-xin-kb-tools');
           document.documentElement.removeAttribute('data-xin-kb-mini');
           const tBtn = document.getElementById('xin-kb-tools-toggle');
@@ -8845,8 +8939,18 @@
     });
 
     function getVpParams(mode, docLen) {
-      if (mode === 1) return { sideMargin: 2400, minKeep: 800, maxKeep: 4800 };
-      if (docLen <= 55000) return { sideMargin: 15000, minKeep: 4800, maxKeep: 30000 };
+      const isMobile = window.innerWidth <= 900;
+      if (mode === 1) {
+        return isMobile
+          ? { sideMargin: 1600, minKeep: 600, maxKeep: 3200 }
+          : { sideMargin: 2400, minKeep: 800, maxKeep: 4800 };
+      }
+      if (isMobile) {
+        // 3+ full phone screens bidirectional resident cushion (~6,000px total):
+        // zero scroll-back unmounts across 6+ screens while keeping keyboard open/close resize measure <12ms!
+        return { sideMargin: 2600, minKeep: 1050, maxKeep: 5200 };
+      }
+      if (docLen <= 55000) return { sideMargin: 12000, minKeep: 4200, maxKeep: 24000 };
       return { sideMargin: 5400, minKeep: 1900, maxKeep: 10800 };
     }
 

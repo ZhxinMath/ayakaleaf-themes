@@ -299,22 +299,71 @@
 
     let manualPinned = false;
     let manualHidden = false;
+    let kbDismissLockUntil = 0;
+    let minOpenKbVvh = Infinity;
+    let focusOutRaf = 0;
 
     function getCmView() {
       const cmContent = document.querySelector('.cm-editor .cm-content');
       return cmContent && cmContent.cmView && cmContent.cmView.view ? cmContent.cmView.view : null;
     }
 
-    function insertKeySpec(spec) {
-      if (spec.act === 'hide') {
-        manualPinned = false;
-        manualHidden = true;
-        bar.classList.remove('open');
-        document.documentElement.removeAttribute('data-xin-kb-open');
-        document.documentElement.removeAttribute('data-xin-kb-soft');
+    function isAnyEditableFocused() {
+      if (pendingRelay) return true;
+      const ae = document.activeElement;
+      if (!ae || ae === document.body || ae === document.documentElement) return false;
+      if (ae.tagName === 'TEXTAREA') return true;
+      if (ae.tagName === 'INPUT') {
+        const tp = (ae.type || 'text').toLowerCase();
+        return !['button', 'checkbox', 'radio', 'submit', 'reset', 'file', 'hidden', 'range', 'color'].includes(tp);
+      }
+      if (ae.isContentEditable || (ae.closest && ae.closest('[contenteditable="true"], .cm-editor'))) return true;
+      return false;
+    }
+
+    function dismissSoftKeyboardImmediate(shouldBlur) {
+      kbDismissLockUntil = performance.now() + 750;
+      minOpenKbVvh = Infinity;
+      manualPinned = false;
+      manualHidden = true;
+      prevSoftKbVisible = false;
+      const root = document.documentElement;
+      bar.classList.remove('open');
+      bar.style.top = '';
+      if (window.innerWidth <= 900 && !root.hasAttribute('data-xin-zen')) {
+        bar.style.bottom =
+          window.innerWidth >= 768
+            ? 'calc(68px + env(safe-area-inset-bottom, 0px))'
+            : 'calc(52px + env(safe-area-inset-bottom, 0px))';
+      } else {
+        bar.style.bottom = '';
+      }
+      root.removeAttribute('data-xin-kb-open');
+      root.removeAttribute('data-xin-kb-soft');
+      root.removeAttribute('data-xin-kb-tools');
+      root.removeAttribute('data-xin-kb-mini');
+      const toolsBtn = document.getElementById('xin-kb-tools-toggle');
+      if (toolsBtn) toolsBtn.textContent = '工具';
+      const fullH = Math.round(window.innerHeight || root.clientHeight || 800);
+      if (fullH > 100) {
+        lastAppliedVvh = fullH;
+        root.style.setProperty('--xin-vvh', `${fullH}px`);
+      }
+      lastAppliedVvTop = 0;
+      lastAppliedVvLeft = 0;
+      root.style.setProperty('--xin-vv-top', '0px');
+      root.style.setProperty('--xin-vv-left', '0px');
+      if (shouldBlur) {
         const ae = document.activeElement;
         if (ae && typeof ae.blur === 'function' && ae !== document.body) ae.blur();
-        syncToggleBtn();
+      }
+      syncToggleBtn();
+    }
+    window.__xinDismissSoftKeyboardImmediate = dismissSoftKeyboardImmediate;
+
+    function insertKeySpec(spec) {
+      if (spec.act === 'hide') {
+        dismissSoftKeyboardImmediate(true);
         return;
       }
 
@@ -570,9 +619,28 @@
         (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
         window.innerWidth <= 1194;
       const rawKbHeight = vv ? Math.max(0, Math.round(layoutH - vv.height)) : 0;
-      const softKbVisible = isTouch && rawKbHeight > 110;
+      const now = performance.now();
+      const editableFocused = isAnyEditableFocused();
+      let softKbVisible =
+        isTouch &&
+        now >= kbDismissLockUntil &&
+        (editableFocused || manualPinned) &&
+        rawKbHeight > 110;
+      if (softKbVisible) {
+        if (vvh < minOpenKbVvh) {
+          minOpenKbVvh = vvh;
+        } else if (minOpenKbVvh < Infinity && vvh - minOpenKbVvh >= 115) {
+          // Native iOS / WeChat keyboard is actively sliding down (>=115px growth): restore full 100dvh immediately!
+          kbDismissLockUntil = now + 520;
+          minOpenKbVvh = Infinity;
+          softKbVisible = false;
+        }
+      } else {
+        minOpenKbVvh = Infinity;
+      }
       const vvTop = softKbVisible ? rawVvTop : 0;
-      return { root, vvh, vvTop, vvLeft, isTouch, softKbVisible };
+      const effectiveVvh = softKbVisible ? vvh : layoutH;
+      return { root, vvh: effectiveVvh, vvTop, vvLeft, isTouch, softKbVisible };
     }
 
     function syncViewportCssVarsImmediate() {
@@ -697,12 +765,31 @@
     applyViewportDockNow();
     let focusSettleTimer = 0;
     document.addEventListener('focusin', () => {
+      if (focusOutRaf) {
+        cancelAnimationFrame(focusOutRaf);
+        focusOutRaf = 0;
+      }
       clearTimeout(focusSettleTimer);
-      focusSettleTimer = setTimeout(updateViewportDock, 320);
+      if (isAnyEditableFocused()) {
+        kbDismissLockUntil = 0;
+        manualHidden = false;
+      }
+      requestAnimationFrame(updateViewportDock);
+      focusSettleTimer = setTimeout(updateViewportDock, 260);
     });
     document.addEventListener('focusout', () => {
       clearTimeout(focusSettleTimer);
-      focusSettleTimer = setTimeout(updateViewportDock, 260);
+      if (focusOutRaf) cancelAnimationFrame(focusOutRaf);
+      // 1-frame check (<=16ms, instead of 260ms!): lets input-to-input focus handoff settle while restoring 100dvh
+      // immediately behind the sliding-down iOS/WeChat keyboard with zero black void!
+      focusOutRaf = requestAnimationFrame(() => {
+        focusOutRaf = 0;
+        if (!isAnyEditableFocused() && !manualPinned) {
+          dismissSoftKeyboardImmediate(false);
+        } else {
+          updateViewportDock();
+        }
+      });
     });
     injectMathBarToggleBtn();
     __xinDomBus.onOutsideEditor(injectMathBarToggleBtn);
