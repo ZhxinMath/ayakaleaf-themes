@@ -3934,20 +3934,29 @@
       }
     }
 
-    // Intercept Overleaf background auto-compile requests ONLY when Data-Saver is ON and user didn't click Recompile
+    // Intercept Overleaf background auto-compile requests ONLY when Data-Saver is ON, a PDF is already rendered, and user didn't trigger Recompile / PDF view
     let manualCompileAllowedUntil = 0;
-    document.addEventListener('pointerdown', (e) => {
-      const btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
-      if (btn) {
-        const txt = (btn.textContent || '') + ' ' + (btn.getAttribute('aria-label') || '');
-        if (/编译|Recompile|#xin-zen-compile/i.test(txt) || btn.id === 'xin-zen-compile') {
-          manualCompileAllowedUntil = Date.now() + 5000;
-        }
+    const armManualCompileWindow = (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('button, a, .compile-button-group') : null;
+      if (!btn) return;
+      if (
+        btn.matches('.compile-button, .compile-button-group, [data-mtab="pdf"], [data-xin-switch-pdf-btn], #xin-synctex-to-pdf, #xin-zen-compile') ||
+        btn.closest('.compile-button-group')
+      ) {
+        manualCompileAllowedUntil = Date.now() + 15000;
+        return;
       }
-    }, true);
+      const txt = (btn.textContent || '') + ' ' + (btn.getAttribute('aria-label') || '');
+      if (/编译|Recompile|PDF/i.test(txt)) {
+        manualCompileAllowedUntil = Date.now() + 15000;
+      }
+    };
+    document.addEventListener('touchstart', armManualCompileWindow, { capture: true, passive: true });
+    document.addEventListener('pointerdown', armManualCompileWindow, true);
+    document.addEventListener('click', armManualCompileWindow, true);
     document.addEventListener('keydown', (e) => {
       if ((e.ctrlKey || e.metaKey) && (e.key === 's' || e.key === 'S' || e.key === 'Enter')) {
-        manualCompileAllowedUntil = Date.now() + 5000;
+        manualCompileAllowedUntil = Date.now() + 15000;
       }
     }, true);
 
@@ -3961,10 +3970,11 @@
             method === 'POST' &&
             /\/project\/[a-f0-9]{24}\/compile\b/i.test(url) &&
             document.documentElement.getAttribute('data-xin-datasaver') === 'true' &&
-            Date.now() > manualCompileAllowedUntil
+            Date.now() > manualCompileAllowedUntil &&
+            Boolean(document.querySelector('.pdfViewer canvas'))
           ) {
-            let bodyStr = typeof (init && init.body) === 'string' ? init.body : '';
-            if (bodyStr.includes('"autoCompile":true') || bodyStr.includes('auto')) {
+            const bodyStr = typeof (init && init.body) === 'string' ? init.body : '';
+            if (/"autoCompile"\s*:\s*true/i.test(bodyStr)) {
               return Promise.resolve(new Response(JSON.stringify({ status: 'autocompile-paused-by-datasaver' }), {
                 status: 200,
                 headers: { 'Content-Type': 'application/json' }
@@ -4645,7 +4655,19 @@
         if (hideBtn) hideBtn.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
       }
       // Dispatch staggered resize events so CodeMirror & PDF.js recalculate full-pane width cleanly
-      [30, 160, 380].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+      [25, 140, 360, 700].forEach((ms) => setTimeout(() => window.dispatchEvent(new Event('resize')), ms));
+      if (tab === 'pdf' || tab === 'split') {
+        setTimeout(() => {
+          if (
+            !document.documentElement.hasAttribute('data-xin-right-pane') &&
+            !document.querySelector('.pdfViewer canvas') &&
+            !document.querySelector('.compile-button.button-loading')
+          ) {
+            const cBtn = document.querySelector('.toolbar-pdf .compile-button-group .compile-button, .toolbar-pdf .compile-button');
+            if (cBtn && typeof cBtn.click === 'function') cBtn.click();
+          }
+        }, 220);
+      }
     }
     window.__xinSetMobileTab = setMobileTab;
     window.__xinEnsureRailPanelOpen = ensureRailPanelOpen;

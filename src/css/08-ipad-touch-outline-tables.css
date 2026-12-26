@@ -966,25 +966,43 @@ html[data-xin-skin] .toolbar-pdf .toolbar-pdf-right {
   min-width: max-content !important;
   margin-left: 0 !important;
 }
-/* Responsive PDF toolbar container rules so narrow right panes never overlap or clip zoom% */
-@container (max-width: 455px) {
+/* Responsive PDF toolbar container rules so narrow right panes & iPhone viewports never overlap or clip zoom% */
+html[data-xin-skin] .toolbar-pdf,
+html[data-xin-skin] .pdf-toolbar {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: none !important;
+  flex-wrap: nowrap !important;
+}
+html[data-xin-skin] .toolbar-pdf::-webkit-scrollbar,
+html[data-xin-skin] .pdf-toolbar::-webkit-scrollbar {
+  display: none !important;
+}
+@container (max-width: 480px) {
   html[data-xin-skin] .toolbar-pdf {
     padding: 0 6px !important;
+    gap: 3px !important;
   }
   html[data-xin-skin] .toolbar-pdf .toolbar-pdf-left {
     gap: 2px !important;
   }
-  html[data-xin-skin] #xin-pdf-paper-toggle {
-    padding: 0 7px !important;
-    margin: 0 2px !important;
-  }
-}
-@container (max-width: 415px) {
   html[data-xin-skin] #xin-pdf-paper-toggle > span.xpp-lbl {
     display: none !important;
   }
   html[data-xin-skin] #xin-pdf-paper-toggle {
     padding: 0 6.5px !important;
+    margin: 0 1px !important;
+  }
+}
+@container (max-width: 445px) {
+}
+@media (max-width: 560px) {
+  html[data-xin-skin] #xin-pdf-paper-toggle > span.xpp-lbl {
+    display: none !important;
+  }
+  html[data-xin-skin] #xin-pdf-paper-toggle {
+    padding: 0 6.5px !important;
+    margin: 0 1px !important;
   }
 }
 @container (max-width: 385px) {
@@ -1787,6 +1805,7 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
   will-change: transform;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdfjs-viewer,
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .new-logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .logs-pane,
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .pdf-logs {
   padding-top: 74px !important;
