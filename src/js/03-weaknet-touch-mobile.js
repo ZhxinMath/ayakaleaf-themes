@@ -9,17 +9,18 @@
       }
     } catch (_) {}
 
-    // Ensure viewport meta exists with viewport-fit=cover on every route (Overleaf IDE omits viewport meta on /project/:id)
+    // Ensure single locked viewport meta with maximum-scale=1.0, user-scalable=no, viewport-fit=cover (prevents iPhone focus auto-zoom on CodeMirror contenteditable)
     try {
-      let vp = document.querySelector('meta[name="viewport"]');
-      if (!vp) {
-        vp = document.createElement('meta');
+      const VP_LOCK = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+      const vps = document.querySelectorAll('meta[name="viewport"]');
+      if (vps.length === 0) {
+        const vp = document.createElement('meta');
         vp.name = 'viewport';
-        document.head.appendChild(vp);
-      }
-      const curVp = vp.getAttribute('content') || '';
-      if (!curVp.includes('viewport-fit=cover')) {
-        vp.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover');
+        vp.setAttribute('content', VP_LOCK);
+        document.head.insertBefore(vp, document.head.firstChild);
+      } else {
+        vps[0].setAttribute('content', VP_LOCK);
+        for (let i = 1; i < vps.length; i++) vps[i].remove();
       }
     } catch (_) {}
 

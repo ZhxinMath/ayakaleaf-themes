@@ -1627,8 +1627,18 @@ html[data-xin-skin] #xin-ios-kb-relay,
   pointer-events: none !important;
   z-index: 1 !important;
 }
-/* Prevent iOS / iPadOS WebKit (<16px font) auto-zoom & viewport focus-pan bounce across ALL iPad Portrait & Landscape widths! */
+/* Prevent iOS / iPadOS WebKit (<16px font) auto-zoom, double-tap smart-zoom & viewport focus-pan bounce! */
 @supports (-webkit-touch-callout: none) {
+  html[data-xin-skin] .ide-redesign-main,
+  html[data-xin-skin] .cm-editor,
+  html[data-xin-skin] .cm-scroller,
+  html[data-xin-skin] .cm-content,
+  html[data-xin-skin] .ide-redesign-toolbar,
+  html[data-xin-skin] .editor-tabs-container,
+  html[data-xin-skin] .ol-cm-toolbar,
+  html[data-xin-skin] #xin-mobile-tabbar {
+    touch-action: manipulation;
+  }
   html[data-xin-skin] [data-assistant-panel] [data-chat-input] textarea,
   html[data-xin-skin] [data-assistant-panel] textarea.form-control,
   html[data-xin-skin] input[type="text"],

@@ -1,6 +1,6 @@
 {
-  "version": "edea0258",
-  "builtAt": "2026-12-26T15:38:59.996Z",
+  "version": "9341bed0",
+  "builtAt": "2026-12-26T15:46:53.967Z",
   "cssModules": [
     "01-tokens-and-base.css",
     "02-ai-zen-and-dock.css",
@@ -21,8 +21,8 @@
     "06-template-hub.js"
   ],
   "sizes": {
-    "skin.css": 460723,
-    "skin.js": 393494,
+    "skin.css": 461057,
+    "skin.js": 394398,
     "ai-history.js": 96683
   }
 }

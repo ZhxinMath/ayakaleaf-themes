@@ -2,6 +2,21 @@
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
   const VE_CHUNK_VER = 'v=xin5';
+  // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
+  // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
+  try {
+    const VP_LOCK = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover';
+    const vps = document.head ? document.head.querySelectorAll('meta[name="viewport"]') : [];
+    if (vps.length > 0) {
+      vps[0].setAttribute('content', VP_LOCK);
+      for (let i = 1; i < vps.length; i++) vps[i].remove();
+    } else if (document.head) {
+      const vp = document.createElement('meta');
+      vp.name = 'viewport';
+      vp.content = VP_LOCK;
+      document.head.insertBefore(vp, document.head.firstChild);
+    }
+  } catch (_) {}
   if (typeof HTMLHeadElement !== 'undefined' && HTMLHeadElement.prototype) {
     const headProto = HTMLHeadElement.prototype;
     const origHeadAppend = headProto.appendChild;
