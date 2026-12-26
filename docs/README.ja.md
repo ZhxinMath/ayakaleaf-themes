@@ -8,9 +8,9 @@
   <a href="./README.de.md">Deutsch</a>
 </p>
 
-セルフホスト型 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 向けの**非侵襲（Non-Invasive）学術 LaTeX 執筆ワークベンチ・AI アシスタント拡張・iPad/モバイル弱回線最適化スイート**です。
+セルフホスト型 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 向けの**非侵襲（Non-Invasive）学術 LaTeX 執筆ワークベンチ・AI アシスタント深層拡張・iPad / モバイル 120Hz ネイティブ級タッチ最適化スイート**です。
 
-巨大な上流 Overleaf リポジトリをフォークしたり、数十分かかる Webpack ビルドをやり直す必要はありません。**「`< 1秒` の軽量 Docker Overlay + Nginx `sub_filter` 動的注入」** という二層分離アーキテクチャにより、**科学的に較正された 8 種類の防眩アイケアテーマ、ビジュアルモードの定理/証明カラーカードと `0ms` 三層キャッシュ、数式・文献のファイル横断ホバープレビュー、AI チャット履歴の MongoDB 永続化とコンパイルエラー 1 クリック AI 診断、iPad 弱回線時の自動下書き保護、HoL ブロッキングを防ぐ二系統伝送、そして 4 層の公開サーバーセキュリティ強化**を即座に導入できます。
+巨大な上流 Overleaf リポジトリをフォークしたり、数十分かかる Webpack ビルドをやり直す必要はありません。**「`< 1秒` の軽量 Docker Overlay + Nginx `sub_filter` 動的注入」** という二層分離アーキテクチャにより、**科学的に較正された 8 種類の防眩アイケアテーマ、8 種の標準テンプレートと MongoDB 個人テンプレート保存を備えた学術テンプレートライブラリ、MathJax 数式リアルタイム描画対応のフルハイト学術アウトライン、ビジュアルモードの定理カラーカードと出版品質の `booktabs` 三線表組版、数式・文献のファイル横断ホバープレビューと 1 クリックジャンプ、AI チャット履歴の MongoDB 永続化・1M コンテキスト圧縮・エラー 1 クリック診断、iPad 120Hz 指追従スクロールとゼロジャンプ仮想キーボード中継、HoL ブロッキングを防ぐ二系統伝送、そして 4 層の公開サーバーセキュリティ強化**を即座に導入できます。
 
 ---
 
@@ -35,29 +35,32 @@
 **WCAG / APCA コントラスト基準およびハレーション防止（Anti-Halation）設計**に基づき、長時間の数式・論文執筆でも目が疲れにくい **ライト 4 種 + ダーク 4 種** を厳選収録（ワンクリックで標準デザインへ復帰可能）：
 - **ライト・アイケア（4 種）**：`Parchment Ivory`（微暖色の羊皮紙）、`Flexoki Paper`（温かみのある書籍紙と墨色）、`Graphite Cool`（モダンな冷灰紙）、`E-Ink Monochrome`（彩度ゼロの電子ペーパー風）；
 - **ダーク・防眩（4 種）**：`Everforest Dark`（目に優しい深い森の緑）、`Obsidian Gold`（落ち着いた黒曜石と暗金）、`Nord Ice`（北欧の氷青色）、`Flexoki Dark`（暖炭ダーク）；
-- **OS 昼夜連動 & 4 段階 PDF フィルター**：システムのダークモード自動追従に加え、**PDF プレビュー用アイケアフィルター**（`純白` / `微暖` / `セピア` / `ダーク反転`、テーマ連動対応）を搭載；
-- **学術デュアルフォント設計**：UI・本文には `Inter`、LaTeX ソース・ファイル名・行番号・ラベルピル・ショートカットには等幅の `DM Mono` を適用し、エディタから `/project`、`/user/settings`、`/admin` 管理画面まで一貫した美しさを提供します。
+- **OS 昼夜連動 & PDF 紙色アイケア切替**：OS ダークモード追従に加え、PDF ツールバーの **`紙色 / 原色`** ワンタップ切替スイッチと **4 段階 PDF フィルター**（`純白` / `微暖` / `セピア` / `ダーク反転`）を搭載；
+- **学術デュアルフォント & ワークスペース洗練**：UI・本文には `Inter`、LaTeX ソース・ファイル名・行番号・参照ピルには等幅の `DM Mono` を適用（エディタ、`/project`、履歴差分、`/user/settings`、`/admin` を網羅）。複数ファイルタブのマウスホイール横スクロール＆アクティブタブ自動中央寄せ、1 タップ双方向 SyncTeX ボタン（**`PDF →`** / **`← ソース`**）を備えます。
 
-### 2. ビジュアル（可読）モードの定理ライトカード & `0ms` 三層キャッシュ
-- **定理・証明のカラーアクセントカード**：CodeMirror の DOM を破壊せず、`theorem`、`lemma`、`proposition`、`corollary`、`definition`、`remark`、`proof` 環境を左端に意味別カラー帯を持つ学術カードとして描画（行をクリックするとちらつきなく元の LaTeX コードに戻り、カーソルが離れると自動でカード表示に復帰）。`% !TeX root` や `\FloatBarrier` などの制御コマンドを控えめに表示し、`\label` / `\ref` / `\eqref` / `\cite` を洗練されたピルに統合します；
-- **数式・文献のファイル横断ホバー / タッププレビュー（Peek）**：`\ref`、`\eqref`、`\cite` ピルにマウスを重ねる（またはタップする）だけで、別ファイルにある対象数式の MathJax SVG、定理本文、`.bib`/`.bbl` 書誌情報をその場でポップアップ表示し、1 クリックで定義箇所へジャンプ可能；
-- **ベクター図版の高精細ライトボックス**：PDF・画像図版を全画面拡大プレビュー（ホイールズーム、ドラッグ移動、ピンチズーム対応）；
-- **L1 メモリ LRU + アイドル先読み + L2 IndexedDB 永続キャッシュ**：ビルド時の弾力的な AST パッチにより MathJax SVG と PDF 図版をローカルキャッシュ。長大な論文スクロール時の再描画ちらつきを解消し、iPad Safari のメモリ解放後も `0ms` で瞬時に復元します。
+### 2. 学術 LaTeX テンプレートライブラリ & フルハイト学術アウトライン Pro
+- **8 種の厳選学術 LaTeX テンプレート**：`/project` ダッシュボード上部、「新規プロジェクト作成」メニュー、およびエディタメニューに **`テンプレート庫`** を統合。`arXiv プレプリント`、`AMS 数学論文`、`NeurIPS / ICLR 機械学習会議`、`IEEEtran 二段組論文`、`中国語 / 中英バイリンガル XeLaTeX 論文`、`tcolorbox カラー定理講義ノート`、`16:9 モダン学術 Beamer スライド`、`自然科学長文レポート` を収録し、最適なコンパイラ（`pdflatex` / `xelatex`）とルート文書を自動設定して即座にプロジェクトを生成します；
+- **MongoDB 永続化カスタムテンプレート**：既存プロジェクトをワンクリックで「マイテンプレートとして保存」可能。`WorkbenchTemplateController.mjs` により外部デーモン不要で MongoDB `workbench_templates` コレクションへユーザー別に永続化されます；
+- **フルハイト学術アウトライン Pro**：左サイドバーで章節階層（`\section`〜`\subsubsection`）、定理・補題・証明ブロック、図表、数式ラベルをリアルタイム解析。見出し内の**インライン数式 MathJax SVG 描画**（**`数式`** 表示切替ボタン付き）、カーソル/スクロール連動ハイライト、iPad でのワンタップ移動に対応します。
 
-### 3. AI アシスタント深層統合（MongoDB 履歴永続化 + エラー 1 クリック診断）
-- **MongoDB によるデバイス横断の履歴保存**：`ユーザー + プロジェクト` 単位で会話を MongoDB（`workbench_threads`）へ自動保存。プロジェクトを開くと直近の会話を自動復元し、全文キーワード検索付きの **`履歴`** ドロワーと **`新規チャット`** ボタンを提供します；
-- **ストリーミング中断からの自動修復**：応答やツール呼び出し途中のリロードで生じる未完了 `tool_calls` や BSON `null` エラーを前後端で自動クレンジング；
-- **選択行バッジ・思考プロセスの自動折りたたみ・生ソースコピー**：質問時に選択していた `ファイル名 · X行目` を明示し、完了した推論ステップを自動で折りたたみ、Markdown + LaTeX 原文の 1 クリックコピーに対応；
-- **コンパイルログ刷新 & 1 クリック「AI 診断」**：ログパネルから `ファイル名 : 行番号` ピルを抽出し、各エラーカードに **`該当行へ移動`** と **`AI 診断`** ボタンを追加。エラー内容と該当 `.tex` ファイルの前後 `±8` 行の文脈を自動で AI に渡し修正案を提示します。
+### 3. ビジュアルモード定理カード・`booktabs` 学術三線表組版 & `0ms` 三層キャッシュ
+- **定理・証明のカラーアクセントカード**：CodeMirror の DOM を破壊せず、`theorem`、`lemma`、`proposition`、`corollary`、`definition`、`remark`、`proof` 環境を左端カラー帯付きの学術カードとして描画（行をクリックするとちらつきなく元の LaTeX コードに戻り、離れるとカードに復帰）；
+- **出版品質の `booktabs` 学術三線表組版**：ビジュアルモードの表プレビューを刷新し、**上下太罫・見出し中細罫の本格的な学術三線表**として描画。列幅の自動均等配分で潰れを防ぎ、表内の数値・数式を Latin Modern / MathJax セリフ体で統一するとともに、`\HFfit{...}` や `\resizebox{...}` などの外側ラッパーマクロを自動で折りたたみます；
+- **数式・文献のホバープレビュー & 即時定義ジャンプ**：`\ref`、`\eqref`、`\cite` ピルへのホバー（またはタップ）で数式 SVG・定理・`.bib` 書誌をその場でプレビューし、**`Ctrl / Cmd + クリック`**（または **`Alt + クリック`**）でファイルを横断して定義行へ瞬時にジャンプ可能；
+- **ベクター図版ライトボックス・右余白レビューカード（`✦ AI` 連携） & L1/L2 IndexedDB 永続キャッシュ**：PDF/画像の全画面ズーム表示、右余白を活用したレビューコメント表示と AI 修正連携、さらに iPad Safari のメモリ解放後も `0ms` で数式・図版を復元する IndexedDB キャッシュを搭載。
 
-### 4. Zen フルスクリーン集中モード（`Alt + Z`）& 下部二分割ドック
-- **Zen 集中モード（`Alt + Z`）**：周囲のメニューやサイドバーをすべて隠し、執筆に没頭できる広いキャンバスを展開（タイピング中は下部フローティング操作ピルが半透明化）；
-- **下部スプリットドック**：**AI アシスタント**をエディタ下部に配置したり、**第 2 ファイル参照ペイン**（序論・記号表・`.bib` 文献を下に並べながら本文を執筆）を開けます。
+### 4. AI アシスタント深層統合（MongoDB 履歴・1M コンテキスト圧縮・ログ 1 クリック診断）
+- **MongoDB 履歴永続化 & 長文コンテキスト自動圧縮**：`ユーザー + プロジェクト` 単位で会話を `workbench_threads` に保存し、全文検索付き **`履歴`** ドロワー、長文会話の自動要約圧縮（`/workbench/compact`）、サーバー側プロジェクト横断検索ツール（`ProjectServerTools.mjs`）、中断ストリームの自動修復を提供；
+- **コンパイルログ刷新 & 1 クリック「AI 診断」**：エラーカードから `ファイル名 : 行番号` を抽出し、エラー出力と前後 `±8` 行の `.tex` 文脈をワンクリックで AI に送信して修正案を提示します。
 
-### 5. iPad 弱回線ガード & モバイル/タブレット最適タッチ UI
-- **高圧縮 Gzip + PWA スタンドアロン + Service Worker オフラインシェル**：フロントエンド転送量を約 `78%` 削減し、`15MB+` の静的エンジンをローカルキャッシュ；
-- **弱回線データセーバー & オフライン自動下書きスナップショット**：回線切断中に編集を続けても `localStorage` へ即座に自動退避（`pagehide` 強制保存および `Alt + Shift + D` 手動保存対応）。再接続時にサーバー側が古い場合、**行単位の差分プレビュー（`- / +`）** と **1 クリック復元（`Ctrl + Z` 対応）** バナーを表示します；
-- **ソフトキーボード吸着型 LaTeX 記号バー（`∑`） & 3 段階レスポンシブナビゲーション**：スマートフォン（`< 768px` 下部 4 タブ）、iPad 縦画面（`768–900px` 50/50 分割対応 iPadOS Dock）、iPad 横画面（`901–1180px`）に完全対応。
+### 5. Zen 集中モード・iPad 120Hz ネイティブ級タッチ UI & 365 日ログイン維持
+- **Zen 集中モード（`Alt + Z`） & 下部スプリットドック**：外周 UI を隠した没入執筆と、下部への AI アシスタント／第 2 参照ファイル（`.tex` / `.bib`）分割ドック；
+- **iPad / スマホ 120Hz 指追従スクロール収納（App Scroll Choreography）**：本文や PDF の上下スクロールに連動し、上部 3 段バーと下部フローティング Dock が指の移動量 `1:1` で GPU レイヤー上を滑らかに収納・展開（指を離すとマグネットスナップ）；
+- **1 画面純記号クイックバー & ゼロジャンプ仮想キーボード中継**：
+  - ソフトキーボード表示時は上部に **`ツール | 完了 ▾`** バーのみを固定し、横スクロール不要・誤タップ防止の**高頻度純記号バー**（ワンタップで **`カプセル`** 最小化可能）を表示；
+  - iOS / iPadOS 専用の不可視フォーカス中継（`#xin-ios-kb-relay`、IME 変換イベント完全同期）により、iPad で AI 入力欄をタップした際に画面が一度最上部へ跳ね上がる現象を完全に解消；
+- **スマホ `/project` 高コントラストフォルダバッジ & 365 日セッション維持**：ダークモードでも視認性の高いフォルダ/タグピルとコンパクトなカード設計に加え、`OVERLEAF_COOKIE_SESSION_LENGTH` と固定 `OVERLEAF_SESSION_SECRET` による **365 日ローリング自動ログイン維持**に対応；
+- **弱回線ガード & オフライン自動下書き差分復元**：`gzip_static` 事前圧縮 + `?v=<hash>` 1 年間 `immutable` キャッシュ + PWA Service Worker + オフライン時の自動 `localStorage` 保存と行単位差分（`- / +`）復元。
 
 ---
 
@@ -65,12 +68,12 @@
 
 ```mermaid
 flowchart LR
-    Client["デスクトップ / iPad PWA / スマホブラウザ"]
+    Client["デスクトップ / 120Hz iPad PWA / スマホブラウザ"]
 
     subgraph Edge["Nginx エッジゲートウェイ (単一ホストまたは軽量クラウド VPS)"]
         Sec["4 層セキュリティ防衛<br/>POST /login 制限 + 444 スキャナ遮断 + HSTS + Fail2ban"]
-        Cache["600MB エッジ SSD キャッシュ<br/>コア静的バンドル即時配信 + Gzip"]
-        Theme["/sw.js & /__theme/* + HTML sub_filter<br/>8 種アイケアテーマ + 定理カード + ログ AI 診断 + 下書き保護"]
+        Cache["600MB エッジ SSD キャッシュ + gzip_static<br/>?v=hash immutable 即時配信"]
+        Theme["/sw.js & /__theme/* + HTML sub_filter<br/>8 種テーマ + テンプレート庫 + アウトライン + 三線表 + iPad UX"]
     end
 
     subgraph Transport["二系統 Anti-HoL 伝送プール"]
@@ -80,9 +83,9 @@ flowchart LR
 
     subgraph Compute["Docker 計算ホスト (Ayakaleaf / Overleaf Toolkit)"]
         Web["local/ayakaleaf-pro:6.3.4<br/>(< 1秒 軽量 Overlay イメージ)"]
-        Overlay["差分パッチ層<br/>1. /workbench/threads MongoDB 履歴 API<br/>2. 9719-*.js 数式/PDF IndexedDB キャッシュ"]
-        Mongo[("MongoDB 8.0")]
-        Redis[("Redis 7.4")]
+        Overlay["差分パッチ層<br/>1. /workbench/threads & /templates MongoDB API<br/>2. 1M コンテキスト圧縮 & サーバー検索ツール<br/>3. 9719-*.js 数式/PDF IndexedDB キャッシュ"]
+        Mongo[("MongoDB 8.0<br/>workbench_threads<br/>workbench_templates")]
+        Redis[("Redis 7.4<br/>365日セッション")]
         TeX["texlive-full:2026.1"]
         Backup["backup-daily.sh<br/>ローカル AES-256 暗号化遠隔バックアップ"]
     end
@@ -98,11 +101,11 @@ flowchart LR
 
 ## ディレクトリ構成
 
-- `src/css/01..06-*.css` & `src/js/00..04-*.js`：保守性に優れたモジュール分割フロントエンドソース
+- `src/css/01..08-*.css` & `src/js/00..06-*.js`：8 個の CSS モジュールと 7 個の JS モジュールに分割された保守性の高いフロントエンドソース（テンプレート庫・学術アウトライン Pro・`booktabs` 三線表・iPad 120Hz タッチ UI を含む）
 - `scripts/build.mjs` & `scripts/deploy.sh`：依存ゼロのバンドラ（V8 構文検証 + SHA-256 ハッシュ自動付与）と無停止デプロイスクリプト
-- `overlay/`：`ghcr.io/ayaka-notes/overleaf-pro:6.3.4` に `< 1秒` で重ねる薄型 Docker Overlay
-- `nginx/overleaf.conf.example`：`600MB` エッジキャッシュ・二系統 keepalive・`POST /login` 防御・セキュリティヘッダー統合テンプレート
-- `fail2ban/`・`wireguard/`・`systemd/`・`toolkit/`：本番運用向けの各種テンプレートおよび AES-256 暗号化日次バックアップスクリプト
+- `overlay/`：`ghcr.io/ayaka-notes/overleaf-pro:6.3.4` に `< 1秒` で重ねる薄型 Docker Overlay（AI 履歴・1M コンテキスト圧縮・サーバー検索ツール・MongoDB 学術テンプレート庫・IndexedDB 数式キャッシュ）
+- `nginx/overleaf.conf.example`：`600MB` エッジキャッシュ・`?v=<hash>` `immutable` キャッシュ・二系統 keepalive・`POST /login` 防御・セキュリティヘッダー統合テンプレート
+- `fail2ban/`・`wireguard/`・`systemd/`・`toolkit/`：本番運用向け設定テンプレート（365 日セッション維持を含む）および AES-256 暗号化日次バックアップスクリプト
 
 ---
 
@@ -115,7 +118,7 @@ flowchart LR
    git clone https://github.com/ayaka-notes/ayakaleaf-toolkit.git ~/ayakaleaf-toolkit
    git clone https://github.com/ZhxinMath/ayakaleaf-themes.git ~/ayakaleaf-themes
    ```
-   `toolkit/*.example` を参考に `overleaf.rc`（`SERVER_PRO=true`、`OVERLEAF_LISTEN_IP=127.0.0.1`、`OVERLEAF_PORT=8088`、`NGINX_ENABLED=false`）と `variables.env`（ドメイン、ランダムシークレット、OpenAI 互換 API 設定）を構成します。
+   `toolkit/*.example` を参考に `overleaf.rc`（`SERVER_PRO=true`、`OVERLEAF_LISTEN_IP=127.0.0.1`、`OVERLEAF_PORT=8088`、`NGINX_ENABLED=false`）と `variables.env`（ドメイン、ランダムシークレット、365 日ログイン維持用 `OVERLEAF_COOKIE_SESSION_LENGTH=31536000000` / `OVERLEAF_SESSION_SECRET`、OpenAI 互換 API 設定）を構成します。
 
 2. **Overlay イメージのビルド（`< 1秒`）と起動**：
    ```bash
@@ -141,21 +144,21 @@ flowchart LR
 重い `texlive-full` コンパイルと MongoDB を自宅・研究室の高性能 Linux マシンに置き（原稿データは 100% ローカル保存）、安価な `1C1G/2C2G` クラウド VPS を公開 Nginx エッジキャッシュとして運用できます。通信路には **WireGuard UDP VPN**（`wireguard/*.example`）または **二系統分離 `autossh` トンネル**（`18088` 低遅延 WebSocket 用 + `18089` 大容量 PDF 用、`systemd/*.example`）を選択でき、大容量 PDF ダウンロード時もタイピングの遅延が発生しません。
 
 ### プラン 3：コンテナ変更ゼロの「純 Nginx フロントエンドモード」
-稼働中の Overleaf 6.x コンテナを一切変更せず、`themes/*` の配置と Nginx `sub_filter` の追加だけで、**8 種アイケアテーマ、定理カラーカード、数式/文献ホバープレビュー、図版ライトボックス、ログ AI 診断、Zen モード、オフライン下書き保護、iPad/スマホ UI** を即座に利用できます。
+稼働中の Overleaf 6.x コンテナを一切変更せず、`themes/*` の配置と Nginx `sub_filter` の追加だけで、**8 種アイケアテーマ、フルハイト学術アウトライン Pro、定理カラーカード、`booktabs` 三線表組版、数式/文献ホバープレビューと `Ctrl/Alt+クリック` ジャンプ、図版ライトボックス、ログ AI 診断、Zen モード、オフライン下書き保護、iPad 120Hz タッチ UI** を即座に利用できます。
 
 ---
 
 ## モジュールビルドとクライアント側 AES-256 暗号化バックアップ
 
 ```bash
-# モジュール結合 + V8 構文チェック + SHA-256 バージョンハッシュ生成
+# モジュール結合 (CSS 8個 + JS 7個) + V8 構文チェック + SHA-256 バージョンハッシュ生成
 node scripts/build.mjs
 
 # ビルド + Nginx への同期 & 無停止リロード
 bash scripts/deploy.sh
 ```
 
-`toolkit/backup-daily.sh` は毎日 MongoDB・設定・プロジェクトファイルをアーカイブし、ローカル鍵（`~/.config/ayakaleaf/backup.key`）を用いて `openssl`（AES-256-CBC + PBKDF2 10 万回反復）で**クライアント側暗号化**した上で遠隔クラウドへ転送します。
+`toolkit/backup-daily.sh` は毎日 MongoDB（プロジェクト・AI 履歴・マイテンプレートを含む）・設定・データをアーカイブし、ローカル鍵（`~/.config/ayakaleaf/backup.key`）を用いて `openssl`（AES-256-CBC + PBKDF2 10 万回反復）で**クライアント側暗号化**した上で遠隔クラウドへ転送します。
 
 ---
 
@@ -164,11 +167,14 @@ bash scripts/deploy.sh
 | 機能 | 操作 | 説明 |
 | :--- | :--- | :--- |
 | **Zen フルスクリーン** | `Alt + Z`（終了は `Esc` も可） | 周囲の UI を隠して執筆に集中 |
-| **手動下書きスナップショット** | `Alt + Shift + D` | 現在の `.tex` バッファをブラウザへ即時保存 |
+| **相互参照の即時ジャンプ** | `\ref` / `\eqref` / `\cite` を `Ctrl / Cmd + クリック` または `Alt + クリック` | ファイルを横断して対象の `\label` や `.bib` 定義行へ直接移動 |
 | **数式・文献プレビュー** | `\ref` / `\eqref` / `\cite` にホバーまたはタップ | 数式 SVG・定理・書誌をその場で表示し 1 クリック移動 |
+| **双方向 SyncTeX 同期** | エディタの `PDF →` / PDF 上部の `← ソース` | カーソル行と右側 PDF の該当箇所をワンタップで双方向同期 |
+| **複数タブ横ホイールスクロール** | ファイルタブ上でマウスホイール回転 | 横スクロールでタブを滑らかに移動、選択タブは自動で中央寄せ |
+| **手動下書きスナップショット** | `Alt + Shift + D` | 現在の `.tex` バッファをブラウザへ即時保存 |
 | **ベクター図版ライトボックス** | 図版右上の拡大アイコン | PDF・画像の全画面ズーム＆パン表示 |
 | **コンパイルログ AI 診断** | ログの `AI 排错`（`Shift + クリック` で入力のみ） | エラーと前後 `±8` 行のソースを AI に送信して修正提案 |
-| **タッチ用 LaTeX 記号バー** | ソフトキーボード上部 / タブバーの `∑` | フォーカスを維持したまま数式コマンドやギリシャ文字を入力 |
+| **iPad 120Hz スクロール & 純記号バー** | 本文・PDF を上下スワイプ / 仮想キーボード起動 | 上部 3 段バーと下部 Dock が `1:1` で連動収納・展開し、入力時は 1 画面純記号バーを表示 |
 
 ---
 

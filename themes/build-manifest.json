@@ -1,24 +1,28 @@
 {
-  "version": "21850bd0",
-  "builtAt": "2026-12-24T04:58:32.016Z",
+  "version": "cd4f0e44",
+  "builtAt": "2026-12-26T14:03:46.384Z",
   "cssModules": [
     "01-tokens-and-base.css",
     "02-ai-zen-and-dock.css",
     "03-modals-outer-and-admin.css",
     "04-layout-and-ai-drawer.css",
     "05-visual-editor-and-peek.css",
-    "06-mobile-logs-and-draft.css"
+    "06-mobile-logs-and-draft.css",
+    "07-reviews-dashboard-history.css",
+    "08-ipad-touch-outline-tables.css"
   ],
   "jsModules": [
     "00-theme-engine.js",
     "01-visual-zen-lightbox.js",
     "02-hover-peek-filetree.js",
     "03-weaknet-touch-mobile.js",
-    "04-compile-logs-and-draft.js"
+    "04-compile-logs-and-draft.js",
+    "05-workbench-pro-outline-touch.js",
+    "06-template-hub.js"
   ],
   "sizes": {
-    "skin.css": 260024,
-    "skin.js": 197522,
-    "ai-history.js": 94773
+    "skin.css": 465076,
+    "skin.js": 385486,
+    "ai-history.js": 96683
   }
 }

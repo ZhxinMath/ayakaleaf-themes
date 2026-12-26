@@ -1,16 +1,226 @@
 (function () {
-  // Bust 1-year browser immutable disk cache for our Overlay-patched Visual Editor chunk (/js/9719-*.js)
-  const VE_CHUNK_VER = 'v=xin4';
-  function rewritePatchedChunk(node) {
-    if (node && node.tagName === 'SCRIPT' && typeof node.src === 'string' && /\/js\/9719-[a-f0-9]+\.js$/.test(node.src)) {
-      node.src = node.src + '?' + VE_CHUNK_VER;
-    }
-    return node;
+  // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
+  // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
+  const VE_CHUNK_VER = 'v=xin5';
+  if (typeof HTMLHeadElement !== 'undefined' && HTMLHeadElement.prototype) {
+    const headProto = HTMLHeadElement.prototype;
+    const origHeadAppend = headProto.appendChild;
+    const origHeadInsert = headProto.insertBefore;
+    const unhookHeadPatch = () => {
+      headProto.appendChild = origHeadAppend;
+      headProto.insertBefore = origHeadInsert;
+    };
+    const maybeRewriteHeadScript = (node) => {
+      if (node && node.tagName === 'SCRIPT' && typeof node.src === 'string' && /\/js\/9719-[a-f0-9]+\.js$/.test(node.src)) {
+        node.src = node.src + '?' + VE_CHUNK_VER;
+        unhookHeadPatch();
+      }
+      return node;
+    };
+    headProto.appendChild = function (child) { return origHeadAppend.call(this, maybeRewriteHeadScript(child)); };
+    headProto.insertBefore = function (child, ref) { return origHeadInsert.call(this, maybeRewriteHeadScript(child), ref); };
   }
-  const origAppend = Element.prototype.appendChild;
-  Element.prototype.appendChild = function (child) { return origAppend.call(this, rewritePatchedChunk(child)); };
-  const origInsert = Element.prototype.insertBefore;
-  Element.prototype.insertBefore = function (child, ref) { return origInsert.call(this, rewritePatchedChunk(child), ref); };
+
+  // === Unified rAF-Coalesced Scoped DOM Observer Bus (replaces 14 separate document.body subtree observers!) ===
+  const __xinDomBus = (() => {
+    const outsideCbs = new Set();
+    const mathOrFigCbs = new Set();
+    const assistantCbs = new Set();
+    let dirtyOutside = false;
+    let dirtyMathOrFig = false;
+    let dirtyAssistant = false;
+    let rafId = 0;
+    let started = false;
+    let observedPanel = null;
+    let panelMo = null;
+
+    function syncHistoryAttr() {
+      const hasHist = !!document.querySelector('.history-react');
+      const root = document.documentElement;
+      if (hasHist) {
+        if (root.getAttribute('data-xin-history') !== '1') root.setAttribute('data-xin-history', '1');
+      } else if (root.hasAttribute('data-xin-history')) {
+        root.removeAttribute('data-xin-history');
+      }
+    }
+
+    function hasFigureNodes(nodes) {
+      if (!nodes || !nodes.length) return false;
+      for (let j = 0; j < nodes.length; j++) {
+        const nd = nodes[j];
+        if (!nd || nd.nodeType !== 1) continue;
+        const cl = nd.classList;
+        if (cl && (cl.contains('ol-cm-environment-figure') || cl.contains('ol-cm-graphics'))) return true;
+        const tg = nd.tagName;
+        if (tg === 'CANVAS' || tg === 'IMG') return true;
+        if (nd.childElementCount > 0 && nd.querySelector && nd.querySelector('.ol-cm-environment-figure, .ol-cm-graphics')) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    // Fast classification of high-frequency CodeMirror / PDF.js internal render layers:
+    // Returns 1 = pure CM6 cursor/selection/gutter/PDF page virtualization (0 callbacks needed!),
+    //         2 = .cm-content (only check figure widgets!),
+    //         3 = already-observed [data-assistant-panel] (handled locally by panelMo!),
+    //         0 = genuine outside UI / review-panel / toolbar change.
+    function classifyFastIgnoreZone(el) {
+      if (!el || !el.closest) return 0;
+      const cmEd = el.closest('.cm-editor');
+      if (cmEd) {
+        if (el.closest('.cm-content')) return 2;
+        if (el.closest('.review-panel-container, .cm-panels')) return 0;
+        // .cm-gutters, .cm-cursorLayer, .cm-selectionLayer, .ol-cm-cursorHighlightsLayer, autocomplete tooltips
+        return 1;
+      }
+      if (el.closest('.pdfViewer')) return 1;
+      if (observedPanel && observedPanel.contains(el)) return 3;
+      return 0;
+    }
+
+    let aiStreamThrottleTimer = 0;
+
+    function bindAssistantLocalObserver() {
+      const panel = document.querySelector('[data-assistant-panel]');
+      if (panel && panel !== observedPanel) {
+        if (panelMo) panelMo.disconnect();
+        observedPanel = panel;
+        dirtyAssistant = true;
+        panelMo = new MutationObserver((records) => {
+          let immediate = false;
+          let streamStructural = false;
+          for (let i = 0; i < records.length; i++) {
+            const r = records[i];
+            const t = r.target;
+            const el = t && (t.nodeType === 1 ? t : t.parentElement);
+            if (!el) continue;
+            // Pure character typing or streaming tokens inside markdown/code/math/inputs never add UI controls
+            if (r.type === 'characterData') {
+              if (el.closest('.streamdown, code, pre, textarea, input, .katex')) continue;
+              immediate = true;
+              break;
+            }
+            if (el.closest('.streamdown, code, pre, .katex') && !el.closest('.notification, .rounded.overflow-hidden')) {
+              if (r.addedNodes && r.addedNodes.length > 0) streamStructural = true;
+              continue;
+            }
+            immediate = true;
+            break;
+          }
+          if (immediate) {
+            dirtyAssistant = true;
+            schedule();
+          } else if (streamStructural && !aiStreamThrottleTimer) {
+            aiStreamThrottleTimer = setTimeout(() => {
+              aiStreamThrottleTimer = 0;
+              dirtyAssistant = true;
+              schedule();
+            }, 240);
+          }
+        });
+        panelMo.observe(panel, { childList: true, subtree: true, characterData: true });
+      } else if (!panel && observedPanel) {
+        if (panelMo) panelMo.disconnect();
+        observedPanel = null;
+      }
+    }
+
+    function flush() {
+      rafId = 0;
+      const runOut = dirtyOutside;
+      const runMf = dirtyMathOrFig || dirtyOutside;
+      let runAi = dirtyAssistant;
+      dirtyOutside = false;
+      dirtyMathOrFig = false;
+      dirtyAssistant = false;
+
+      if (runOut) {
+        syncHistoryAttr();
+        bindAssistantLocalObserver();
+        if (dirtyAssistant) {
+          runAi = true;
+          dirtyAssistant = false;
+        }
+        outsideCbs.forEach((fn) => { try { fn(); } catch (_) {} });
+      }
+      if (runMf) {
+        mathOrFigCbs.forEach((fn) => { try { fn(); } catch (_) {} });
+      }
+      if (runAi) {
+        assistantCbs.forEach((fn) => { try { fn(); } catch (_) {} });
+      }
+    }
+
+    function schedule() {
+      if (!rafId) rafId = requestAnimationFrame(flush);
+    }
+
+    function start() {
+      if (started || !document.body) return;
+      started = true;
+      syncHistoryAttr();
+      bindAssistantLocalObserver();
+      const mo = new MutationObserver((records) => {
+        const lim = records.length;
+        if (lim > 64) {
+          // Large batch (e.g. CM6 virtual scroll or PDF.js textLayer render): check endpoints before waking outsideCbs!
+          const t0 = records[0].target;
+          const t1 = records[lim - 1].target;
+          const el0 = t0 && (t0.nodeType === 1 ? t0 : t0.parentElement);
+          const el1 = t1 && (t1.nodeType === 1 ? t1 : t1.parentElement);
+          const z0 = classifyFastIgnoreZone(el0);
+          const z1 = classifyFastIgnoreZone(el1);
+          if (z0 > 0 && z1 > 0) {
+            if (z0 === 2 || z1 === 2) {
+              for (let i = 0; i < lim; i++) {
+                if (hasFigureNodes(records[i].addedNodes)) {
+                  dirtyMathOrFig = true;
+                  schedule();
+                  break;
+                }
+              }
+            }
+            return;
+          }
+          dirtyOutside = true;
+          dirtyMathOrFig = true;
+          dirtyAssistant = true;
+          schedule();
+          return;
+        }
+        for (let i = 0; i < lim; i++) {
+          const r = records[i];
+          const t = r.target;
+          const el = t && (t.nodeType === 1 ? t : t.parentElement);
+          if (!el) continue;
+          const zone = classifyFastIgnoreZone(el);
+          if (zone === 1 || zone === 3) continue;
+          if (zone === 2) {
+            if (hasFigureNodes(r.addedNodes)) dirtyMathOrFig = true;
+            continue;
+          }
+          dirtyOutside = true;
+          if (el.closest('[data-assistant-panel], .tooltip')) {
+            dirtyAssistant = true;
+          }
+        }
+        if (dirtyOutside || dirtyMathOrFig || dirtyAssistant) schedule();
+      });
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+
+    if (document.body) start();
+    else document.addEventListener('DOMContentLoaded', start, { once: true });
+
+    return {
+      onOutsideEditor(fn) { outsideCbs.add(fn); start(); },
+      onMathOrFig(fn) { mathOrFigCbs.add(fn); start(); },
+      onAssistant(fn) { assistantCbs.add(fn); start(); },
+      triggerAll() { dirtyOutside = dirtyMathOrFig = dirtyAssistant = true; schedule(); }
+    };
+  })();
+  window.__xinDomBus = __xinDomBus;
 
   const KEYS = {
     skin: 'xin_ol_skin',
@@ -320,17 +530,11 @@
       }
     }, 250);
 
-    const startObserver = () => {
-      if (!document.body) return;
-      const mo = new MutationObserver(() => {
-        if (document.querySelector('.ol-cm-math [data-mjx-error], .ol-cm-math [data-mml-node="merror"], .ol-cm-math mjx-merror')) {
-          healLiveDomErrors();
-        }
-      });
-      mo.observe(document.body, { childList: true, subtree: true });
-    };
-    if (document.body) startObserver();
-    else document.addEventListener('DOMContentLoaded', startObserver, { once: true });
+    __xinDomBus.onMathOrFig(() => {
+      if (document.querySelector('.ol-cm-math [data-mjx-error], .ol-cm-math [data-mml-node="merror"], .ol-cm-math mjx-merror')) {
+        healLiveDomErrors();
+      }
+    });
   })();
 
   function renderSkinButtons(mode) {

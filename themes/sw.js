@@ -1,6 +1,6 @@
-/* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker */
+/* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker (v12 Hash Cache-First) */
 const STATIC_CACHE = 'xin-ol-static-v1';
-const THEME_CACHE = 'xin-ol-theme-v2';
+const THEME_CACHE = 'xin-ol-theme-v12';
 const SHELL_CACHE = 'xin-ol-shell-v1';
 const KEEP_CACHES = new Set([STATIC_CACHE, THEME_CACHE, SHELL_CACHE]);
 
@@ -14,7 +14,11 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(THEME_CACHE).then((cache) => cache.addAll(PRECACHE_URLS).catch(() => {}))
+    caches.open(THEME_CACHE).then((cache) =>
+      cache.addAll(PRECACHE_URLS.map((u) => new Request(u, { cache: 'reload' }))).catch(() =>
+        cache.addAll(PRECACHE_URLS).catch(() => {})
+      )
+    )
   );
   self.skipWaiting();
 });
@@ -31,6 +35,7 @@ function isBypassPath(pathname) {
   return (
     pathname.startsWith('/socket.io/') ||
     pathname.startsWith('/workbench/') ||
+    pathname.startsWith('/system/') ||
     pathname.startsWith('/git/') ||
     pathname.startsWith('/admin') ||
     pathname.startsWith('/login') ||
@@ -51,6 +56,18 @@ function fetchWithTimeout(request, ms) {
   });
 }
 
+async function pruneStaleThemeVersions(cache, pathname, currentHref) {
+  try {
+    const keys = await cache.keys();
+    for (const k of keys) {
+      const ku = new URL(k.url);
+      if (ku.pathname === pathname && ku.search && k.url !== currentHref) {
+        cache.delete(k);
+      }
+    }
+  } catch (_) {}
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -61,17 +78,35 @@ self.addEventListener('fetch', (event) => {
 
   const forceReload = req.cache === 'reload' || req.cache === 'no-store';
 
-  // 1. Theme assets (/__theme/*): Network-First with fast 2s timeout fallback to cache
-  //    so CSS/JS UI updates take effect on the very first refresh, while weak/offline iPad still loads from cache!
+  // 1. Theme & Workbench assets (/__theme/*):
+  //    - Versioned (?v=<sha256_8>): 0ms Cache-First hit on weak-network iPad! When Nginx bumps ?v=<new_hash>,
+  //      cache misses automatically, fetches the new immutable build once, and prunes old ?v= entries.
+  //    - Unversioned (manifest.json / icon.svg): fast Network-First with 2s offline fallback.
   if (url.pathname.startsWith('/__theme/')) {
     event.respondWith((async () => {
       const cache = await caches.open(THEME_CACHE);
+      const hasVersionHash = url.searchParams.has('v');
+
+      if (hasVersionHash && !forceReload) {
+        const exactHit = await cache.match(req);
+        if (exactHit) return exactHit;
+      }
+
       try {
-        const fresh = await fetchWithTimeout(req, 2000);
-        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        const fresh = await fetchWithTimeout(req, 2200);
+        if (fresh && fresh.ok) {
+          await cache.put(req, fresh.clone());
+          if (url.search) {
+            cache.put(url.pathname, fresh.clone());
+            pruneStaleThemeVersions(cache, url.pathname, req.url);
+          }
+        }
         return fresh;
       } catch (_) {
-        const cached = await cache.match(req, { ignoreSearch: true }) || await cache.match(req);
+        const cached =
+          (await cache.match(req)) ||
+          (await cache.match(url.pathname)) ||
+          (await cache.match(req, { ignoreSearch: true }));
         if (cached) return cached;
         return fetch(req);
       }

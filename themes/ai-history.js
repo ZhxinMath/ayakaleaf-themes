@@ -92,6 +92,13 @@
     'search_project': '全项目跨文件检索',
     'get_project_structure': '扫描项目章节与符号结构',
     'read_multiple_files': '批量读取关联章节',
+    'There is no compiled PDF yet.': '当前项目尚未编译生成 PDF。',
+    'Supporting your research and protecting your privacy': '助力学术写作，守护数据隐私',
+    'AI features in Overleaf, like this one, can help you with writing your document and fixing errors.': 'AI 助手可协助您撰写与润色 LaTeX 论文、检索章节并排查编译错误。',
+    'By using these features, you approve the use and sharing of your data in this way.': '继续使用即表示您同意将当前对话所需的项目上下文发送至所配置的 AI 模型服务。',
+    'Files': '文件',
+    'Link': '链接',
+    'Title': '标题',
   };
 
   // Pattern-based UI translations (tool cards, reasoning timer, result counts)
@@ -107,6 +114,8 @@
     [/^Look at PDF page (\d+)$/, '查看 PDF 第 $1 页'],
     [/^Search the web for [“"](.*)[”"]$/, '联网搜索“$1”'],
     [/^Search the help pages for [“"](.*)[”"]$/, '检索帮助文档“$1”'],
+    [/^There is no document at (.+?)\.?$/, '项目中不存在文件 $1。'],
+    [/^Line (\d+) does not match oldText\.?$/i, '第 $1 行内容与原文不匹配。'],
   ];
 
   function translateAiText(raw) {
@@ -249,8 +258,9 @@
     const formatServerToolLabel = (name, input, out) => {
       if (name === 'search_project') {
         const q = (input && input.query) || '';
+        const pat = (input && input.filePattern) ? ` [${input.filePattern}]` : '';
         const cnt = out && typeof out.totalMatches === 'number' ? `（${out.totalMatches} 处匹配）` : '';
-        return zh ? `全项目检索“${q}”${cnt}` : `Search project for “${q}”`;
+        return zh ? `全项目检索“${q}”${pat}${cnt}` : `Search project for “${q}”${pat}`;
       }
       if (name === 'get_project_structure') {
         const cnt = out && typeof out.fileCount === 'number' ? `（${out.fileCount} 个文件）` : '';
@@ -266,16 +276,18 @@
 
     // Walk tool cards inside steps boxes and upgrade bare tool-name labels using React Fiber key (= toolCallId)
     panel.querySelectorAll('.rounded.overflow-hidden > div:not(.xin-steps-toggle)').forEach(row => {
-      let f = getFiberFromEl(row);
-      let callId = null;
-      for (let d = 0; f && d < 8; d++, f = f.return) {
-        if (f.key && partByCallId.has(String(f.key))) {
-          callId = String(f.key);
-          break;
-        }
-        if (f.memoizedProps && f.memoizedProps.name && ['search_project', 'get_project_structure', 'read_multiple_files'].includes(f.memoizedProps.name)) {
-          // Match by order fallback if needed
-          break;
+      let callId = row.dataset.xinCallId || null;
+      if (!callId) {
+        let f = getFiberFromEl(row);
+        for (let d = 0; f && d < 8; d++, f = f.return) {
+          if (f.key && partByCallId.has(String(f.key))) {
+            callId = String(f.key);
+            row.dataset.xinCallId = callId;
+            break;
+          }
+          if (f.memoizedProps && f.memoizedProps.name && ['search_project', 'get_project_structure', 'read_multiple_files'].includes(f.memoizedProps.name)) {
+            break;
+          }
         }
       }
       if (!callId) return;
@@ -283,7 +295,7 @@
       if (!part) return;
       const name = part.type === 'dynamic-tool' ? part.toolName : (typeof part.type === 'string' && part.type.startsWith('tool-') ? part.type.slice(5) : '');
       const pretty = formatServerToolLabel(name, part.input, part.output);
-      if (!pretty) return;
+      if (!pretty || row.dataset.xinPrettyLbl === pretty) return;
       const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
       let n;
       while ((n = walker.nextNode())) {
@@ -298,10 +310,28 @@
           t.startsWith('批量读取 ')
         ) {
           if (n.nodeValue !== pretty) n.nodeValue = pretty;
+          row.dataset.xinPrettyLbl = pretty;
           break;
         }
       }
     });
+  }
+
+  function onXinAssistantDom(fn) {
+    if (window.__xinDomBus) {
+      window.__xinDomBus.onAssistant(fn);
+    } else if (document.body) {
+      const mo = new MutationObserver(fn);
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  function onXinOutsideEditorDom(fn) {
+    if (window.__xinDomBus) {
+      window.__xinDomBus.onOutsideEditor(fn);
+    } else if (document.body) {
+      const mo = new MutationObserver(fn);
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   function startAiI18nObserver() {
@@ -331,8 +361,7 @@
       scheduled = true;
       requestAnimationFrame(run);
     };
-    const mo = new MutationObserver(schedule);
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    onXinAssistantDom(schedule);
     run();
   }
 
@@ -374,36 +403,61 @@
     return null;
   }
 
+  let __cachedNativeChat = null;
+  let __lastChatBfsMissTs = 0;
+
   function findNativeChat() {
-    // Fast path: walk up from any textarea (AI composer)
-    const textareas = document.querySelectorAll('textarea');
+    // Fast path (~0.05ms): walk up from AI composer textarea when mounted
+    const panel = document.querySelector('[data-assistant-panel]');
+    const textareas = panel ? panel.querySelectorAll('textarea') : document.querySelectorAll('[data-chat-input] textarea');
     for (const ta of textareas) {
       let f = getFiberFromEl(ta);
       let depth = 0;
       while (f && depth < 80) {
         const chat = extractChatFromFiber(f);
-        if (chat) return chat;
+        if (chat) {
+          __cachedNativeChat = chat;
+          return chat;
+        }
         f = f.return;
         depth++;
       }
     }
-    // Fallback: BFS downward from React root
-    const roots = [document.getElementById('ide-root'), document.getElementById('root'), document.body.firstElementChild];
-    for (const rootEl of roots) {
-      let start = getFiberFromEl(rootEl);
-      if (!start) continue;
-      while (start.return) start = start.return;
+    // Reuse cached Chat instance when composer textarea is temporarily unmounted or collapsed
+    if (__cachedNativeChat && typeof __cachedNativeChat['~registerMessagesCallback'] === 'function') {
+      return __cachedNativeChat;
+    }
+    // Never run a 4,000-node React root BFS when the AI Assistant panel isn't even mounted!
+    if (!panel) return null;
+    const now = Date.now();
+    if (now - __lastChatBfsMissTs < 2500) return null;
+
+    const start = getFiberFromEl(panel);
+    if (start) {
+      // Walk local panel subtree + ancestors first instead of entire IDE!
+      let anc = start;
+      for (let d = 0; anc && d < 35; d++, anc = anc.return) {
+        const chat = extractChatFromFiber(anc);
+        if (chat) {
+          __cachedNativeChat = chat;
+          return chat;
+        }
+      }
       const queue = [start];
       let visited = 0;
-      while (queue.length && visited < 4000) {
+      while (queue.length && visited < 600) {
         const node = queue.shift();
         visited++;
         const chat = extractChatFromFiber(node);
-        if (chat) return chat;
+        if (chat) {
+          __cachedNativeChat = chat;
+          return chat;
+        }
         if (node.child) queue.push(node.child);
-        if (node.sibling) queue.push(node.sibling);
+        if (node.sibling && node !== start) queue.push(node.sibling);
       }
     }
+    __lastChatBfsMissTs = now;
     return null;
   }
 
@@ -717,11 +771,10 @@
 
     dockInsideAssistantPanel();
     tryAutoRestoreLatest();
-    const dockObserver = new MutationObserver(() => {
+    onXinOutsideEditorDom(() => {
       dockInsideAssistantPanel();
       if (autoRestoreState === 'idle') tryAutoRestoreLatest();
     });
-    dockObserver.observe(document.body, { childList: true, subtree: true });
 
     const bodyEl = drawer.querySelector('#xah-body');
     const titleEl = drawer.querySelector('#xah-title');
@@ -909,12 +962,7 @@
         scheduled = false;
         injectAiCopyButtons();
       };
-      const mo = new MutationObserver(() => {
-        if (scheduled) return;
-        scheduled = true;
-        requestAnimationFrame(run);
-      });
-      mo.observe(document.body, { childList: true, subtree: true });
+      onXinAssistantDom(run);
       run();
     }
 
@@ -1661,8 +1709,7 @@
         renderWidget();
       });
     };
-    const mo = new MutationObserver(schedule);
-    mo.observe(document.body, { childList: true, subtree: true });
+    onXinAssistantDom(schedule);
     window.addEventListener('xin-ai-history-refresh', () => {
       refreshBackendQuota(true);
       schedule();
@@ -2088,8 +2135,7 @@
     }
 
     injectDockButtons();
-    const mo = new MutationObserver(() => injectDockButtons());
-    mo.observe(document.body, { childList: true, subtree: true });
+    onXinOutsideEditorDom(injectDockButtons);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountUI);

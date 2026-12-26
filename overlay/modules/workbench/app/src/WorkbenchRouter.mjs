@@ -3,6 +3,7 @@ import AuthenticationController from '../../../../app/src/Features/Authenticatio
 import SessionManager from '../../../../app/src/Features/Authentication/SessionManager.mjs'
 import WorkbenchController from './WorkbenchController.mjs'
 import WorkbenchHistoryController from './WorkbenchHistoryController.mjs'
+import WorkbenchTemplateController from './WorkbenchTemplateController.mjs'
 import PermissionsMiddleware, { getAiAccess } from './PermissionsMiddleware.mjs'
 import { isConfigured } from './WorkbenchAiClient.mjs'
 
@@ -70,6 +71,28 @@ export default {
       '/workbench/threads/:threadId',
       AuthenticationController.requireLogin(),
       WorkbenchHistoryController.deleteThread
+    )
+
+    // MongoDB-backed Academic LaTeX Template Hub & Custom Template Saver
+    webRouter.get(
+      '/workbench/templates',
+      AuthenticationController.requireLogin(),
+      WorkbenchTemplateController.listTemplates
+    )
+    webRouter.post(
+      '/workbench/templates/create',
+      AuthenticationController.requireLogin(),
+      WorkbenchTemplateController.createFromTemplate
+    )
+    webRouter.post(
+      '/workbench/templates/save-custom',
+      AuthenticationController.requireLogin(),
+      WorkbenchTemplateController.saveCustomTemplate
+    )
+    webRouter.delete(
+      '/workbench/templates/custom/:templateId',
+      AuthenticationController.requireLogin(),
+      WorkbenchTemplateController.deleteCustomTemplate
     )
   },
 }

@@ -8,9 +8,9 @@
   <a href="./docs/README.de.md">Deutsch</a>
 </p>
 
-一套面向 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 自建 LaTeX 平台的**非侵入式学术写作工作台、AI 深度增强与多端弱网套件**。
+一套面向 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 自建 LaTeX 平台的**非侵入式学术写作工作台、AI 深度增强与 iPad / 移动端原生级触屏套件**。
 
-无需 Fork 庞大的 Overleaf 上游仓库，也无需重新编译动辄数十分钟的 Webpack 前端工程——采用 **「`< 1 秒` 轻量 Docker Overlay + Nginx 边缘动态注入」** 双层解耦架构，即刻为自建 Overleaf 解锁 **8 套科学校准抗眩光护眼皮肤、可视化模式学术轻卡片与 `0ms` 三级缓存、公式/文献跨文件悬停预览、AI 助手 MongoDB 历史持久化与编译报错一键排错、iPad 弱网离线防丢草稿，以及双通道防队头阻塞与四层公网安全防护**。
+无需 Fork 庞大的 Overleaf 上游仓库，也无需重新编译动辄数十分钟的 Webpack 前端工程——采用 **「`< 1 秒` 轻量 Docker Overlay + Nginx 边缘动态注入」** 双层解耦架构，即刻为自建 Overleaf 解锁 **8 套科学校准抗眩光护眼皮肤、内置 8 套标准模板与 MongoDB 个人模板持久化的学术模板库、带 MathJax 实时公式渲染的全高文件大纲、可视化模式定理轻卡片与 `booktabs` 学术三线表排版、跨文件公式/文献悬停预览与一键跳转、AI 助手 MongoDB 历史持久化与 1M 上下文压缩、iPad 120Hz 跟手沉浸式触屏体验与弱网离线草稿，以及双通道防队头阻塞与四层公网安全防护**。
 
 ---
 
@@ -35,37 +35,37 @@
 摒弃花哨刺眼的高饱和配色，基于 **WCAG / APCA 视觉对比度与防光晕（Anti-Halation）标准** 精选打磨 **4 浅 + 4 深** 共 8 套长时科研写作皮肤（随时可一键切回原版）：
 - **浅色护眼（4 套）**：`羊皮纸·微暖`（默认纸感）、`Flexoki 纸墨`（温暖书页墨色）、`石墨冷纸`（清爽现代冷灰）、`墨水屏 E-Ink`（零彩度电子纸质感）；
 - **深色防眩光（4 套）**：`Everforest 深林`（柔和低对比森林绿）、`曜石暗金`（沉稳黑金）、`Nord 冰蓝`（北极冷调）、`Flexoki 暗墨`（暖炭护眼暗色）；
-- **日夜与 PDF 滤镜联动**：支持**跟随系统昼夜自动切换**（分别记忆偏好的浅色/深色主题），内置 4 档 **PDF 预览护眼滤镜**（`纯白` / `微暖` / `护眼黄` / `暗夜反色`，默认随浅深皮肤自动联动）；
-- **学术双字体与全站统一**：UI 与正文采用 `Inter` + 苹方/微软雅黑，LaTeX 源码、文件名、行号、标签胶囊与快捷键统一采用 `DM Mono` 等宽字体；视觉与汉化完整覆盖编辑器、项目列表（`/project`）、个人设置（`/user/settings`）与管理后台（`/admin`）；
-- **工作区细节精修**：文件树层级缩进导引线、文件类型语义着色与一键折叠；三栏 `38px` 像素级通栏对齐；`1px` 极细分割线配合隐形加宽拖拽热区（桌面 `11px` / 触屏 `24px`）；格式化工具栏与中缝同步箭头平时静默收起、悬停丝滑浮现。
+- **日夜与 PDF 纸墨柔光联动**：支持**跟随系统昼夜自动切换**（分别记忆偏好的浅色/深色主题）；PDF 顶栏内置一键 **`纸色 / 原色`** 柔光切换开关与 4 档 **PDF 预览护眼滤镜**（浅色模式自动调和当前皮肤纸色、暗色皮肤智能反色保真，校对插图色彩时可瞬时切回纯白印刷原色）；
+- **学术双字体与全站统一**：UI 与正文采用 `Inter` + 苹方/微软雅黑，LaTeX 源码、文件名、行号、标签胶囊与快捷键统一采用 `DM Mono` 等宽字体；视觉与汉化完整覆盖编辑器、项目仪表盘（`/project`）、历史版本（History Diff）、个人设置（`/user/settings`）与管理后台（`/admin`）；
+- **工作区与多标签页精修**：多文件标签栏支持鼠标滚轮横向顺滑滚动与当前激活标签自动居中；编辑器与 PDF 顶栏配备一键双向 SyncTeX 定位按钮（**`PDF →`** / **`← 源码`**）；三栏 `38px` 像素级通栏对齐，`1px` 极细分割线配合隐形加宽拖拽热区（桌面 `11px` / 触屏 `24px`）。
 
-### 2. 可视化/可读模式（Visual Editor）学术轻卡片与 `0ms` 三级缓存
-- **定理/证明彩色语义轻卡片**：零 DOM 入侵，自动将 `theorem`、`lemma`、`proposition`、`corollary`、`definition`、`remark`、`proof` 等环境渲染为左侧带语义色带的学术轻卡片（光标点入所在行即刻无闪烁退回原生 LaTeX 源码编辑，移出自动恢复卡片），同时弱化 `% !TeX root`、`\FloatBarrier` 等排版指令干扰，将 `\label`、`\ref`、`\eqref`、`\cite` 收敛为精致等宽微胶囊（可在皮肤面板一键开关「可视化纯净轻卡片」）；
-- **跨文件公式与文献悬停/点按预览（Hover & Tap Peek）**：鼠标悬停或触屏轻点任意 `\ref`、`\eqref`、`\cite` 胶囊，原地弹出悬浮卡片实时渲染目标公式 MathJax SVG、定理原文或 `.bib`/`.bbl` 文献详情，支持一键跨文件定位跳转；
-- **内联矢量插图高清灯箱**：支持一键打开 PDF / 图片插图全屏灯箱预览（支持滚轮缩放、拖拽平移及 iPad/手机双指捏合与双击缩放）；
-- **右侧书页边注卡片 ×「✦ AI 改」一键联动**：在可视化模式下使用 AI 助手（或文件树）时，自动利用正文右侧闲置空白常驻展示温润的**书页边注批注/修订卡片**（窄视口自动退化为防遮挡微角标），顶栏标签右侧配备 **`💬 批注 N ▴ ▾`** 待办定位胶囊，每张边注卡片内置 **`✦ AI 改`** 按钮一键选中原文并将行号、批注意见与片段带入 AI 输入框；
-- **L1 内存 LRU + 空闲预热 + L2 IndexedDB 持久化缓存（含 MathJax 竞态自愈）**：通过构建期弹性 AST 补丁接管 MathJax SVG 与 PDF 矢量插图渲染结果，串行化 MathJax 渲染并开启 `ignoreDuplicateLabels` 根治原版 `multiply defined` 并发假报错，启动时自动清洗自愈本地异常缓存，即便 iPad Safari 后台回收内存重载页面，公式与插图亦可从本地 IndexedDB `0ms` 瞬时恢复。
+### 2. 学术 LaTeX 模板库（`模板库`）& 全高学术大纲 Pro（`文件大纲`）
+- **开箱即用的学术 LaTeX 模板库**：在 `/project` 项目仪表盘顶栏、原生「创建新项目」下拉菜单及编辑器菜单中无缝集成 **`模板库`**，内置 **8 套精选学术标准模板**：
+  - `arXiv 预印本标准手稿`、`AMS 数学学会期刊论文`、`NeurIPS / ICLR 机器学习会议风格`、`IEEEtran 双栏期刊/会议论文`、`中文 / 中英双语 XeLaTeX 学术论文`、`tcolorbox 彩色定理科研笔记与讲义`、`16:9 现代学术汇报 Beamer 幻灯片`、`自然科学长文报告`；
+  - 一键创建项目并自动完成多章节目录初始化、根文档绑定与推荐编译器（`pdflatex` / `xelatex`）预设；
+- **个人自定义模板 MongoDB 持久化**：支持将任意正在编写的 Overleaf 项目一键**「保存为我的模板」**，由 `WorkbenchTemplateController.mjs` 原生落库至 MongoDB `workbench_templates` 集合（按用户隔离存储，无需任何外部守护进程）；
+- **全高学术大纲 Pro（`文件大纲`）**：在左侧栏提供全高沉浸式大纲视图，实时解析章节层级（`\section` ~ `\subsubsection`）、定理/引理/命题/证明环境、图表标题与编号锚点；原生支持大纲标题内**行内数学公式 MathJax SVG 实时排版**（配顶栏 **`公式`** 一键显隐开关），随编辑器光标与滚动实时高亮当前章节，并针对 iPad 触屏优化单指点按定位。
 
-### 3. AI 助手深度工作台（MongoDB 持久化 + 编译报错一键排错）
-- **MongoDB 跨设备历史持久化**：自动按 `用户 + 项目` 将对话线程落库至 MongoDB `workbench_threads` 集合；进入项目自动无缝恢复最近一次会话，面板顶栏内置 **`新对话`** 与 **`历史`** 抽屉（支持全文关键词实时检索与高亮切换）；
-- **流式中断自动自愈**：针对工具调用或流式输出中途刷新页面导致的悬空 `tool_calls` 与 BSON `null` 校验报错，前后端双重自动清洗修复，支持一键继续中断对话；
-- **划词行号回显 & 思考折叠 & 源码复制**：用户消息气泡顶部自动提炼 `文件名 · 第X行` 选区胶囊（点击可展开所选源码）；多步工具检索与思考完成后自动折叠为紧凑状态条；每条回复底部提供原始 Markdown + LaTeX 一键复制；
-- **编译日志重构 + 一键「跳转该行 / AI 排错」**：重塑编译日志面板与 PDF 顶栏角标，清晰提取 `文件名 : 行号` 等宽胶囊；每条报错/警告卡片内置 **`跳转该行`** 与 **`AI 排错`** 按钮，一键抓取报错堆栈及对应 `.tex` 前后 `±8` 行上下文送入 AI 助手诊断（按住 `Shift` 点击可仅填入输入框供补充说明）；
-- **界面语言自动适配**：当 Overleaf 语言设为中文时，自动汉化 AI 面板、快捷提示词与工具调用状态。
+### 3. 可视化模式学术轻卡片、`booktabs` 三线表排版 & `0ms` 三级缓存
+- **定理/证明彩色语义轻卡片**：零 DOM 入侵，自动将 `theorem`、`lemma`、`proposition`、`corollary`、`definition`、`remark`、`proof` 等环境渲染为左侧带语义色带的学术轻卡片（光标点入所在行即刻无闪烁退回原生 LaTeX 源码编辑，移出自动恢复卡片），同时弱化 `% !TeX root`、`\FloatBarrier` 等排版指令干扰，将 `\label`、`\ref`、`\eqref`、`\cite` 收敛为精致等宽微胶囊；
+- **`booktabs` 标准学术三线表排版**：深度重塑可视化模式表格渲染，呈现出版级**上粗、中细、下粗学术三线表**（自动均衡列宽防止窄列挤压变形，表内数字与公式统一采用 Latin Modern / MathJax 学术衬线字形），并自动静音折叠 `\HFfit{...}`、`\resizebox{...}` 等外层缩放包裹宏，让复杂宽表在可视化模式下依然清爽可读；
+- **跨文件公式/文献悬停预览与快捷键瞬时跳转**：鼠标悬停或触屏轻点任意 `\ref`、`\eqref`、`\cite` 胶囊，原地弹出悬浮卡片实时渲染目标公式 MathJax SVG、定理原文或 `.bib`/`.bbl` 文献详情；按住 **`Ctrl / Cmd + 点击`**（或 **`Alt + 点击`**）胶囊即可直接跨文件瞬时跳转至定义行；
+- **内联矢量插图高清灯箱 & 右侧书页边注 ×「✦ AI 改」联动**：支持 PDF / 图片插图全屏缩放灯箱；在可视化模式下智能利用正文右侧余白常驻展示**书页边注批注卡片**，顶栏配备 **`批注 N ▴ ▾`** 导航，每张批注卡片内置 **`✦ AI`** 按钮一键将行号、审稿意见与原文片段送入 AI 助手；
+- **L1 内存 LRU + 空闲预热 + L2 IndexedDB 持久化缓存（含 MathJax 竞态自愈）**：构建期弹性 AST 补丁接管 MathJax SVG 与 PDF 插图缓存，串行化 `tex2svgPromise` 并开启 `ignoreDuplicateLabels` 根治并发假报错，即便 iPad Safari 后台回收内存，重载后公式与插图亦可 `0ms` 瞬时恢复。
 
-### 4. 专注全屏（Zen）与底部双区停靠工作区
-- **专注全屏模式（`Alt + Z`）**：一键隐去外围导航与侧栏，展开宽幅沉浸写作画布；底部悬浮控制胶囊支持随时切换 `纯写作` / `双栏 PDF` 与重编译，持续打字时自动半透明隐退；
-- **底部停靠分屏**：支持将 **AI 助手** 停靠至编辑器正下方，或开启 **底部第二文件对照面板**（上下分屏同时对照引言、符号表或 `.bib` 参考文献编写正文）。
+### 4. AI 助手深度工作台（MongoDB 持久化 + 1M 上下文压缩 + 编译报错一键排错）
+- **MongoDB 跨设备历史持久化 & 1M 长上下文智能压缩**：自动按 `用户 + 项目` 将对话线程落库至 MongoDB `workbench_threads` 集合；进入项目无缝恢复最近会话，内置 **`新对话`**、全文检索 **`历史`** 抽屉及长对话上下文自动压缩（`/workbench/compact`）与配额状态接口；
+- **服务端全项目检索工具与流式中断自愈**：注入服务端项目文件树与跨文件源码检索工具（`ProjectServerTools.mjs`），并对页面中途刷新导致的悬空 `tool_calls` 与 BSON `null` 字段执行前后端双重自动自愈；
+- **划词行号回显 & 思考折叠 & 编译日志一键「AI 排错」**：用户提问顶部自动提炼 `文件名 · 第X行` 选区胶囊；重塑编译日志面板，每条报错/警告卡片内置 **`跳转该行`** 与 **`AI 排错`** 按钮，一键抓取报错堆栈及对应 `.tex` 前后 `±8` 行上下文送入 AI 诊断。
 
-### 5. iPad 弱网护航 & 手机/平板原生级触控工作台
-- **高比率 Gzip + PWA 独立应用 + Service Worker 离线壳**：全类型 Gzip 压缩缩减约 `78%` 前端静态传输体积；Service Worker 本地缓存核心静态引擎，弱网超时自动回退本地应用壳秒开，支持添加至 iPadOS / iOS 主屏幕全屏运行；
-- **弱网省流模式**：顶栏实时指示网络抖动与离线重连状态；开启「弱网省流模式」后自动抑制后台高频自动编译与大体积 PDF 拉取，仅在手动点击 `重新编译` 时按需传输；
-- **断网自动草稿快照与差异恢复**：检测到离线且用户仍在编辑时，自动向本地 `localStorage` 静默落盘草稿快照（切后台/`pagehide` 瞬间强制刷盘，亦支持 `Alt + Shift + D` 手动快照）；重连重载后若云端版本滞后，标签栏下方温和弹出恢复横幅，支持 **`预览差异`**（行级 `- / +` 对比）、**`恢复到编辑器`**（保留 `Ctrl + Z` 撤销栈）与 **`复制草稿`**；
-- **软键盘吸附式 LaTeX 快捷符号栏（`∑`）**：iPad / 手机弹起虚拟键盘时自动吸附在键盘上方（或点标签栏 `∑` 常驻），不失焦一键插入 `\frac`、`\sum`、`\int`、`{}`、`$$`、常用希腊字母及撤销/重做；
-- **三档响应式触控导航**：
-  - **手机端（`< 768px`）**：底部固定四栏导航（`目录 | 编辑器 | PDF 预览 | AI 助手`），顶栏与工具条自适应精简（`代码 | 可读`、`📄 PDF`），直至 `360px` 窄屏零裁切、零横向滚动条；
-  - **iPad 竖屏（`768px ~ 900px`）**：居中悬浮 iPadOS Dock 五栏胶囊，额外解锁 **`双栏`**（50/50 编辑器 + PDF 同屏对照）；
-  - **iPad 横屏（`901px ~ 1180px`）**：自动约束文件树安全宽度与紧凑正文边距。
+### 5. 专注全屏（Zen）、iPad 120Hz 原生级触屏体验 & 365 天免重复登录
+- **专注全屏（`Alt + Z`）与底部双区停靠**：一键隐去外围导航展开沉浸写作画布；支持将 **AI 助手** 或 **第二参考文件（`.tex` / `.bib`）** 停靠至编辑器正下方上下分屏对照；
+- **iPad / 手机 120Hz 跟手滑动沉浸收起（App Scroll Choreography）**：在触屏设备上上下滑动正文或 PDF 时，顶部三行工具栏与底部悬浮 Dock 按手指位移 `1:1` 走 GPU 合成器层丝滑收起或展开（松手磁吸归位，滚动期间自动暂停高开销毛玻璃采样，满帧不掉帧）；
+- **单屏防误触纯符号快捷栏 & 零跳动软键盘焦点中继**：
+  - 软键盘弹起时顶栏自动收敛为单行置顶的 **`工具 | 完成 ▾`** 控制条与**单屏免横滑的高频纯符号快捷栏**（专注高频界定符与数学符号，彻底告别横滑看更多选项时的误触输入，并支持一键切回 **`胶囊`** 浮标）；
+  - 内置 iOS / iPadOS 顶锚隐形输入中继（`#xin-ios-kb-relay`，完整镜像输入法特征与中文 IME 组合事件），彻底解决 iPad Safari 点击底部 AI 输入框时画面先跳回页顶再落回的视口抖动；
+- **移动端 `/project` 深色高对比文件夹徽章 & 365 天长效免登录**：针对手机窄屏优化紧凑型项目卡片与暗色高对比度文件夹/标签胶囊；支持通过 `OVERLEAF_COOKIE_SESSION_LENGTH` 与固定 `OVERLEAF_SESSION_SECRET` 开启 **365 天滚动续期免重复登录**（容器升级或重启均不掉线）；
+- **弱网省流 & 断网自动草稿差异恢复**：高比率静态 Gzip（含 `gzip_static` 预压缩与 `?v=<hash>` 一年 `immutable` 缓存）+ PWA Service Worker 离线壳 + 断网 `localStorage` 自动快照与重连行级差异（`- / +`）一键恢复。
 
 ---
 
@@ -73,12 +73,12 @@
 
 ```mermaid
 flowchart LR
-    Client["桌面浏览器 / iPad PWA / 手机浏览器"]
+    Client["桌面浏览器 / iPad 120Hz PWA / 手机浏览器"]
 
     subgraph Edge["Nginx 边缘反代网关 (单机或轻量云主机)"]
         Sec["四层安全防线<br/>POST /login 限流 + 444 扫描掐断 + HSTS + Fail2ban"]
-        Cache["600MB 边缘 SSD 缓存<br/>核心静态包毫秒级直出 + 全类型 Gzip"]
-        Theme["/sw.js & /__theme/* + HTML sub_filter<br/>8 套护眼皮肤 + 轻卡片 + 日志排错 + 离线草稿"]
+        Cache["600MB 边缘 SSD 缓存 + gzip_static<br/>?v=hash immutable 零回源直出"]
+        Theme["/sw.js & /__theme/* + HTML sub_filter<br/>8 套皮肤 + 模板库 + 大纲 Pro + 三线表 + iPad 触屏"]
     end
 
     subgraph Transport["双通道防队头阻塞传输 (单机回环 / 混合跨网)"]
@@ -88,9 +88,9 @@ flowchart LR
 
     subgraph Compute["Docker 算力宿主机 (Ayakaleaf / Overleaf Toolkit)"]
         Web["local/ayakaleaf-pro:6.3.4<br/>(< 1s 薄 Overlay 镜像)"]
-        Overlay["增量补丁层<br/>1. /workbench/threads MongoDB 历史路由<br/>2. 9719-*.js 公式/PDF IndexedDB 缓存"]
-        Mongo[("MongoDB 8.0<br/>含 workbench_threads")]
-        Redis[("Redis 7.4")]
+        Overlay["增量补丁层<br/>1. /workbench/threads & /templates MongoDB 路由<br/>2. 1M 上下文压缩 & 服务端项目工具<br/>3. 9719-*.js 公式/PDF IndexedDB 缓存"]
+        Mongo[("MongoDB 8.0<br/>workbench_threads<br/>workbench_templates")]
+        Redis[("Redis 7.4<br/>365d 持久化会话")]
         TeX["沙箱编译容器<br/>texlive-full:2026.1"]
         Backup["backup-daily.sh<br/>本地 AES-256 加密异地容灾"]
     end
@@ -105,9 +105,9 @@ flowchart LR
 ```
 
 **核心工程优势：**
-1. **上游升级零负担**：不侵入 Overleaf 源码树与 Webpack 构建流；上游发布新镜像时仅需改一行 `BASE_IMAGE`，执行 `< 1 秒` 的 `docker build` 即可平滑跟进（`patch-visual-cache.mjs` 采用跨版本括号平衡扫描，自动适配分包哈希变化）；
-2. **前端模块化秒级热发版**：所有 UI、主题、移动端工作台与离线草稿均模块化维护于 `src/css/` 与 `src/js/`，由零依赖脚本 `scripts/build.mjs` 合并校验并生成内容哈希 `?v=<hash>`，热重载 Nginx 即刻生效，无需重启任何容器；
-3. **物理隔离防队头阻塞（Anti-HoL Blocking）**：双机混合部署下，将实时打字 WebSocket 与几十 MB 的编译 PDF 下载拆分至独立隧道/连接池，辅以云端 `600MB` SSD 静态缓存，家庭宽带低上行亦可获得丝滑协同体验。
+1. **上游升级零负担**：不侵入 Overleaf 源码树与 Webpack 构建流；上游发布新镜像时仅需改一行 `BASE_IMAGE`，执行 `< 1 秒` 的 `docker build` 即可平滑跟进；
+2. **主线程零卡顿与秒级热发版**：全局 DOM 监听总线严格隔离 `.cm-gutters`、`.cm-cursorLayer`、`.pdfViewer` 高频重绘层；前端模块化维护于 `src/css/`（8 个模块）与 `src/js/`（7 个模块），运行 `node scripts/build.mjs` 秒级合成并写入内容哈希 `?v=<hash>`，配合 Nginx `immutable` 缓存实现二次访问 `0ms` 内存命中；
+3. **物理隔离防队头阻塞（Anti-HoL Blocking）**：双机混合部署下，将实时打字 WebSocket 与大体积编译 PDF 下载拆分至独立隧道/连接池，辅以云端 `600MB` SSD 静态缓存，家庭宽带低上行亦可获得丝滑协同体验。
 
 ---
 
@@ -125,13 +125,17 @@ ayakaleaf-themes/
 │   │   ├── 03-modals-outer-and-admin.css       # 下拉菜单、插图灯箱、设置弹窗及 /project、/user/settings、/admin
 │   │   ├── 04-layout-and-ai-drawer.css         # 三栏 38px 通栏对齐、PDF 工具栏日志角标与 AI 历史抽屉
 │   │   ├── 05-visual-editor-and-peek.css       # 可视化模式学术轻卡片、工具栏静默自动隐藏与 Hover Peek 卡片
-│   │   └── 06-mobile-logs-and-draft.css        # 弱网护航、软键盘 LaTeX 符号栏、手机/iPad 导航、日志美化与离线草稿横幅
+│   │   ├── 06-mobile-logs-and-draft.css        # 弱网护航、软键盘 LaTeX 符号栏、手机/iPad 导航、日志美化与离线草稿横幅
+│   │   ├── 07-reviews-dashboard-history.css    # 书页边注批注卡片、移动端 /project 深色高对比文件夹徽章、历史版本与模板库弹窗
+│   │   └── 08-ipad-touch-outline-tables.css    # iPad 120Hz 跟手滑动收起、零跳动键盘中继、全高学术大纲 Pro 与 booktabs 三线表排版
 │   └── js/
 │       ├── 00-theme-engine.js                  # 8 套护眼皮肤状态机、系统日夜联动、PDF 滤镜、弱网省流与面板控制
-│       ├── 01-visual-zen-lightbox.js           # 零 DOM 入侵学术轻卡片、Zen 全屏、矢量图缩放灯箱与后台汉化
-│       ├── 02-hover-peek-filetree.js           # 跨文件公式/文献 Hover & 触屏点按预览、文件树导引线与着色增强
-│       ├── 03-weaknet-touch-mobile.js          # PWA Service Worker 注册、弱网省流、LaTeX 触屏符号栏与多端导航
-│       └── 04-compile-logs-and-draft.js        # 编译日志一键跳转/AI 排错、断网自动草稿快照与行级差异恢复
+│       ├── 01-visual-zen-lightbox.js           # 零 DOM 入侵定理轻卡片、表格包裹宏折叠、Zen 全屏与矢量图缩放灯箱
+│       ├── 02-hover-peek-filetree.js           # 跨文件公式/文献 Hover 预览、Ctrl/Alt+点击瞬时跳转与文件树语义增强
+│       ├── 03-weaknet-touch-mobile.js          # PWA Service Worker 注册、弱网省流、触屏导航与键盘中继协同
+│       ├── 04-compile-logs-and-draft.js        # 编译日志一键跳转/AI 排错、断网自动草稿快照与行级差异恢复
+│       ├── 05-workbench-pro-outline-touch.js   # 多标签滚轮居中、双向 SyncTeX、PDF 纸色开关、120Hz 触屏滑动编排、纯符号栏与学术大纲 Pro
+│       └── 06-template-hub.js                  # 学术 LaTeX 模板库弹窗、项目仪表盘集成与自定义模板保存管理
 ├── scripts/
 │   ├── build.mjs                               # 零依赖构建器（合并源码 + V8 语法检查 + 生成 SHA-256 版本号 ?v=<hash>）
 │   └── deploy.sh                               # 一键零停机同步构建产物、自动更新 Nginx 版本号并 reload
@@ -140,16 +144,19 @@ ayakaleaf-themes/
 │   ├── scripts/
 │   │   └── patch-visual-cache.mjs              # 跨版本弹性括号匹配补丁：注入 MathJax SVG / PDF 内存 + IndexedDB 缓存
 │   └── modules/workbench/app/src/
-│       ├── WorkbenchController.mjs             # AI 对话自动落库 + 悬空工具调用与 BSON null 自动修复
+│       ├── ContextCompaction.mjs               # 超长 AI 对话上下文智能摘要压缩与 Token 预算控制
+│       ├── ProjectServerTools.mjs              # 服务端项目文件树读取与跨文件源码检索工具集
+│       ├── WorkbenchController.mjs             # AI 对话自动落库、配额接口 + 悬空工具调用与 BSON null 自动修复
 │       ├── WorkbenchHistoryController.mjs      # MongoDB 历史会话 CRUD 与全文关键词检索接口
-│       └── WorkbenchRouter.mjs                 # 注册 /workbench/threads REST 路由
+│       ├── WorkbenchTemplateController.mjs     # 8 套内置学术 LaTeX 模板 + MongoDB 个人自定义模板 CRUD 接口
+│       └── WorkbenchRouter.mjs                 # 注册 /workbench/threads、/compact、/quota 与 /workbench/templates 路由
 ├── themes/                                     # Nginx 静态托管与 sub_filter 注入的生产构建产物
 │   ├── skin.css / skin.js                      # 由 scripts/build.mjs 自动生成的合并样式与脚本
 │   ├── build-manifest.json                     # 模块清单与当前构建 SHA-256 版本指纹
-│   ├── ai-history.js                           # AI 历史会话抽屉 + 原生状态同步 + 中文适配 + 底部双区停靠
+│   ├── ai-history.js                           # AI 历史会话抽屉 + iPad 顶锚零抖动键盘焦点中继 + 底部双区停靠
 │   └── sw.js / manifest.json / icon.svg        # 全站 PWA Service Worker、独立应用清单与学术矢量图标
 ├── nginx/
-│   └── overleaf.conf.example                   # Nginx 边缘缓存 (600MB) + 双连接池 + POST /login 防爆破 + 444 拦截 + 安全头
+│   └── overleaf.conf.example                   # Nginx 边缘缓存 (600MB) + immutable 版本缓存 + 双连接池 + POST /login 防爆破 + 444 拦截
 ├── fail2ban/
 │   ├── nginx-overleaf-login.conf               # Fail2ban 登录接口高频爆破正则过滤器
 │   └── overleaf-hardening.local.example        # Fail2ban SSH + Nginx /login 内核级主动封禁策略模板
@@ -162,7 +169,7 @@ ayakaleaf-themes/
 │   └── overleaf-port-guard.service.example     # 云端防火墙守卫：锁死 18088/18089 仅允许 lo 回环访问，彻底封堵明文绕过
 └── toolkit/
     ├── overleaf.rc.example                     # Ayakaleaf / Overleaf Toolkit 核心运行配置模板
-    ├── variables.env.example                   # 站点语言、TeX Live 2026、AI 接口与 GitHub 同步环境变量模板
+    ├── variables.env.example                   # 站点语言、365 天免登录会话、TeX Live 2026、AI 接口与 GitHub 同步模板
     ├── docker-compose.override.yml.example     # Toolkit 无缝切换至本地 Overlay 镜像的覆盖配置模板
     └── backup-daily.sh                         # MongoDB + 配置 + 数据每日归档、本地 AES-256 加密与异地自动同步脚本
 ```
@@ -190,7 +197,7 @@ git clone https://github.com/ZhxinMath/ayakaleaf-themes.git ~/ayakaleaf-themes
    - 保持 `SERVER_PRO=true`、`OVERLEAF_LISTEN_IP=127.0.0.1`（仅监听本地回环，禁止直接对公网裸露容器端口）、`OVERLEAF_PORT=8088`、`NGINX_ENABLED=false`（由宿主机 Nginx 统一承载 HTTPS、边缘缓存与前端注入）。
 2. **`variables.env`**（参考 `toolkit/variables.env.example`）：
    - 设置 `OVERLEAF_SITE_URL=https://overleaf.yourdomain.com`；
-   - 使用 `openssl rand -base64 32` 生成高强度随机密钥填入 `OVERLEAF_INVITE_TOKEN_SECRET`；
+   - 使用 `openssl rand -base64 32` 生成高强度随机密钥填入 `OVERLEAF_INVITE_TOKEN_SECRET` 与 `OVERLEAF_SESSION_SECRET`，并可配置 `OVERLEAF_COOKIE_SESSION_LENGTH=31536000000` 开启 **365 天滚动免重复登录**；
    - 接入任意 **OpenAI 兼容接口**（OpenAI、Claude 网关、DeepSeek、Qwen、MiniMax 等）即可启用内置 AI 助手与编译日志一键排错：
      ```dotenv
      AI_ENABLED=true
@@ -241,7 +248,7 @@ cd ~/ayakaleaf-toolkit
      sudo nginx -t && sudo systemctl reload nginx
      ```
 
-打开浏览器访问站点，顶栏右侧即会出现 **`皮肤`** 面板按钮（内置 8 套精选护眼主题、PDF 滤镜、纯净轻卡片与弱网省流开关），AI 助手顶栏自动挂载 **`新对话`** 与 **`历史`** 按钮。
+打开浏览器访问站点：项目仪表盘顶栏即会出现 **`模板库`** 与 **`皮肤`** 按钮，编辑器内自动解锁**全高学术大纲 Pro**、**可视化三线表与定理轻卡片**、**双向 SyncTeX（`PDF →` / `← 源码`）**及 **AI 助手历史抽屉**。
 
 ---
 
@@ -249,7 +256,7 @@ cd ~/ayakaleaf-toolkit
 
 **适用场景**：完整 `texlive-full` 镜像逾 `6GB`，大型多图论文编译与 MongoDB 较吃多核 CPU 与内存；通过「**内网闲置工作站跑编译与存储 + 低成本轻量云（1C1G/2C2G）做公网边缘网关**」，兼顾顶级编译算力、极低云成本与论文数据 100% 本地物理落盘。
 
-- **云端边缘加速**：云端 Nginx 开启 `600MB` 本地 SSD `proxy_cache`，首次加载的 `15MB+` 核心静态包直接由云端磁盘毫秒级直出，彻底解放家庭宽带上行带宽；
+- **云端边缘加速**：云端 Nginx 开启 `600MB` 本地 SSD `proxy_cache` 与 `?v=<hash>` 1 年 `immutable` 缓存，首次加载的 `15MB+` 核心静态包直接由云端磁盘毫秒级直出，彻底解放家庭宽带上行带宽；
 - **两种跨网防队头阻塞传输模式**：
   1. **WireGuard 内核态 UDP 专网（云安全组可放行 `UDP 51820` 时首选，配置见 `wireguard/*.example`）**：`10.66.66.1 <-> 10.66.66.2` 点对点加密直连，根除 TCP-over-TCP 队头阻塞，支持家宽重拨动态 IP `0ms` 无感漫游；
   2. **双通道物理隔离 `autossh` 反向隧道（云端仅放行 `TCP 22` 时开箱即用，配置见 `systemd/*.example`）**：通道 1（`18088`, `IPQoS=lowdelay`）专供实时协同打字 WebSocket 与交互 API，通道 2（`18089`, `IPQoS=throughput`）独立承载大体积编译 PDF 下载与静态回源，附带 `18088` 自动故障热备切换。
@@ -280,18 +287,19 @@ cd ~/ayakaleaf-toolkit
 如果你已有正在稳定运行的 **Overleaf Community / Server Pro / Ayakaleaf 6.x**，**不想替换或构建任何 Docker 镜像**，只需将 `themes/*` 拷入 `/etc/nginx/custom-themes/` 并在现有 Nginx 配置中引入 `nginx/overleaf.conf.example` 的 `/sw.js`、`/__theme/` 与 `sub_filter` 注入规则（若原实例未开启 AI 面板，去掉 `ai-history.js` 标签与 `/js/9719-` 规则即可）。
 
 **纯前端模式即可直接获得的完整能力**：
-- 全部 **8 套精选抗眩光护眼皮肤** + 4 档 PDF 护眼滤镜 + 系统日夜自动切换 + 全站双字体排版；
-- 可视化模式定理/证明彩色轻卡片、跨文件公式/文献 **Hover & 触屏点按预览**、插图高清缩放灯箱；
+- 全部 **8 套精选抗眩光护眼皮肤** + PDF `纸色 / 原色` 柔光开关与 4 档滤镜 + 系统日夜自动切换 + 全站双字体排版；
+- **全高学术大纲 Pro（含行内公式实时渲染）**、多标签滚轮居中、一键双向 SyncTeX（`PDF →` / `← 源码`）；
+- 可视化模式定理/证明彩色轻卡片、**`booktabs` 学术三线表排版**、跨文件公式/文献 **Hover 预览与 `Ctrl/Alt+点击` 瞬时跳转**、插图高清缩放灯箱；
 - 编译日志面板美化 + 一键 **`跳转该行`** + 一键 **`AI 排错`**（原实例已开启 AI 面板时）；
-- 专注全屏（`Alt + Z`）、底部第二文件对照分屏、iPad 弱网省流模式、**断网自动草稿快照与行级差异恢复**、软键盘 LaTeX 符号栏及手机/iPad 多端触控工作台。
-- *(注：仅「AI 历史会话 MongoDB 跨设备落库」与「可视化模式 IndexedDB 构建期三级缓存补丁」两项依赖 `overlay/` 薄镜像。)*
+- 专注全屏（`Alt + Z`）、底部双区停靠、**iPad 120Hz 跟手滑动沉浸收起、纯符号防误触快捷栏、零抖动键盘中继**及断网自动草稿差异恢复。
+- *(注：仅「学术 LaTeX 模板库后端创建与 MongoDB 自定义模板保存」、「AI 历史会话 MongoDB 跨设备落库」与「可视化模式 IndexedDB 构建期三级缓存补丁」依赖 `overlay/` 薄镜像。)*
 
 ---
 
 ## 二次开发构建与异地加密容灾备份
 
 ### 1. 模块化前端构建与一键零停机发版（`src/` -> `themes/`）
-前端样式与脚本按职责拆分在 `src/css/*.css`（6 个模块）与 `src/js/*.js`（5 个模块）中，**零第三方 `npm` 依赖**，仅需系统内置 Node.js：
+前端样式与脚本按职责拆分在 `src/css/*.css`（8 个模块）与 `src/js/*.js`（7 个模块）中，**零第三方 `npm` 依赖**，仅需系统内置 Node.js：
 
 ```bash
 # 本地合并模块、执行 V8 语法校验，并自动计算 8 位 SHA-256 内容哈希写入 themes/build-manifest.json
@@ -303,7 +311,7 @@ bash scripts/deploy.sh
 ```
 
 ### 2. 每日自动备份 + 客户端 AES-256 异地加密同步（「3-2-1」零信任容灾）
-`toolkit/backup-daily.sh` 支持每日自动归档 MongoDB 全库（含用户、项目文档树与 AI 历史会话）、`config/` 与 `data/`；配置 `~/.config/ayakaleaf/backup.env` 后，会先在**本地算力机使用 `openssl`（AES-256-CBC + PBKDF2 10 万次迭代）完成客户端加密**，再将 `.tar.gz.enc` 密文上传至异地云主机（云端不持有密钥，兼顾异地防灾与未发表手稿绝对隐私）：
+`toolkit/backup-daily.sh` 支持每日自动归档 MongoDB 全库（含用户、项目文档树、AI 历史会话与个人自定义模板）、`config/` 与 `data/`；配置 `~/.config/ayakaleaf/backup.env` 后，会先在**本地算力机使用 `openssl`（AES-256-CBC + PBKDF2 10 万次迭代）完成客户端加密**，再将 `.tar.gz.enc` 密文上传至异地云主机（云端不持有密钥，兼顾异地防灾与未发表手稿绝对隐私）：
 
 ```bash
 # 1. 生成仅保存在本地算力机的 256 位随机密钥（请务必在离线介质额外留存一份！）
@@ -335,11 +343,14 @@ chmod +x ~/ayakaleaf-themes/toolkit/backup-daily.sh
 | 场景 | 操作方式 | 功能说明 |
 | :--- | :--- | :--- |
 | **专注全屏（Zen）** | `Alt + Z`（或点工具栏全屏图标） | 一键进入/退出无干扰宽幅写作；全屏下按 `Esc` 亦可快速退出 |
-| **手动本地草稿快照** | `Alt + Shift + D` | 随时将当前 `.tex` 缓冲区强制写入浏览器本地防丢快照 |
+| **交叉引用瞬时跳转** | `Ctrl / Cmd + 点击` 或 `Alt + 点击` `\ref` / `\eqref` / `\cite` | 直接跨文件定位跳转至对应公式、定理 `\label` 或 `.bib` 文献定义处 |
 | **公式与文献悬浮预览** | 鼠标悬停 / 触屏轻点 `\ref`、`\eqref`、`\cite` 胶囊 | 原地弹出悬浮卡片实时渲染目标公式、定理或文献，点 `定位 →` 跨文件跳转 |
+| **双向 SyncTeX 定位** | 点击编辑器顶栏 `PDF →` / PDF 顶栏 `← 源码` | 一键在当前光标源码行与右侧 PDF 对应段落之间双向精准同步 |
+| **多标签页横向滚动** | 在文件标签栏上下滚动鼠标滚轮 / 切换文件 | 无需触控板即可横向顺滑浏览多标签，激活标签自动居中对齐 |
+| **手动本地草稿快照** | `Alt + Shift + D` | 随时将当前 `.tex` 缓冲区强制写入浏览器本地防丢快照 |
 | **矢量插图高清灯箱** | 点击可视化插图右上角放大镜（或文件预览图） | 全屏查看 PDF / 图片插图；支持滚轮缩放、拖拽平移、双指捏合与双击缩放 |
 | **编译日志 AI 排错** | 点击日志卡片 `AI 排错`（`Shift + 点击` 仅填入） | 自动提取报错堆栈与对应 `.tex` 前后 `±8` 行上下文送入 AI 助手诊断 |
-| **触屏 LaTeX 符号栏** | 软键盘弹起自动吸附 / 点击标签栏右侧 `∑` | 不收起 iPad / 手机软键盘一键插入数学结构、希腊字母、括号包裹与撤销/重做 |
+| **iPad 120Hz 沉浸滑动** | 触屏上滑正文或 PDF / 下滑回拉 | 顶部三栏与底部悬浮 Dock `1:1` 跟手丝滑收起或展开，软键盘弹起自动切换单屏纯符号栏 |
 
 ---
 
@@ -372,4 +383,4 @@ chmod +x ~/ayakaleaf-themes/toolkit/backup-daily.sh
 
 4. **第四层：全站安全响应头、指纹隐藏与高强度密钥基线**
    - `nginx/overleaf.conf.example` 已默认启用 `server_tokens off;`（隐藏 Nginx 版本号）及 `Strict-Transport-Security`（HSTS）、`X-Frame-Options: SAMEORIGIN`、`X-Content-Type-Options: nosniff`、`Referrer-Policy: strict-origin-when-cross-origin` 与 `Content-Security-Policy`；
-   - 部署时请务必为 `OVERLEAF_INVITE_TOKEN_SECRET` 与 `GITHUB_TOKEN_CIPHER_PASSWORD` 生成高强度独立随机密钥，并启用 `backup-daily.sh` 客户端加密异地备份。
+   - 部署时请务必为 `OVERLEAF_INVITE_TOKEN_SECRET`、`OVERLEAF_SESSION_SECRET` 与 `GITHUB_TOKEN_CIPHER_PASSWORD` 生成高强度独立随机密钥，并启用 `backup-daily.sh` 客户端加密异地备份。

@@ -15,7 +15,7 @@ html[data-xin-skin] #xin-net-pill,
   font-weight: 500 !important;
   cursor: pointer !important;
   white-space: nowrap !important;
-  transition: all 0.18s ease !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease, transform 0.18s ease !important;
 }
 html[data-xin-skin] .ide-redesign-toolbar #xin-net-pill.hidden,
 html[data-xin-skin] #xin-net-pill.hidden,
@@ -327,13 +327,20 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     padding-left: 8px !important;
     padding-right: 8px !important;
   }
-  /* 防止 iPad 横屏下左侧文件树或 AI 侧栏被压缩至 200px 以内导致「文件树」标题截断为「文..」 */
+  /* 防止 iPad 横屏下左侧文件树或 AI 侧栏被压缩至 200px 以内导致标题、对话卡或输入框右侧被裁切 */
   .ide-redesign-inner > :first-child:has(ul.file-tree-list),
   .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
   [data-panel-id*="rail"]:has(ul.file-tree-list),
   [data-panel-id*="side"]:has(ul.file-tree-list),
   #ide-rail-tabs-tabpane-file-tree {
     min-width: 236px !important;
+  }
+  .ide-redesign-inner > :first-child:has([data-assistant-panel]),
+  .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-workbench),
+  [data-panel-id*="rail"]:has([data-assistant-panel]),
+  [data-panel-id*="side"]:has([data-assistant-panel]),
+  #ide-rail-tabs-tabpane-workbench {
+    min-width: 248px !important;
   }
   /* 收紧文件树标题栏操作图标间距，确保「文件树」三字与 5 个操作按钮在平板横屏下从容并排 */
   #ide-rail-tabs-tabpane-file-tree button {
@@ -350,10 +357,14 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   html[data-xin-skin]:not([data-xin-zen]) .review-mode-switcher:hover {
     opacity: 1 !important;
   }
-  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度（当右侧书页边注启用防遮挡让位时绝不覆盖其右内边距） */
-  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed:not([data-xin-rm-shift="1"]) .cm-content.cm-content {
+  /* 适度收窄 iPad 横屏编辑器左右内边距，给公式留出充足宽度（仅匹配顶层主编辑器，绝不污染批注回复框） */
+  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed:not([data-xin-rm-shift="1"]):not([data-xin-rm="pill"]) > .cm-scroller > .cm-content.cm-content {
     padding-left: 18px !important;
     padding-right: 18px !important;
+  }
+  html[data-xin-skin]:not([data-xin-zen]) .cm-editor.ol-cm-parsed[data-xin-rm="pill"]:not([data-xin-rm-shift="1"]) > .cm-scroller > .cm-content.cm-content {
+    padding-left: 18px !important;
+    padding-right: 38px !important;
   }
 }
 
@@ -395,35 +406,33 @@ html[data-xin-skin] .skip-to-content:not(:focus) {
   pointer-events: none !important;
 }
 
-/* 高权重覆盖全局 *::-webkit-scrollbar (7px)，彻底消除手机/iPad 顶栏、标签栏、格式化工具栏及其所有子容器的横向灰滚动条 */
+/* 高权重覆盖全局 *::-webkit-scrollbar (7px)，仅匹配顶栏/标签栏/工具栏容器本身及内部块级滚动轨道（移除全子孙 * 通配符以大幅降低样式节点匹配量） */
 html[data-xin-skin] .ide-redesign-toolbar,
-html[data-xin-skin] .ide-redesign-toolbar *,
+html[data-xin-skin] .ide-redesign-toolbar div,
 html[data-xin-skin] .editor-tabs-container,
-html[data-xin-skin] .editor-tabs-container *,
+html[data-xin-skin] .editor-tabs-container div,
 html[data-xin-skin] .cm-panels-top,
-html[data-xin-skin] .cm-panels-top *,
 html[data-xin-skin] .ol-cm-toolbar,
-html[data-xin-skin] .ol-cm-toolbar *,
+html[data-xin-skin] .ol-cm-toolbar div,
 html[data-xin-skin] .pdf-toolbar,
-html[data-xin-skin] .pdf-toolbar *,
+html[data-xin-skin] .toolbar-pdf,
 html[data-xin-skin] #xin-latex-kb-bar,
-html[data-xin-skin] #xin-latex-kb-bar * {
+html[data-xin-skin] #xin-latex-kb-bar div {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
 html[data-xin-skin] .ide-redesign-toolbar::-webkit-scrollbar,
-html[data-xin-skin] .ide-redesign-toolbar *::-webkit-scrollbar,
+html[data-xin-skin] .ide-redesign-toolbar div::-webkit-scrollbar,
 html[data-xin-skin] .editor-tabs-container::-webkit-scrollbar,
-html[data-xin-skin] .editor-tabs-container *::-webkit-scrollbar,
+html[data-xin-skin] .editor-tabs-container div::-webkit-scrollbar,
 html[data-xin-skin] .editor-tabs-row::-webkit-scrollbar,
 html[data-xin-skin] .cm-panels-top::-webkit-scrollbar,
-html[data-xin-skin] .cm-panels-top *::-webkit-scrollbar,
 html[data-xin-skin] .ol-cm-toolbar::-webkit-scrollbar,
-html[data-xin-skin] .ol-cm-toolbar *::-webkit-scrollbar,
+html[data-xin-skin] .ol-cm-toolbar div::-webkit-scrollbar,
 html[data-xin-skin] .pdf-toolbar::-webkit-scrollbar,
-html[data-xin-skin] .pdf-toolbar *::-webkit-scrollbar,
+html[data-xin-skin] .toolbar-pdf::-webkit-scrollbar,
 html[data-xin-skin] #xin-latex-kb-bar::-webkit-scrollbar,
-html[data-xin-skin] #xin-latex-kb-bar *::-webkit-scrollbar {
+html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   display: none !important;
   width: 0 !important;
   height: 0 !important;
@@ -567,8 +576,8 @@ html[data-xin-skin] #xin-latex-kb-bar *::-webkit-scrollbar {
     }
     html[data-xin-mobile="1"][data-xin-kb-soft="true"]:not([data-xin-zen]) .ide-redesign-main {
       position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
+      top: var(--xin-vv-top, 0px) !important;
+      left: var(--xin-vv-left, 0px) !important;
       right: 0 !important;
       height: var(--xin-vvh, 100dvh) !important;
       max-height: var(--xin-vvh, 100dvh) !important;
@@ -641,7 +650,7 @@ html[data-xin-skin] #xin-latex-kb-bar *::-webkit-scrollbar {
       gap: 4px !important;
       flex-shrink: 0 !important;
     }
-    /* 保护中间项目标题（如 Flow v）自然左靠且超出过长时优雅省略 */
+    /* 保护中间项目标题（如 Project v）自然左靠且超出过长时优雅省略 */
     html[data-xin-mobile="1"] .ide-redesign-toolbar > :nth-child(2) {
       min-width: 56px !important;
       max-width: 132px !important;
@@ -1700,7 +1709,7 @@ html[data-xin-skin="eink"] #xin-draft-banner .xdb-info svg {
   justify-content: center;
   cursor: pointer;
   white-space: nowrap;
-  transition: all 0.14s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.14s ease;
 }
 #xin-draft-banner .xdb-btn:hover {
   border-color: var(--xs-accent);
@@ -1753,16 +1762,3 @@ html[data-xin-skin="eink"] #xin-draft-banner .xdb-diff-add {
   color: var(--xs-text);
   font-weight: 700;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

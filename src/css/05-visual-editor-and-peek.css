@@ -78,8 +78,8 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   line-height: 1.45 !important;
   color: inherit !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(> .ol-cm-monospace):not(:has(> .ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:has(> .ol-cm-icon-brace) > .ol-cm-monospace {
   display: inline-flex !important;
   align-items: center !important;
   font-family: var(--xin-mono) !important;
@@ -95,10 +95,10 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-lab
   vertical-align: middle !important;
   transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-monospace):not(:has(.ol-cm-icon-brace)),
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(.ol-cm-icon-brace) > .ol-cm-monospace,
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(.ol-cm-icon-brace) > .ol-cm-monospace {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(> .ol-cm-monospace):not(:has(> .ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(> .ol-cm-monospace):not(:has(> .ol-cm-icon-brace)),
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .ol-cm-label:hover:has(> .ol-cm-icon-brace) > .ol-cm-monospace,
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-activeLine .ol-cm-label:has(> .ol-cm-icon-brace) > .ol-cm-monospace {
   opacity: 1 !important;
   border-color: var(--xs-accent) !important;
   color: var(--xs-accent) !important;
@@ -119,12 +119,12 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-c
   vertical-align: baseline !important;
 }
 
-/* 4. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动） */
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-section) {
+/* 4. 章节标题呼吸留白（仅用 padding 避免 CM6 高度估算抖动；限定单层/追踪修订双层直接子代避免公式 SVG 深子树 :has 回溯） */
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(> .ol-cm-command-section, > span > .ol-cm-command-section) {
   padding-top: 8px !important;
   padding-bottom: 4px !important;
 }
-html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(.ol-cm-command-subsection) {
+html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed .cm-line:has(> .ol-cm-command-subsection, > span > .ol-cm-command-subsection) {
   padding-top: 8px !important;
   padding-bottom: 2px !important;
 }
@@ -151,60 +151,41 @@ html[data-xin-skin][data-xin-zen] .cm-panels-top {
   min-height: 12px !important;
   border-bottom: none !important;
 }
+/* 桌面与 iPad 常态稳态格式化工具栏（消除悬停展开导致的 36px 整页公式重排跳动、iPad 切标签闪动及全局 :has(:hover) 高开销选择器） */
 html[data-xin-skin] .ol-cm-toolbar-portal > .review-panel-header {
-  max-height: 0 !important;
-  height: 0 !important;
-  min-height: 0 !important;
-  background-color: var(--xs-side) !important;
-  border-right: 1px solid var(--xs-border) !important;
-  border-bottom: 0 solid transparent !important;
-  opacity: 0 !important;
-  overflow: hidden !important;
-  transition: max-height 0.22s ease 0.45s, height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, border-color 0.2s ease 0.45s !important;
-}
-html[data-xin-skin] .ol-cm-toolbar {
-  max-height: 0 !important;
-  min-height: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
-  border-bottom-width: 0 !important;
-  border-bottom-color: transparent !important;
-  background-color: var(--xs-bar) !important;
-  opacity: 0 !important;
-  overflow: hidden !important;
-  transition: max-height 0.22s ease 0.45s, min-height 0.22s ease 0.45s, opacity 0.2s ease 0.45s, padding 0.22s ease 0.45s, border-color 0.2s ease 0.45s !important;
-}
-html[data-xin-skin] .ol-cm-toolbar-portal:hover > .review-panel-header,
-html[data-xin-skin] .ol-cm-toolbar-portal:focus-within > .review-panel-header,
-html[data-xin-skin] .ol-cm-toolbar-portal:has([aria-expanded="true"]) > .review-panel-header,
-html[data-xin-skin] .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar-portal > .review-panel-header,
-html[data-xin-skin] .editor-tabs-container:hover + * .ol-cm-toolbar-portal > .review-panel-header,
-html[data-xin-skin] :has(> .editor-tabs-container:hover) .ol-cm-toolbar-portal > .review-panel-header,
-html[data-xin-skin][data-xin-zen] .cm-panels-top:hover .ol-cm-toolbar-portal > .review-panel-header {
   max-height: 36px !important;
   height: 36px !important;
-  border-bottom-width: 1px !important;
-  border-bottom-color: var(--xs-border) !important;
+  min-height: 36px !important;
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
   opacity: 1 !important;
-  transition: max-height 0.18s ease 0s, height 0.18s ease 0s, opacity 0.16s ease 0s, border-color 0.16s ease 0s !important;
+  overflow: hidden !important;
+  transition: none !important;
 }
-html[data-xin-skin] .ol-cm-toolbar-portal:hover .ol-cm-toolbar,
-html[data-xin-skin] .ol-cm-toolbar:hover,
-html[data-xin-skin] .ol-cm-toolbar:focus-within,
-html[data-xin-skin] .ol-cm-toolbar:has([aria-expanded="true"]),
-html[data-xin-skin] .ide-redesign-editor-pane:has(.editor-tabs-container:hover) .ol-cm-toolbar,
-html[data-xin-skin] .editor-tabs-container:hover + * .ol-cm-toolbar,
-html[data-xin-skin] :has(> .editor-tabs-container:hover) .ol-cm-toolbar,
-html[data-xin-skin][data-xin-zen] .cm-panels-top:hover .ol-cm-toolbar {
+html[data-xin-skin] .ol-cm-toolbar {
   max-height: 44px !important;
   min-height: 36px !important;
   padding-top: 3px !important;
   padding-bottom: 3px !important;
-  border-bottom-width: 1px !important;
-  border-bottom-color: var(--xs-border) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bar) !important;
   opacity: 1 !important;
   overflow: visible !important;
-  transition: max-height 0.18s ease 0s, min-height 0.18s ease 0s, opacity 0.16s ease 0s, padding 0.18s ease 0s, border-color 0.16s ease 0s !important;
+  transition: none !important;
+}
+/* 仅在 Zen 专注全屏模式下自动收拢次级工具条，鼠标靠近顶部时平滑浮现 */
+html[data-xin-skin][data-xin-zen] .cm-panels-top:not(:hover):not(:focus-within) .ol-cm-toolbar-portal > .review-panel-header,
+html[data-xin-skin][data-xin-zen] .cm-panels-top:not(:hover):not(:focus-within) .ol-cm-toolbar:not(:has([aria-expanded="true"])) {
+  max-height: 0 !important;
+  min-height: 0 !important;
+  height: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-bottom-width: 0 !important;
+  border-bottom-color: transparent !important;
+  opacity: 0 !important;
+  overflow: hidden !important;
 }
 
 /* 2. SyncTeX 双向跳转交换键（.synctex-controls）：平时隐藏，鼠标靠近中缝或悬停时显现，移开后 450ms 缓冲再淡出 */
@@ -427,7 +408,8 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-c
   cursor: pointer !important;
 }
 
-/* 2. 可视化模式正文插图右上角「全屏放大预览」圆形按钮 (.xin-ve-fig-zoom-btn) */
+/* 2. 可视化模式正文插图右上角「全屏放大预览」圆形按钮 (.xin-ve-fig-zoom-btn) 与原生插图编辑按钮
+   桌面鼠标端：平时静默隐去，绝不遮挡科研子图右上角标题或图例；鼠标移入插图卡片时优雅浮现。触控端：保持柔和半透明随时可点。 */
 .cm-editor.ol-cm-parsed .ol-cm-environment-figure[data-filepath] {
   position: relative !important;
 }
@@ -448,7 +430,24 @@ html[data-xin-skin][data-xin-ve-clean="true"] .cm-editor.ol-cm-parsed :not(.ol-c
   cursor: pointer !important;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08) !important;
   opacity: 0.85 !important;
-  transition: opacity 0.15s ease, border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
+  transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure .ol-cm-graphics-edit-button {
+    transition: opacity 0.16s ease, transform 0.16s ease, border-color 0.15s ease, background-color 0.15s ease !important;
+  }
+  html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure:not(:hover):not(:focus-within) .xin-ve-fig-zoom-btn,
+  html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure:not(:hover):not(:focus-within) .ol-cm-graphics-edit-button {
+    opacity: 0 !important;
+    pointer-events: none !important;
+    transform: translateY(-2px);
+  }
+}
+@media (hover: none), (pointer: coarse) {
+  html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure .xin-ve-fig-zoom-btn,
+  html[data-xin-skin] .cm-editor.ol-cm-parsed .ol-cm-environment-figure .ol-cm-graphics-edit-button {
+    opacity: 0.76 !important;
+  }
 }
 .xin-ve-fig-zoom-btn.has-edit-btn {
   right: 56px !important;
@@ -609,9 +608,49 @@ html[data-xin-skin] ul.file-tree-list li[data-xin-ext="sty"] svg {
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .cm-scroller {
   position: relative !important;
 }
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] .cm-content.cm-content {
+/* 主文档底部留出充足审阅缓冲余量（直接匹配主编辑器属性，彻底取代 .cm-editor:has(...)，绝不影响批注回复框内部微型 .cm-editor） */
+html[data-xin-skin] .cm-editor[data-xin-main-cm="1"] > .cm-scroller > .cm-content.cm-content,
+html[data-xin-skin] .cm-editor[data-xin-rm] > .cm-scroller > .cm-content.cm-content {
+  padding-bottom: 240px !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"]:not([data-xin-rm-shift="1"]) > .cm-scroller > .cm-content.cm-content {
+  padding-right: max(38px, 5.5%) !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm-shift="1"] > .cm-scroller > .cm-content.cm-content {
   padding-left: var(--xin-rm-pl, 32px) !important;
   padding-right: var(--xin-rm-pr, 236px) !important;
+}
+
+/* 单人学术工作台：隐藏多端同开时的刺眼亮蓝协作者光标旗标，并将批注正文高亮柔化为温润书页荧光笔质感 */
+html[data-xin-skin] .ol-cm-cursorHighlightsLayer,
+html[data-xin-skin] .ol-cm-cursorHighlight,
+html[data-xin-skin] .ol-cm-cursorHighlightLabel,
+html[data-xin-skin] .review-panel-entry-user-color-badge {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor .ol-cm-change.ol-cm-change-c {
+  background-color: rgba(212, 162, 68, 0.20) !important;
+  border-bottom: 1.5px solid rgba(186, 132, 38, 0.48) !important;
+  border-radius: 3px !important;
+  padding: 0.5px 1.5px !important;
+  box-decoration-break: clone !important;
+  -webkit-box-decoration-break: clone !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease !important;
+}
+html[data-xin-skin] .cm-editor .ol-cm-change.ol-cm-change-c.ol-cm-change-highlight-c,
+html[data-xin-skin] .cm-editor .ol-cm-change.ol-cm-change-c.ol-cm-change-focus-c,
+html[data-xin-skin] .cm-editor .ol-cm-change.ol-cm-change-c:hover {
+  background-color: rgba(212, 162, 68, 0.32) !important;
+  border-bottom-color: rgba(172, 114, 24, 0.82) !important;
+}
+html[data-xin-skin][data-xin-mode="dark"] .cm-editor .ol-cm-change.ol-cm-change-c {
+  background-color: rgba(224, 176, 84, 0.18) !important;
+  border-bottom-color: rgba(224, 176, 84, 0.46) !important;
+}
+html[data-xin-skin][data-xin-mode="dark"] .cm-editor .ol-cm-change.ol-cm-change-c.ol-cm-change-highlight-c,
+html[data-xin-skin][data-xin-mode="dark"] .cm-editor .ol-cm-change.ol-cm-change-c.ol-cm-change-focus-c {
+  background-color: rgba(224, 176, 84, 0.28) !important;
+  border-bottom-color: rgba(232, 188, 102, 0.82) !important;
 }
 
 /* 1. 宽余页边模式（full）：在正文右侧空白常驻展示温润书页边注卡片 */
@@ -657,19 +696,18 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mi
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
-  padding: 8px 9px !important;
+  padding: 9px 11px !important;
   gap: 5px !important;
   background-color: var(--xs-side) !important;
   color: var(--xs-text) !important;
-  border: 1px solid var(--xs-border) !important;
-  border-left: 3px solid var(--xs-tok-env) !important;
-  border-radius: 9px !important;
+  border: 1px solid color-mix(in srgb, var(--xs-border) 90%, rgba(24, 20, 14, 0.08)) !important;
+  border-radius: 10px !important;
   box-shadow: var(--xs-shadow-sm) !important;
   transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease !important;
 }
-/* 修订记录（Track Changes）用主题绿左竖条区分于批注的琥珀色左竖条 */
+/* 修订记录（Track Changes）保持温润细边框，去除厚重弯曲左粗边 */
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry:has(.review-panel-change-body) .review-panel-entry-content {
-  border-left-color: var(--xs-accent) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 32%, var(--xs-border)) !important;
 }
 /* 书页边注与正文高亮句之间的水平虚线引导线 */
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="full"] .review-panel-mini .review-panel-entry-content::before {
@@ -798,65 +836,172 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm] .review-panel-mini .rev
   font-size: 11.5px !important;
 }
 
-/* 2. 窄屏防遮挡角标模式（pill）：三栏同开窄视口下退化为右侧醒目微角标，悬停向左浮出卡片 */
+/* 防止编辑器右侧全高透明 .synctex-controls 容器拦截右侧边注角标（💬）的点击与悬停，仅保留实际同步箭头按钮可点 */
+html[data-xin-skin] .synctex-controls {
+  pointer-events: none !important;
+}
+html[data-xin-skin] .synctex-controls button,
+html[data-xin-skin] .synctex-controls a,
+html[data-xin-skin] .synctex-controls [role="button"] {
+  pointer-events: auto !important;
+}
+
+/* 2. 窄屏防遮挡角标模式（pill）：三栏同开窄视口下退化为右侧醒目微角标，浮出卡片避让当前批注行且近底自动上翻 */
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-container.review-panel-mini {
   position: absolute !important;
   top: 0 !important;
-  right: 6px !important;
+  right: 8px !important;
   left: auto !important;
-  width: 26px !important;
+  width: 24px !important;
   height: 0 !important;
   order: 0 !important;
   overflow: visible !important;
   pointer-events: none !important;
-  z-index: 42 !important;
+  z-index: 68 !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-inner {
-  width: 26px !important;
+  width: 24px !important;
+  min-height: 0 !important;
   background: transparent !important;
   border: none !important;
+  overflow: visible !important;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry {
+  --xin-pill-top: 30px;
+  --xin-pill-bottom: auto;
+  --xin-pill-bridge-top: -12px;
+  --xin-pill-bridge-bottom: auto;
+  --xrm-card-bg: color-mix(in srgb, var(--xs-bg) 92%, #ffffff);
+  --xrm-card-border: color-mix(in srgb, var(--xs-border) 86%, rgba(24, 20, 14, 0.12));
   pointer-events: auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin][data-xin-mode="dark"] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry {
+  --xrm-card-bg: var(--xs-elevated, #22272e);
+  --xrm-card-border: color-mix(in srgb, var(--xs-border) 88%, rgba(255, 255, 255, 0.12));
+}
+/* 近视口底部自动上翻（data-xin-flip-up="1"）：通过 CSS 变量无视选择器权重覆盖，确保 100% 向上弹出不裁切 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry[data-xin-flip-up="1"] {
+  --xin-pill-top: auto;
+  --xin-pill-bottom: 30px;
+  --xin-pill-bridge-top: auto;
+  --xin-pill-bridge-bottom: -12px;
 }
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-indicator {
+  top: 1px !important;
+  left: 1px !important;
   width: 22px !important;
   height: 22px !important;
   border-radius: 999px !important;
   align-items: center !important;
   justify-content: center !important;
-  background-color: color-mix(in srgb, var(--xs-tok-env) 16%, var(--xs-side)) !important;
-  border: 1px solid color-mix(in srgb, var(--xs-tok-env) 42%, var(--xs-border)) !important;
-  color: var(--xs-tok-env) !important;
+  background-color: color-mix(in srgb, #c68b2c 13%, var(--xs-bg)) !important;
+  border: 1px solid color-mix(in srgb, #b47a1e 34%, var(--xs-border)) !important;
+  color: #966416 !important;
+  box-shadow: 0 1px 3px rgba(24, 20, 14, 0.07) !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, transform 0.12s ease !important;
 }
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-hover .review-panel-entry-content,
+html[data-xin-skin][data-xin-mode="dark"] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-indicator {
+  background-color: color-mix(in srgb, #d9ad62 16%, var(--xs-elevated)) !important;
+  border-color: color-mix(in srgb, #d9ad62 36%, var(--xs-border)) !important;
+  color: #e2b86b !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-indicator .material-symbols {
+  font-size: 13px !important;
+  line-height: 1 !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-indicator:hover,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry[data-xin-pill-open="1"] .review-panel-entry-indicator {
+  background-color: color-mix(in srgb, #c68b2c 22%, var(--xs-bg)) !important;
+  border-color: color-mix(in srgb, #a86e14 52%, var(--xs-border)) !important;
+  box-shadow: 0 0 0 2.5px rgba(198, 139, 44, 0.14) !important;
+}
+/* 默认在 pill 模式下彻底收起卡片（压制 Overleaf 原生 .review-panel-entry-hover / selected 的默认展开） */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry .review-panel-entry-content {
+  display: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:not([data-xin-folded="1"]).review-panel-entry-hover .review-panel-entry-content,
 html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:hover .review-panel-entry-content,
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-selected .review-panel-entry-content {
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry[data-xin-pill-open="1"] .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:not([data-xin-folded="1"]).review-panel-entry-selected .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry.review-panel-entry-textarea-focused .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:has(.dropdown-menu.show) .review-panel-entry-content,
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry:has(.review-panel-comment-edit) .review-panel-entry-content {
   display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
   position: absolute !important;
-  right: 28px !important;
+  right: 0 !important;
   left: auto !important;
-  top: -4px !important;
-  width: 236px !important;
-  padding: 9px 11px !important;
-  background-color: var(--xs-elevated) !important;
-  border: 1px solid var(--xs-border) !important;
-  border-left: 3px solid var(--xs-tok-env) !important;
-  border-radius: 9px !important;
-  box-shadow: var(--xs-shadow-md) !important;
+  top: var(--xin-pill-top, 30px) !important;
+  bottom: var(--xin-pill-bottom, auto) !important;
+  width: 244px !important;
+  padding: 10px 11px 10px !important;
+  background-color: var(--xrm-card-bg) !important;
+  border: 1px solid var(--xrm-card-border) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 14px 32px -8px rgba(24, 20, 14, 0.16), 0 3px 10px -2px rgba(24, 20, 14, 0.07) !important;
   z-index: 60 !important;
 }
+/* 指向右上/右下 💬 角标的精致纸墨气泡尖角（与 22px 角标中心 12px 严格对齐） */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-content::before {
+  content: "" !important;
+  position: absolute !important;
+  right: 8px !important;
+  left: auto !important;
+  top: -4.5px !important;
+  bottom: auto !important;
+  width: 8px !important;
+  height: 8px !important;
+  background-color: var(--xrm-card-bg) !important;
+  border-top: 1px solid var(--xrm-card-border) !important;
+  border-left: 1px solid var(--xrm-card-border) !important;
+  border-right: none !important;
+  border-bottom: none !important;
+  transform: rotate(45deg) !important;
+  pointer-events: none !important;
+}
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry[data-xin-flip-up="1"] .review-panel-entry-content::before {
+  top: auto !important;
+  bottom: -4.5px !important;
+  border-top: none !important;
+  border-left: none !important;
+  border-bottom: 1px solid var(--xrm-card-border) !important;
+  border-right: 1px solid var(--xrm-card-border) !important;
+}
+/* 点击「−」或再次点击角标收起时，即便鼠标仍悬停在原位置也立即隐藏浮卡 */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry[data-xin-dismissed="1"] .review-panel-entry-content {
+  display: none !important;
+}
+/* 透明悬停桥接带：防止鼠标从 22px 角标移入下方/上方浮出卡片时短暂丢失 :hover */
+html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mini .review-panel-entry-content::after {
+  content: "" !important;
+  position: absolute !important;
+  left: 0 !important;
+  right: -6px !important;
+  top: var(--xin-pill-bridge-top, -12px) !important;
+  bottom: var(--xin-pill-bridge-bottom, auto) !important;
+  height: 12px !important;
+  background: transparent !important;
+}
 
-/* 3. 卡片右上角「✦ AI」一键改稿按钮 + 单卡「−」折叠按钮 + 折叠态小圆点角标 */
+/* 3. 卡片右上角「✦ AI」一键改稿胶囊 + 单卡「−」折叠按钮 + 折叠态小圆点角标 */
 .xin-rm-ai-btn {
   display: inline-flex !important;
   align-items: center !important;
-  gap: 2px !important;
+  gap: 2.5px !important;
   height: 20px !important;
-  padding: 0 5px !important;
-  border-radius: 5px !important;
-  border: 1px solid color-mix(in srgb, var(--xs-accent) 28%, transparent) !important;
-  background-color: var(--xs-accent-soft) !important;
+  padding: 0 7px !important;
+  margin-right: 3px !important;
+  border-radius: 999px !important;
+  border: 1px solid color-mix(in srgb, var(--xs-accent) 22%, transparent) !important;
+  background-color: color-mix(in srgb, var(--xs-accent) 9%, transparent) !important;
   color: var(--xs-accent) !important;
   font-family: var(--xin-sans) !important;
   font-size: 10.5px !important;
@@ -886,8 +1031,10 @@ html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .review-panel-mi
   stroke-width: 1.9 !important;
   stroke-linecap: round !important;
 }
-/* 窄角标模式（pill）下隐藏单卡折叠按钮（点击外部或移开即自动收起） */
-html[data-xin-skin] .cm-editor.ol-cm-parsed[data-xin-rm="pill"] .xin-rm-fold-btn {
+/* 左侧展开式独立「批注」面板（非 mini 边注模式）中隐藏仅用于边注折叠的 − 按钮与展开角标 */
+html[data-xin-skin] .review-panel-container:not(.review-panel-mini) .review-panel-entry-actions button.xin-rm-fold-btn,
+html[data-xin-skin] .review-panel-container:not(.review-panel-mini) .xin-rm-fold-btn,
+html[data-xin-skin] .review-panel-container:not(.review-panel-mini) .xin-rm-unfold-pin {
   display: none !important;
 }
 

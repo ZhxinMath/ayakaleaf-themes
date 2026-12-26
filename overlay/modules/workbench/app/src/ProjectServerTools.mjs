@@ -106,7 +106,7 @@ export function createProjectServerTools({ userId, projectId }) {
 
   const search_project = tool({
     description:
-      'Search across ALL text/LaTeX/BibTeX documents in the project in a single step ' +
+      'Search across ALL editable project documents (.tex, .bib, .md, latexmkrc, etc.) in a single step ' +
       '(supports literal substring or regular expression, optional file glob, and surrounding context lines). ' +
       'ALWAYS prefer search_project over calling find_in_file repeatedly on multiple files.',
     inputSchema: z.object({
@@ -125,7 +125,11 @@ export function createProjectServerTools({ userId, projectId }) {
       filePattern: z
         .string()
         .optional()
-        .describe('Optional path glob filter, e.g. "sections/*.tex" or "*.bib". By default skips .cls/.bst/.sty unless specified.'),
+        .describe('Optional path glob filter, e.g. "sections/*.tex" or "*.bib". Omit to search all manuscript & bib files at once.'),
+      includeStyleFiles: z
+        .boolean()
+        .optional()
+        .describe('Set true ONLY if you explicitly need to search vendor .cls / .bst / .sty style files (default false).'),
       contextLines: z
         .number()
         .int()
@@ -146,6 +150,7 @@ export function createProjectServerTools({ userId, projectId }) {
       isRegex = false,
       caseSensitive = false,
       filePattern = '',
+      includeStyleFiles = false,
       contextLines = 1,
       maxMatches = 50,
     }) => {
@@ -170,13 +175,15 @@ export function createProjectServerTools({ userId, projectId }) {
         }
 
         const matches = []
+        const skippedStyleFiles = []
         let totalMatches = 0
         let searchedFiles = 0
 
         for (const doc of snap.docs) {
           if (globRx) {
             if (!globRx.test(doc.path)) continue
-          } else if (SKIP_BINARY_OR_STYLE_EXT.test(doc.path)) {
+          } else if (!includeStyleFiles && SKIP_BINARY_OR_STYLE_EXT.test(doc.path)) {
+            skippedStyleFiles.push(doc.path)
             continue
           }
           searchedFiles++
@@ -202,7 +209,10 @@ export function createProjectServerTools({ userId, projectId }) {
 
         return {
           query,
+          filePattern: filePattern || null,
           searchedFiles,
+          totalDocsInProject: snap.docs.length,
+          skippedStyleFiles,
           totalMatches,
           truncated: totalMatches > matches.length,
           matches,
@@ -216,14 +226,17 @@ export function createProjectServerTools({ userId, projectId }) {
       if (typeof output === 'string') return { type: 'text', value: output }
       if (output?.error) return { type: 'text', value: `Error: ${output.error}` }
       const list = output?.matches || []
+      const scopeNote = output?.skippedStyleFiles?.length
+        ? ` (searched all ${output.searchedFiles} manuscript/.tex/.bib/.md files; skipped ${output.skippedStyleFiles.length} vendor style file(s): ${output.skippedStyleFiles.join(', ')})`
+        : ` (searched ${output?.searchedFiles || 0} files${output?.filePattern ? ` matching "${output.filePattern}"` : ''})`
       if (!list.length) {
         return {
           type: 'text',
-          value: `No matches for "${output?.query || ''}" across ${output?.searchedFiles || 0} project files.`,
+          value: `No matches for "${output?.query || ''}"${scopeNote}.`,
         }
       }
-      const head = `Found ${output.totalMatches} match(es) across ${output.searchedFiles} files${
-        output.truncated ? ` (showing first ${list.length})` : ''
+      const head = `Complete project search result: found ${output.totalMatches} match(es)${scopeNote}${
+        output.truncated ? `, showing first ${list.length}` : ''
       }:`
       const body = list
         .map(m => `### ${m.path}:${m.line}\n${m.excerpt}`)

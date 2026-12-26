@@ -328,7 +328,6 @@ html[data-xin-skin] .ol-cm-toolbar button svg {
 }
 html[data-xin-skin] .ol-cm-toolbar .ol-toolbar-layout-right button.btn-secondary .material-symbols {
   font-size: 14.5px !important;
-}
   display: inline-flex !important;
   align-items: center !important;
 }
@@ -380,7 +379,7 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
   cursor: pointer !important;
   font-family: inherit !important;
   line-height: 1 !important;
-  transition: all 0.15s ease !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
   margin-right: 3px !important;
 }
 #xin-ai-hist-fab:hover,
@@ -435,7 +434,7 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
   font-size: 11.5px;
   cursor: pointer;
   font-family: inherit;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -489,7 +488,7 @@ html[data-xin-skin] [data-assistant-panel] [data-chat-input] button[aria-label*=
   background: var(--xs-side);
   color: var(--xs-muted);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   font-family: inherit;
 }
 .xin-ai-copy-btn:hover { border-color: var(--xs-accent); color: var(--xs-accent); }

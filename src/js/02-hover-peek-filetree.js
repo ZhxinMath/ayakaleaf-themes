@@ -493,23 +493,91 @@
 
     function refreshLiveEditorBuffer() {
       try {
-        const cmContent = document.querySelector('.cm-editor .cm-content');
+        const cmContent =
+          document.querySelector('[data-panel-id="ide-redesign-editor-panel"] .cm-editor .cm-content') ||
+          document.querySelector('.ide-redesign-editor-content .cm-editor .cm-content') ||
+          document.querySelector('.cm-editor .cm-content');
         const view = cmContent && cmContent.cmView && cmContent.cmView.view;
         if (!view || !view.state || !view.state.doc) return;
         const tabEl = document.querySelector('.editor-file-tab.tab-selected');
         let tabName = '';
-        if (tabEl) {
+        const pathEl = tabEl && tabEl.querySelector('.editor-file-tab-path');
+        if (pathEl) {
+          tabName = (pathEl.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
+        } else if (tabEl) {
           const c = tabEl.cloneNode(true);
           c.querySelectorAll('.material-symbols, .material-icons, svg, button').forEach((n) => n.remove());
-          tabName = (c.textContent || '').trim();
+          tabName = (c.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '').trim();
         }
+        if (!tabName) return;
         const docs = collectProjectTextDocs();
-        const matchDoc = docs.find((d) => tabName && (d.name === tabName || d.path.endsWith('/' + tabName))) || { id: '', name: tabName || 'current.tex', path: tabName || 'current.tex' };
+        const matchDoc =
+          docs.find((d) => d.path === tabName || d.name === tabName || d.path.endsWith('/' + tabName)) ||
+          { id: '', name: tabName, path: tabName };
+        const raw = view.state.doc.toString();
         if (/\.tex$/i.test(matchDoc.name)) {
-          indexTexDocument(matchDoc, view.state.doc.toString(), indexState.labels);
+          for (const [k, v] of indexState.labels.entries()) {
+            if (v && v.path === matchDoc.path) indexState.labels.delete(k);
+          }
+          indexTexDocument(matchDoc, raw, indexState.labels);
+        } else if (/\.bib$/i.test(matchDoc.name)) {
+          for (const [k, v] of indexState.cites.entries()) {
+            if (v && v.path === matchDoc.path) indexState.cites.delete(k);
+          }
+          indexBibDocument(matchDoc, raw, indexState.cites);
+        } else if (/\.bbl$/i.test(matchDoc.name)) {
+          for (const [k, v] of indexState.cites.entries()) {
+            if (v && v.path === matchDoc.path) indexState.cites.delete(k);
+          }
+          indexBblDocument(matchDoc, raw, indexState.cites);
         }
       } catch (_) {}
     }
+
+    // Live incremental re-indexing: only re-index during typing when active line actually touches a label/heading/bib entry (in idle callback),
+    // and flush cleanly on tab switch ONLY if buffer was dirtied!
+    let liveIdxTimer = 0;
+    let livePersistTimer = 0;
+    let editorDirtyForPeekIndex = false;
+    const INDEX_TRIGGER_LINE_RE = /\\(?:label|section|subsection|subsubsection|caption|begin\{|bibitem)\b|^\s*@[a-zA-Z]+\s*\{/;
+    const runIdleLiveReindex = () => {
+      editorDirtyForPeekIndex = false;
+      const run = () => {
+        refreshLiveEditorBuffer();
+        clearTimeout(livePersistTimer);
+        livePersistTimer = setTimeout(() => {
+          if ('requestIdleCallback' in window) window.requestIdleCallback(persistPeekIndex, { timeout: 3000 });
+          else persistPeekIndex();
+        }, 3200);
+      };
+      if ('requestIdleCallback' in window) window.requestIdleCallback(run, { timeout: 1500 });
+      else run();
+    };
+    document.addEventListener('input', (e) => {
+      const ed = e.target && e.target.closest && e.target.closest('[data-panel-id="ide-redesign-editor-panel"] .cm-editor, .ide-redesign-editor-content .cm-editor');
+      if (!ed) return;
+      editorDirtyForPeekIndex = true;
+      const cmContent = ed.querySelector('.cm-content');
+      const view = cmContent && cmContent.cmView && cmContent.cmView.view;
+      if (view && view.state) {
+        try {
+          const lnTxt = view.state.doc.lineAt(view.state.selection.main.head).text;
+          if (!INDEX_TRIGGER_LINE_RE.test(lnTxt)) return;
+        } catch (_) {}
+      }
+      clearTimeout(liveIdxTimer);
+      liveIdxTimer = setTimeout(runIdleLiveReindex, 1400);
+    }, true);
+    document.addEventListener('pointerdown', (e) => {
+      if (editorDirtyForPeekIndex && e.target && e.target.closest && e.target.closest('.editor-file-tab:not(.tab-selected), ul.file-tree-list li')) {
+        if (liveIdxTimer) {
+          clearTimeout(liveIdxTimer);
+          liveIdxTimer = 0;
+        }
+        editorDirtyForPeekIndex = false;
+        refreshLiveEditorBuffer();
+      }
+    }, true);
 
     async function renderRichLatexInto(container, texStr) {
       container.textContent = '';
@@ -632,12 +700,16 @@
 
     function findHoveredRefPill(target) {
       if (!target || !(target instanceof HTMLElement)) return null;
-      if (!target.closest('.cm-editor.ol-cm-parsed')) return null;
-      if (target.closest('.ol-cm-label')) return null;
+      const tg = target.tagName;
+      if (tg === 'DIV' || tg === 'SECTION' || tg === 'MAIN' || tg === 'NAV' || tg === 'BUTTON') return null;
+      let el = tg === 'SPAN' ? target : target.closest('span');
+      if (!el) return null;
+      const parsedRoot = el.closest('.cm-editor.ol-cm-parsed');
+      if (!parsedRoot) return null;
+      if (el.closest('.ol-cm-label')) return null;
 
       // Check command span or span right after .ol-cm-icon-brace (with optional cm-widgetBuffer siblings)
-      let el = target.closest('span');
-      while (el && el.closest('.cm-editor.ol-cm-parsed')) {
+      while (el && parsedRoot.contains(el)) {
         if (el.classList.contains('ol-cm-label') || el.classList.contains('ol-cm-brace')) return null;
         if (/\bol-cm-command-(?:eq)?ref\b|\bol-cm-command-c?ref\b|\bol-cm-command-autoref\b|\bol-cm-command-cite[a-z]*\b/i.test(el.className)) {
           return el;
@@ -651,7 +723,8 @@
         if (prev && prev.classList.contains('ol-cm-icon-brace')) {
           return el;
         }
-        el = el.parentElement ? el.parentElement.closest('span') : null;
+        const p = el.parentElement;
+        el = (p && p !== parsedRoot) ? p.closest('span') : null;
       }
       return null;
     }
@@ -735,6 +808,7 @@
           jumpBtn.type = 'button';
           jumpBtn.className = 'xhp-jump';
           jumpBtn.textContent = zh ? '定位 →' : 'Jump →';
+          jumpBtn.title = zh ? '跳转到定义处（提示：按住 Ctrl / Alt 直接点击正文引用胶囊也可一键直达）' : 'Jump to definition (Tip: Ctrl/Cmd or Alt + Click pill directly)';
           jumpBtn.addEventListener('click', (ev) => {
             ev.stopPropagation();
             jumpToDefinition(it);
@@ -839,7 +913,67 @@
       (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
       window.innerWidth < 1024;
 
+    // Resolve Code-Mode \ref{...} / \eqref{...} / \cite{...} key under mouse coordinates when not in Visual Mode pill
+    function findCodeModeRefKeyAtEvent(e) {
+      try {
+        const ed = e.target && e.target.closest && e.target.closest('[data-panel-id="ide-redesign-editor-panel"] .cm-editor, .ide-redesign-editor-content .cm-editor');
+        if (!ed) return '';
+        const cmContent = ed.querySelector('.cm-content');
+        const view = cmContent && cmContent.cmView && cmContent.cmView.view;
+        if (!view || !view.state || typeof view.posAtCoords !== 'function') return '';
+        const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+        if (pos == null) return '';
+        const line = view.state.doc.lineAt(pos);
+        const rel = pos - line.from;
+        const cmdRe = /\\(?:(?:eq|auto|c|C)?ref|cite[a-zA-Z*]*)\s*(?:\[[^\]]*\]\s*)*\{([^}]+)\}/g;
+        let m;
+        while ((m = cmdRe.exec(line.text)) !== null) {
+          if (rel >= m.index && rel <= m.index + m[0].length) {
+            const inner = m[1] || '';
+            const braceStart = m.index + m[0].lastIndexOf('{') + 1;
+            const parts = inner.split(',');
+            let acc = braceStart;
+            for (const p of parts) {
+              const end = acc + p.length;
+              if (rel >= acc && rel <= end) return p.trim();
+              acc = end + 1;
+            }
+            return (parts[0] || '').trim();
+          }
+        }
+      } catch (_) {}
+      return '';
+    }
+
+    let suppressNextModRefClickUntil = 0;
+
     document.addEventListener('pointerdown', (e) => {
+      // Desktop & iPad external keyboard: Ctrl/Cmd + Click or Alt + Click on \ref / \eqref / \cite -> 1-click jump to definition!
+      if (e.button === 0 && (e.ctrlKey || e.metaKey || e.altKey) && !card.contains(e.target)) {
+        const modPill = findHoveredRefPill(e.target);
+        let rawKey = '';
+        if (modPill) {
+          const txt = (modPill.textContent || '').replace(/[\u200B-\u200F\uFEFF]/g, '').trim();
+          rawKey = (txt.split(',')[0] || '').trim();
+        } else {
+          rawKey = findCodeModeRefKeyAtEvent(e);
+        }
+        if (rawKey && rawKey.length <= 160) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+          suppressNextModRefClickUntil = Date.now() + 450;
+          clearTimeout(hoverTimer);
+          clearTimeout(hideTimer);
+          ensureProjectIndexed().then(() => {
+            const hit = indexState.labels.get(rawKey) || indexState.cites.get(rawKey);
+            if (hit) jumpToDefinition(hit);
+            else if (modPill) showPeekForPill(modPill);
+          });
+          return;
+        }
+      }
+
       if (card.classList.contains('open') && !card.contains(e.target)) {
         const tappedPill = findHoveredRefPill(e.target);
         if (!tappedPill || tappedPill !== activePill) hideCard();
@@ -855,6 +989,19 @@
         }
       }
     }, true);
+
+    const swallowSuppressedModClick = (e) => {
+      if (Date.now() < suppressNextModRefClickUntil && (e.ctrlKey || e.metaKey || e.altKey)) {
+        const modPill = findHoveredRefPill(e.target);
+        if (modPill || findCodeModeRefKeyAtEvent(e)) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.stopImmediatePropagation();
+        }
+      }
+    };
+    document.addEventListener('mousedown', swallowSuppressedModClick, true);
+    document.addEventListener('click', swallowSuppressedModClick, true);
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && card.classList.contains('open')) hideCard();
@@ -891,16 +1038,18 @@
     }
 
     function tagFileTreeItems() {
-      // Tag panel-close ("close" icon) buttons inside rail headers so touch single-pane mode can hide them safely
-      document.querySelectorAll('#ide-rail-tabs-tabpane-file-tree button, [data-assistant-panel] button').forEach((b) => {
+      // Tag panel-close ("close" icon) buttons inside rail headers once per mounted button
+      document.querySelectorAll('#ide-rail-tabs-tabpane-file-tree button:not([data-xin-rc-checked]), [data-assistant-panel] .rail-panel-header button:not([data-xin-rc-checked])').forEach((b) => {
+        b.setAttribute('data-xin-rc-checked', '1');
         const sym = b.querySelector('.material-symbols, .material-icons');
         if (sym && (sym.textContent || '').trim() === 'close') {
           b.setAttribute('data-xin-rail-close', '1');
         }
       });
 
-      // Tag "代码 | 可视化" segmented switch labels and "切换到 PDF" button inside .ol-cm-toolbar
-      document.querySelectorAll('.ol-cm-toolbar .toggle-switch-label').forEach((el) => {
+      // Tag "代码 | 可视化" segmented switch labels and "切换到 PDF" button inside .ol-cm-toolbar once per element
+      document.querySelectorAll('.ol-cm-toolbar .toggle-switch-label:not([data-xin-lbl-checked])').forEach((el) => {
+        el.setAttribute('data-xin-lbl-checked', '1');
         const t = (el.textContent || '').trim();
         if (t === '可视化') {
           el.setAttribute('data-xin-ve-lbl', '1');
@@ -908,7 +1057,8 @@
           el.setAttribute('data-xin-code-lbl', '1');
         }
       });
-      document.querySelectorAll('.ol-cm-toolbar .ol-toolbar-layout-right button').forEach((b) => {
+      document.querySelectorAll('.ol-cm-toolbar .ol-toolbar-layout-right button:not([data-xin-pdfbtn-checked])').forEach((b) => {
+        b.setAttribute('data-xin-pdfbtn-checked', '1');
         const sym = b.querySelector('.material-symbols, .material-icons');
         if (sym && (sym.textContent || '').trim() === 'picture_as_pdf') {
           b.setAttribute('data-xin-switch-pdf-btn', '1');
@@ -924,68 +1074,71 @@
         }
       });
 
-      // Tag IDE topbar Share & Layout controls so narrow mobile screens keep every topbar action 100% in-bounds
+      // Tag IDE topbar Share & Layout controls only when topbar button count changes
       const topbar = document.querySelector('.ide-redesign-toolbar');
       if (topbar) {
-        topbar.querySelectorAll('[data-xin-layout-ctrl]').forEach((el) => el.removeAttribute('data-xin-layout-ctrl'));
-        let shareBtnEl = null;
-        topbar.querySelectorAll('button').forEach((b) => {
-          if (b.id === 'xin-skin-fab' || b.id === 'xin-net-pill') return;
-          const sym = b.querySelector('.material-symbols, .material-icons');
-          const symTxt = sym ? (sym.textContent || '').trim() : '';
-          const aria = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
-          const rawTxt = (b.textContent || '').trim();
-          if (
-            symTxt === 'person_add' ||
-            symTxt === 'group_add' ||
-            /共享|分享|\bshare\b/i.test(rawTxt) ||
-            /共享|分享|\bshare\b/i.test(aria)
-          ) {
-            b.setAttribute('data-xin-share-btn', '1');
-            shareBtnEl = b;
-            const labelHost = b.querySelector('.button-content') || b;
-            labelHost.classList.remove('xin-share-label');
-            Array.from(labelHost.childNodes).forEach((n) => {
-              if (n.nodeType === 3 && n.textContent.trim()) {
-                const sp = document.createElement('span');
-                sp.className = 'xin-share-label';
-                sp.textContent = n.textContent;
-                labelHost.replaceChild(sp, n);
-              } else if (
-                n.nodeType === 1 &&
-                n !== sym &&
-                !n.classList.contains('material-symbols') &&
-                !n.classList.contains('material-icons') &&
-                n.tagName.toLowerCase() !== 'svg' &&
-                !n.querySelector('.material-symbols, .material-icons, svg')
-              ) {
-                n.classList.add('xin-share-label');
+        const tbBtns = topbar.querySelectorAll('button');
+        const tbSig = String(tbBtns.length);
+        if (topbar.getAttribute('data-xin-tb-sig') !== tbSig) {
+          topbar.setAttribute('data-xin-tb-sig', tbSig);
+          topbar.querySelectorAll('[data-xin-layout-ctrl]').forEach((el) => el.removeAttribute('data-xin-layout-ctrl'));
+          let shareBtnEl = null;
+          tbBtns.forEach((b) => {
+            if (b.id === 'xin-skin-fab' || b.id === 'xin-net-pill') return;
+            const sym = b.querySelector('.material-symbols, .material-icons');
+            const symTxt = sym ? (sym.textContent || '').trim() : '';
+            const aria = ((b.getAttribute('aria-label') || '') + ' ' + (b.getAttribute('title') || '')).toLowerCase();
+            const rawTxt = (b.textContent || '').trim();
+            if (
+              symTxt === 'person_add' ||
+              symTxt === 'group_add' ||
+              /共享|分享|\bshare\b/i.test(rawTxt) ||
+              /共享|分享|\bshare\b/i.test(aria)
+            ) {
+              b.setAttribute('data-xin-share-btn', '1');
+              shareBtnEl = b;
+              const labelHost = b.querySelector('.button-content') || b;
+              labelHost.classList.remove('xin-share-label');
+              Array.from(labelHost.childNodes).forEach((n) => {
+                if (n.nodeType === 3 && n.textContent.trim()) {
+                  const sp = document.createElement('span');
+                  sp.className = 'xin-share-label';
+                  sp.textContent = n.textContent;
+                  labelHost.replaceChild(sp, n);
+                } else if (
+                  n.nodeType === 1 &&
+                  n !== sym &&
+                  !n.classList.contains('material-symbols') &&
+                  !n.classList.contains('material-icons') &&
+                  n.tagName.toLowerCase() !== 'svg' &&
+                  !n.querySelector('.material-symbols, .material-icons, svg')
+                ) {
+                  n.classList.add('xin-share-label');
+                }
+              });
+            } else if (
+              /^(space_dashboard|view_quilt|view_sidebar|view_column|splitscreen|dashboard|grid_view)$/i.test(symTxt) ||
+              /布局|版式|layout/i.test(aria)
+            ) {
+              const target = (b.parentElement && b.parentElement !== topbar && b.parentElement.querySelectorAll('button').length === 1)
+                ? b.parentElement
+                : b;
+              target.setAttribute('data-xin-layout-ctrl', '1');
+            }
+          });
+          if (shareBtnEl && !topbar.querySelector('[data-xin-layout-ctrl="1"]')) {
+            const shareUnit = (shareBtnEl.parentElement && shareBtnEl.parentElement.querySelectorAll('button').length === 1)
+              ? shareBtnEl.parentElement
+              : shareBtnEl;
+            const prev = shareUnit.previousElementSibling;
+            if (prev && prev.querySelectorAll('button').length <= 1 && !prev.classList.contains('xin-topbar-tools')) {
+              const prevBtn = prev.tagName === 'BUTTON' ? prev : prev.querySelector('button');
+              const prevSym = prevBtn && prevBtn.querySelector('.material-symbols, .material-icons');
+              const prevSymTxt = prevSym ? (prevSym.textContent || '').trim() : '';
+              const prevAria = prevBtn ? ((prevBtn.getAttribute('aria-label') || '') + ' ' + (prevBtn.getAttribute('title') || '')) : '';
+              if (prevSymTxt !== 'history' && !/历史|history/i.test(prevAria)) {
+                prev.setAttribute('data-xin-layout-ctrl', '1');
               }
-            });
-          } else if (
-            /^(space_dashboard|view_quilt|view_sidebar|view_column|splitscreen|dashboard|grid_view)$/i.test(symTxt) ||
-            /布局|版式|layout/i.test(aria)
-          ) {
-            // Only walk up if parent wraps ONLY this single Layout trigger button (never a shared multi-button group!)
-            const target = (b.parentElement && b.parentElement !== topbar && b.parentElement.querySelectorAll('button').length === 1)
-              ? b.parentElement
-              : b;
-            target.setAttribute('data-xin-layout-ctrl', '1');
-          }
-        });
-        // Fallback if Layout button uses an inline SVG without aria-label: check immediate previous sibling of Share button (or its single-button wrapper)
-        if (shareBtnEl && !topbar.querySelector('[data-xin-layout-ctrl="1"]')) {
-          const shareUnit = (shareBtnEl.parentElement && shareBtnEl.parentElement.querySelectorAll('button').length === 1)
-            ? shareBtnEl.parentElement
-            : shareBtnEl;
-          const prev = shareUnit.previousElementSibling;
-          if (prev && prev.querySelectorAll('button').length <= 1 && !prev.classList.contains('xin-topbar-tools')) {
-            const prevBtn = prev.tagName === 'BUTTON' ? prev : prev.querySelector('button');
-            const prevSym = prevBtn && prevBtn.querySelector('.material-symbols, .material-icons');
-            const prevSymTxt = prevSym ? (prevSym.textContent || '').trim() : '';
-            const prevAria = prevBtn ? ((prevBtn.getAttribute('aria-label') || '') + ' ' + (prevBtn.getAttribute('title') || '')) : '';
-            if (prevSymTxt !== 'history' && !/历史|history/i.test(prevAria)) {
-              prev.setAttribute('data-xin-layout-ctrl', '1');
             }
           }
         }
@@ -993,11 +1146,11 @@
 
       const tree = document.querySelector('ul.file-tree-list');
       if (!tree) return;
-      const items = tree.querySelectorAll('li[role="treeitem"], li.entity, li');
+      const items = tree.querySelectorAll('li:not([aria-expanded]):not([data-xin-ext-checked])');
       items.forEach((li) => {
-        if (li.hasAttribute('aria-expanded')) return; // folder item
         const nameEl = li.querySelector('.entity-name, .item-name, .file-tree-item-name');
         if (!nameEl) return;
+        li.setAttribute('data-xin-ext-checked', '1');
         const kind = classifyExt(nameEl.textContent);
         if (kind) {
           if (li.getAttribute('data-xin-ext') !== kind) li.setAttribute('data-xin-ext', kind);
@@ -1062,8 +1215,7 @@
       }, 150);
     };
     tagFileTreeItems();
-    const mo = new MutationObserver(sched);
-    mo.observe(document.body, { childList: true, subtree: true });
+    __xinDomBus.onOutsideEditor(sched);
   }
 
   // Track live OT WebSocket instances early for weak-network disconnect detection

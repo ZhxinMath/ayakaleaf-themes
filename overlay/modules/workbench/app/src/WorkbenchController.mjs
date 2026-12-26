@@ -423,6 +423,7 @@ function cleanModelMessages(modelMessages) {
       consumeSseStream: consumeStream,
       headers: {
         'Cache-Control': 'no-cache, no-transform',
+        'X-Accel-Buffering': 'no',
         'X-Workbench-Thread-Id': threadId,
         'RateLimit-Remaining': '1000000',
         'RateLimit-Reset': '0',

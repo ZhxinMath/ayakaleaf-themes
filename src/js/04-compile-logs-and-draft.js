@@ -375,8 +375,7 @@
       }, 120);
     };
     enhanceLogEntries();
-    const mo = new MutationObserver(sched);
-    mo.observe(document.body, { childList: true, subtree: true });
+    __xinDomBus.onOutsideEditor(sched);
   }
 
   // === Feature 4: Offline Auto-Draft Snapshot & Gentle Reload Recovery Banner ===
@@ -482,12 +481,8 @@
 
     function isEditorOffline() {
       if (!navigator.onLine) return true;
+      if (window.__xinIsOffline === true) return true;
       if (document.documentElement.getAttribute('data-xin-sim-offline') === '1') return true;
-      const nativeOff = Array.from(document.querySelectorAll('.ide-redesign-toolbar-offline-indicator'))
-        .some((el) => el.offsetParent !== null);
-      if (nativeOff) return true;
-      const netPill = document.getElementById('xin-net-pill');
-      if (netPill && !netPill.hidden && netPill.dataset.mode === 'offline') return true;
       return false;
     }
 
@@ -624,11 +619,57 @@
 
     let lastSeenDocKey = '';
     let docSwitchSettlingUntil = 0;
+    let lastCheckedDocRef = null;
+    let verifiedCleanOnlineTabKey = '';
+    let cachedFastTabNode = null;
+    let cachedFastTabRaw = '';
+    let cachedFastTabBase = '';
+
+    function getFastSelectedTabKey() {
+      const p = document.querySelector('.editor-file-tab.tab-selected .editor-file-tab-path, .editor-file-tab.tab-selected .editor-file-tab-name');
+      if (!p) return '';
+      const raw = p.textContent || '';
+      if (p === cachedFastTabNode && raw === cachedFastTabRaw) return cachedFastTabBase;
+      cachedFastTabNode = p;
+      cachedFastTabRaw = raw;
+      cachedFastTabBase = raw.replace(/[×✕]/g, '').trim();
+      return cachedFastTabBase;
+    }
 
     function evaluateDraftState() {
+      if (document.hidden) return;
+      const offlineFast = isEditorOffline();
+      // Zero-allocation O(1) online typing guard: once a file tab has been verified clean (no unrecovered offline draft)
+      // while continuously online, NEVER walk 120 levels of React Fiber or call doc.toString() while the user is typing!
+      const fastTab = !offlineFast ? getFastSelectedTabKey() : '';
+      if (
+        !offlineFast &&
+        !lastWasOffline &&
+        onlineSince &&
+        (Date.now() - onlineSince >= 2500) &&
+        !banner.classList.contains('visible') &&
+        fastTab &&
+        fastTab === verifiedCleanOnlineTabKey
+      ) {
+        return;
+      }
+      const viewFast = getMainCmView();
+      if (
+        !offlineFast &&
+        !lastWasOffline &&
+        onlineSince &&
+        (Date.now() - onlineSince >= 2500) &&
+        !banner.classList.contains('visible') &&
+        viewFast &&
+        viewFast.state &&
+        viewFast.state.doc === lastCheckedDocRef
+      ) {
+        return;
+      }
       const info = getActiveDocInfo();
       if (info && info.key !== lastSeenDocKey) {
         lastSeenDocKey = info.key;
+        verifiedCleanOnlineTabKey = '';
         docSwitchSettlingUntil = Date.now() + 450;
         if (banner.classList.contains('visible')) hideBanner();
         setTimeout(evaluateDraftState, 500);
@@ -640,6 +681,7 @@
       if (offline) {
         onlineSince = 0;
         lastWasOffline = true;
+        verifiedCleanOnlineTabKey = '';
         // Hide recovery banner while actively offline so we don't nag while typing
         if (banner.classList.contains('visible')) hideBanner();
         return;
@@ -647,6 +689,7 @@
       if (lastWasOffline || !onlineSince) {
         onlineSince = Date.now();
         lastWasOffline = false;
+        verifiedCleanOnlineTabKey = '';
       }
 
       const view = getMainCmView();
@@ -658,6 +701,8 @@
       const saved = readDraft(storageKey);
 
       if (!saved) {
+        lastCheckedDocRef = view.state.doc;
+        verifiedCleanOnlineTabKey = info.key;
         onlineBaselines.set(info.key, currentText);
         if (banner.classList.contains('visible')) hideBanner();
         return;
@@ -668,6 +713,7 @@
         onlineBaselines.set(info.key, currentText);
         if (Date.now() - onlineSince >= 2200) {
           localStorage.removeItem(storageKey);
+          verifiedCleanOnlineTabKey = info.key;
           hideBanner();
         }
         return;
@@ -754,7 +800,6 @@
       }
     };
     document.addEventListener('input', onUserEditGesture, true);
-    document.addEventListener('keyup', onUserEditGesture, true);
     document.addEventListener('paste', onUserEditGesture, true);
     document.addEventListener('cut', onUserEditGesture, true);
     document.addEventListener('pointerup', (e) => {

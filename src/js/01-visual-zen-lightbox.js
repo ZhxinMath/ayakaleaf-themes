@@ -2,7 +2,9 @@
     if (window.__xinVeMounted || !/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
     window.__xinVeMounted = true;
 
-    const LAYOUT_MACRO_RE = /^\\(FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|small|footnotesize|scriptsize|tiny|normalsize|large|Large|centering|raggedright|raggedleft|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|allowdisplaybreaks(\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*$/;
+    const LAYOUT_MACRO_RE = /^(?:\\(?:FloatBarrier|clearpage|cleardoublepage|newpage|pagebreak|nopagebreak|noindent|smallskip|medskip|bigskip|vfill|hfill|small|footnotesize|scriptsize|tiny|normalsize|large|Large|centering|raggedright|raggedleft|vspace\*?\{[^}]*\}|hspace\*?\{[^}]*\}|setlength\{[^}]*\}\{[^}]*\}|addtolength\{[^}]*\}\{[^}]*\}|renewcommand\*?\{\\(?:arraystretch|tabcolsep)\}\{[^}]*\}|allowdisplaybreaks(?:\[[^\]]*\])?|phantomsection|thispagestyle\{[^}]*\}|pagestyle\{[^}]*\})\s*)+(?:%.*)?$/;
+    const TABLE_WRAP_OPEN_RE = /^\\(?:resizebox\*?\s*\{[^{}]*\}\s*\{[^{}]*\}|adjustbox\s*\{[^{}]*\}|scalebox\s*\{[^{}]*\}(?:\s*\[[^\]]*\])?|[a-zA-Z@]+)\s*\{\s*(?:%.*)?$/;
+    const TABLE_WRAP_CLOSE_RE = /^\}+\s*(?:%.*)?$/;
     const RAW_THM_BEGIN_RE = /^\\begin\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)(\*?)\}(?:\[([^\]]*)\])?/i;
     const RAW_THM_END_RE = /^\\end\{(theorem|thm|lemma|lem|proposition|prop|corollary|cor|definition|defn|remark|rem|assumption|assump|claim|example|ex|conjecture|abstract)\*?\}\s*$/i;
     const RAW_PROOF_BEGIN_RE = /^\\begin\{proof(\*?)\}(?:\[([^\]]*)\])?/i;
@@ -21,23 +23,77 @@
       abstract: 'Abstract'
     };
 
-    let styleEl = document.getElementById('xin-ve-dyn-style');
-    if (!styleEl) {
-      styleEl = document.createElement('style');
-      styleEl.id = 'xin-ve-dyn-style';
-      document.head.appendChild(styleEl);
+    let veSheet = null;
+    let styleEl = null;
+    try {
+      if (typeof CSSStyleSheet === 'function' && document.adoptedStyleSheets) {
+        veSheet = new CSSStyleSheet();
+        document.adoptedStyleSheets = [...document.adoptedStyleSheets, veSheet];
+      }
+    } catch (_) {
+      veSheet = null;
+    }
+    if (!veSheet) {
+      styleEl = document.getElementById('xin-ve-dyn-style');
+      if (!styleEl) {
+        styleEl = document.createElement('style');
+        styleEl.id = 'xin-ve-dyn-style';
+        document.head.appendChild(styleEl);
+      }
+    }
+    function applyVeCss(cssText) {
+      if (veSheet) {
+        try { veSheet.replaceSync(cssText); return; } catch (_) {}
+      }
+      if (styleEl) styleEl.textContent = cssText;
     }
     let lastCss = '';
+    let contentDirtyGen = 1;
+    let lastScanSig = null;
+
+    function firstNonWsCharCode(raw) {
+      if (!raw) return 0;
+      const n = raw.length;
+      for (let i = 0; i < n; i++) {
+        const c = raw.charCodeAt(i);
+        if (c <= 32 || c === 160 || (c >= 0x200B && c <= 0x200F) || (c >= 0x202A && c <= 0x202E) || c === 0x2060 || c === 0xFEFF) {
+          continue;
+        }
+        return c;
+      }
+      return 0;
+    }
+
+    function isSpecialVeLine(lineEl) {
+      if (!lineEl) return false;
+      const c = firstNonWsCharCode(lineEl.textContent);
+      // 37 = '%', 92 = '\', 125 = '}'
+      return c === 37 || c === 92 || c === 125;
+    }
 
     function cleanText(el) {
       return (el.textContent || '').replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF\u00A0]/g, ' ').trim();
     }
 
     let rafId = 0;
+    let scrollThrottleTimer = 0;
+    let lastVeScanTs = 0;
     function scheduleScan() {
-      if (rafId) return;
+      if (rafId || scrollThrottleTimer) return;
+      // Coalesce rapid virtualized-DOM :nth-child updates during 120Hz momentum scrolling so adoptedStyleSheets doesn't thrash every frame!
+      if (document.documentElement.hasAttribute('data-xin-scrolling')) {
+        const elapsed = performance.now() - lastVeScanTs;
+        if (elapsed < 95) {
+          scrollThrottleTimer = setTimeout(() => {
+            scrollThrottleTimer = 0;
+            scheduleScan();
+          }, 95 - elapsed);
+          return;
+        }
+      }
       rafId = requestAnimationFrame(() => {
         rafId = 0;
+        lastVeScanTs = performance.now();
         scan();
       });
     }
@@ -58,8 +114,9 @@
       if (!enabled || !content) {
         if (lastCss !== '') {
           lastCss = '';
-          styleEl.textContent = '';
+          applyVeCss('');
         }
+        lastScanSig = null;
         return;
       }
 
@@ -68,24 +125,50 @@
       if (!len) return;
 
       // Detect active cursor line(s) via Selection API (Visual Mode does not add .cm-activeLine to .cm-line)
-      const activeLines = new Set();
+      let activeLineA = null;
+      let activeLineB = null;
       const sel = document.getSelection && document.getSelection();
       if (sel && sel.rangeCount > 0 && sel.anchorNode && content.contains(sel.anchorNode)) {
         const aBase = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
-        const aLine = aBase && aBase.closest ? aBase.closest('.cm-content > .cm-line') : null;
-        if (aLine) activeLines.add(aLine);
-        if (sel.focusNode && content.contains(sel.focusNode)) {
+        activeLineA = aBase && aBase.closest ? aBase.closest('.cm-content > .cm-line') : null;
+        if (sel.focusNode && sel.focusNode !== sel.anchorNode && content.contains(sel.focusNode)) {
           const fBase = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
-          const fLine = fBase && fBase.closest ? fBase.closest('.cm-content > .cm-line') : null;
-          if (fLine) activeLines.add(fLine);
+          activeLineB = fBase && fBase.closest ? fBase.closest('.cm-content > .cm-line') : null;
         }
       }
+
+      // O(1) Fingerprint Short-Circuit: skip full 150-line DOM/regex scan if neither virtualized DOM nor active cursor line changed!
+      if (
+        lastScanSig &&
+        lastScanSig.gen === contentDirtyGen &&
+        lastScanSig.len === len &&
+        lastScanSig.first === children[0] &&
+        lastScanSig.last === children[len - 1] &&
+        lastScanSig.actA === activeLineA &&
+        lastScanSig.actB === activeLineB
+      ) {
+        return;
+      }
+      lastScanSig = {
+        gen: contentDirtyGen,
+        len,
+        first: children[0],
+        last: children[len - 1],
+        actA: activeLineA,
+        actB: activeLineB
+      };
+
+      const activeLines = new Set();
+      if (activeLineA) activeLines.add(activeLineA);
+      if (activeLineB) activeLines.add(activeLineB);
 
       // Pure read-only pass over .cm-content.children (NEVER mutates CodeMirror DOM -> zero flicker, never stripped by CM6 setAttrs!)
       const thmRanges = [];   // { start: number|null, end: number|null, a: number, b: number }
       const proofRanges = []; // { start: number|null, end: number|null, a: number, b: number }
       const comments = [];
       const macros = [];
+      const envMacros = []; // \small, \centering, \HFfit{%, \resizebox{..}{..}{%, } inside figure/table cards
+      const orphanCardLines = []; // split lines like `}` from `\end{tabular}}` missing .ol-cm-environment-table
       const rawHeaders = []; // { idx, title, italic, hasMath }
       const rawEnds = [];
 
@@ -98,15 +181,14 @@
         if (!el.classList) continue;
         const isActive = activeLines.has(el);
 
-        if (
-          el.classList.contains('ol-cm-environment-edge') ||
-          el.querySelector('.ol-cm-command-section, .ol-cm-command-subsection')
-        ) {
+        const hasKids = el.childElementCount > 0;
+        const isEnvEdge = el.classList.contains('ol-cm-environment-edge');
+        if (isEnvEdge || (hasKids && el.querySelector('.ol-cm-command-section, .ol-cm-command-subsection'))) {
           seenBoundary = true;
         }
 
-        const beginEl = el.classList.contains('ol-cm-begin') ? el : el.querySelector('.ol-cm-begin');
-        const endEl = el.classList.contains('ol-cm-end') ? el : el.querySelector('.ol-cm-end');
+        const beginEl = el.classList.contains('ol-cm-begin') ? el : (hasKids ? el.querySelector('.ol-cm-begin') : null);
+        const endEl = el.classList.contains('ol-cm-end') ? el : (hasKids ? el.querySelector('.ol-cm-end') : null);
 
         if (beginEl) {
           seenBoundary = true;
@@ -146,68 +228,130 @@
 
         if (!el.classList.contains('cm-line')) continue;
 
+        const isDirectCardLine =
+          el.classList.contains('ol-cm-environment-table') ||
+          el.classList.contains('ol-cm-environment-figure');
+        let isSandwichedCardLine = false;
+        if (!isDirectCardLine && i > 0 && i + 1 < len) {
+          const prevEl = children[i - 1];
+          const nextEl = children[i + 1];
+          const next2El = i + 2 < len ? children[i + 2] : null;
+          const prevIsCard =
+            prevEl &&
+            prevEl.classList &&
+            (prevEl.classList.contains('ol-cm-environment-table') || prevEl.classList.contains('ol-cm-environment-figure')) &&
+            !prevEl.classList.contains('ol-cm-environment-bottom');
+          const nextIsCard =
+            (nextEl &&
+              nextEl.classList &&
+              (nextEl.classList.contains('ol-cm-environment-table') || nextEl.classList.contains('ol-cm-environment-figure')) &&
+              !nextEl.classList.contains('ol-cm-environment-top')) ||
+            (next2El &&
+              next2El.classList &&
+              (next2El.classList.contains('ol-cm-environment-table') || next2El.classList.contains('ol-cm-environment-figure')) &&
+              !next2El.classList.contains('ol-cm-environment-top'));
+          if (prevIsCard && nextIsCard) {
+            isSandwichedCardLine = true;
+            orphanCardLines.push(idx);
+          }
+        }
+        const inCardEnv = isDirectCardLine || isSandwichedCardLine;
+
+        const rawTxt = el.textContent || '';
+        if (!rawTxt) continue;
+        // Zero-allocation charCode pre-check BEFORE allocating .replace().trim() on 95% plain prose lines!
+        const c0 = firstNonWsCharCode(rawTxt);
+        if (c0 !== 92 && c0 !== 37 && c0 !== 125) continue;
         const txt = cleanText(el);
+        if (!txt) continue;
 
-        const mProofBegin = RAW_PROOF_BEGIN_RE.exec(txt);
-        if (mProofBegin) {
-          seenBoundary = true;
-          stack.push({ kind: 'proof', idx, rawStart: true });
-          if (!isActive) {
-            const opt = (mProofBegin[2] || '').trim();
-            rawHeaders.push({
-              idx,
-              title: opt ? `Proof (${opt})` : 'Proof',
-              italic: true,
-              hasMath: !!el.querySelector('.ol-cm-math')
-            });
+        // Collapse closing brace `}` / `}%` of \HFfit{% or \resizebox{..}{..}{% right after rendered tabular/graphics widget when unfocused
+        if (c0 === 125 /* '}' */ && stack.length === 0 && !isActive && inCardEnv && TABLE_WRAP_CLOSE_RE.test(txt)) {
+          const prev1 = i > 0 ? children[i - 1] : null;
+          const prev2 = i > 1 ? children[i - 2] : null;
+          const afterWidget =
+            (prev1 && prev1.classList && (prev1.classList.contains('ol-cm-tabular') || prev1.hasAttribute('data-filepath'))) ||
+            (prev2 && prev2.classList && (prev2.classList.contains('ol-cm-tabular') || prev2.hasAttribute('data-filepath')));
+          if (afterWidget) {
+            envMacros.push(idx);
+            continue;
           }
-          continue;
-        }
-        if (RAW_PROOF_END_RE.test(txt)) {
-          if (!isActive) rawEnds.push(idx);
-          if (stack.length > 0 && stack[stack.length - 1].kind === 'proof') {
-            const top = stack.pop();
-            proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
-          } else if (stack.length === 0 && !seenBoundary) {
-            proofRanges.push({ start: null, end: idx, a: 1, b: idx });
-          }
-          seenBoundary = true;
-          continue;
-        }
-        const mThmBegin = RAW_THM_BEGIN_RE.exec(txt);
-        if (mThmBegin) {
-          seenBoundary = true;
-          stack.push({ kind: 'thm', idx, rawStart: true });
-          if (!isActive) {
-            const baseKey = (mThmBegin[1] || '').toLowerCase();
-            const baseName = ENV_DISPLAY_NAMES[baseKey] || (baseKey.charAt(0).toUpperCase() + baseKey.slice(1));
-            const opt = (mThmBegin[3] || '').trim();
-            rawHeaders.push({
-              idx,
-              title: opt ? `${baseName} (${opt})` : baseName,
-              italic: false,
-              hasMath: !!el.querySelector('.ol-cm-math')
-            });
-          }
-          continue;
-        }
-        if (RAW_THM_END_RE.test(txt)) {
-          if (!isActive) rawEnds.push(idx);
-          if (stack.length > 0 && stack[stack.length - 1].kind === 'thm') {
-            const top = stack.pop();
-            thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
-          } else if (stack.length === 0 && !seenBoundary) {
-            thmRanges.push({ start: null, end: idx, a: 1, b: idx });
-          }
-          seenBoundary = true;
-          continue;
         }
 
-        if (stack.length === 0 && !isActive) {
-          if (txt && txt.charCodeAt(0) === 37 /* % */ && !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
+        if (c0 === 92 /* '\' */) {
+          const mProofBegin = RAW_PROOF_BEGIN_RE.exec(txt);
+          if (mProofBegin) {
+            seenBoundary = true;
+            stack.push({ kind: 'proof', idx, rawStart: true });
+            if (!isActive) {
+              const opt = (mProofBegin[2] || '').trim();
+              rawHeaders.push({
+                idx,
+                title: opt ? `Proof (${opt})` : 'Proof',
+                italic: true,
+                hasMath: hasKids && !!el.querySelector('.ol-cm-math')
+              });
+            }
+            continue;
+          }
+          if (RAW_PROOF_END_RE.test(txt)) {
+            if (!isActive) rawEnds.push(idx);
+            if (stack.length > 0 && stack[stack.length - 1].kind === 'proof') {
+              const top = stack.pop();
+              proofRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+            } else if (stack.length === 0 && !seenBoundary) {
+              proofRanges.push({ start: null, end: idx, a: 1, b: idx });
+            }
+            seenBoundary = true;
+            continue;
+          }
+          const mThmBegin = RAW_THM_BEGIN_RE.exec(txt);
+          if (mThmBegin) {
+            seenBoundary = true;
+            stack.push({ kind: 'thm', idx, rawStart: true });
+            if (!isActive) {
+              const baseKey = (mThmBegin[1] || '').toLowerCase();
+              const baseName = ENV_DISPLAY_NAMES[baseKey] || (baseKey.charAt(0).toUpperCase() + baseKey.slice(1));
+              const opt = (mThmBegin[3] || '').trim();
+              rawHeaders.push({
+                idx,
+                title: opt ? `${baseName} (${opt})` : baseName,
+                italic: false,
+                hasMath: hasKids && !!el.querySelector('.ol-cm-math')
+              });
+            }
+            continue;
+          }
+          if (RAW_THM_END_RE.test(txt)) {
+            if (!isActive) rawEnds.push(idx);
+            if (stack.length > 0 && stack[stack.length - 1].kind === 'thm') {
+              const top = stack.pop();
+              thmRanges.push({ start: top.idx, end: idx, a: top.idx, b: idx });
+            } else if (stack.length === 0 && !seenBoundary) {
+              thmRanges.push({ start: null, end: idx, a: 1, b: idx });
+            }
+            seenBoundary = true;
+            continue;
+          }
+          if (stack.length === 0 && !isActive && LAYOUT_MACRO_RE.test(txt)) {
+            if (inCardEnv) {
+              envMacros.push(idx);
+            } else {
+              macros.push(idx);
+            }
+          } else if (stack.length === 0 && !isActive && inCardEnv && !el.classList.contains('ol-cm-caption-line') && TABLE_WRAP_OPEN_RE.test(txt)) {
+            const next1 = i + 1 < len ? children[i + 1] : null;
+            const next2 = i + 2 < len ? children[i + 2] : null;
+            const beforeWidget =
+              (next1 && next1.classList && (next1.classList.contains('ol-cm-tabular') || next1.hasAttribute('data-filepath'))) ||
+              (next2 && next2.classList && (next2.classList.contains('ol-cm-tabular') || next2.hasAttribute('data-filepath')));
+            if (beforeWidget) {
+              envMacros.push(idx);
+            }
+          }
+        } else if (c0 === 37 /* '%' */ && stack.length === 0 && !isActive) {
+          if (!hasKids || !el.querySelector('.ol-cm-math, .ol-cm-graphics')) {
             comments.push(idx);
-          } else if (txt && txt.charCodeAt(0) === 92 /* \ */ && LAYOUT_MACRO_RE.test(txt)) {
-            macros.push(idx);
           }
         }
       }
@@ -300,51 +444,122 @@
         rules.push(`${comDim} { opacity: 0.34 !important; transition: opacity 0.14s ease !important; }`);
       }
 
+      if (orphanCardLines.length) {
+        const orphSel = nthList(orphanCardLines);
+        rules.push(`${orphSel} { background-color: var(--xin-ve-card-surface) !important; border-left: 1px solid var(--xin-ve-card-border) !important; border-right: 1px solid var(--xin-ve-card-border) !important; padding-left: 16px !important; padding-right: 16px !important; box-sizing: border-box !important; }`);
+      }
+
+      if (envMacros.length) {
+        // Inside figure/table cards: collapse standalone \small / \centering / \HFfit{% / } lines seamlessly while preserving 100% opaque card background & borders!
+        const envMacLine = envMacros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine)`).join(',\n');
+        const envMacSpan = envMacros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine) > *`).join(',\n');
+        rules.push(`${envMacLine} { font-size: 0 !important; line-height: 0 !important; min-height: 0 !important; height: 0px !important; padding-top: 0 !important; padding-bottom: 0 !important; margin: 0 !important; overflow: hidden !important; color: transparent !important; }`);
+        rules.push(`${envMacSpan} { opacity: 0 !important; font-size: 0 !important; pointer-events: none !important; }`);
+      }
+
       if (macros.length) {
-        const macDim = macros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover)`).join(',\n');
+        // Dim ONLY inner spans (never the .cm-line container itself) so line backgrounds never develop paler stripes
         const macSpan = macros.map((n) => `${SEL_PREFIX}:nth-child(${n}):not(.cm-activeLine):not(:hover) span`).join(',\n');
-        rules.push(`${macDim} { opacity: 0.46 !important; transition: opacity 0.14s ease !important; }`);
-        rules.push(`${macSpan} { color: var(--xs-muted) !important; font-family: var(--xin-mono) !important; padding: 0 7px !important; border-radius: 999px !important; background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important; border: 1px dashed var(--xs-border) !important; }`);
+        rules.push(`${macSpan} { opacity: 0.46 !important; color: var(--xs-muted) !important; font-family: var(--xin-mono) !important; padding: 0 7px !important; border-radius: 999px !important; background-color: color-mix(in srgb, var(--xs-muted) 8%, transparent) !important; border: 1px dashed var(--xs-border) !important; transition: opacity 0.14s ease !important; }`);
       }
 
       const nextCss = rules.join('\n');
       if (nextCss !== lastCss) {
         lastCss = nextCss;
-        styleEl.textContent = nextCss;
+        applyVeCss(nextCss);
       }
     }
 
     let observedContent = null;
-    const contentObserver = new MutationObserver(scheduleScan);
+    const contentObserver = new MutationObserver((records) => {
+      // Fast-path O(1) typing filter: ordinary prose/math typing inside an existing non-command/non-comment .cm-line
+      // never changes :nth-child indices of theorem/proof/figure/table cards, so skip 150-line DOM scan!
+      let structuralChange = false;
+      for (let i = 0; i < records.length; i++) {
+        const rec = records[i];
+        if (rec.type === 'childList') {
+          if (rec.target === observedContent) {
+            structuralChange = true;
+            break;
+          }
+          const tEl = rec.target && (rec.target.nodeType === 1 ? rec.target : rec.target.parentElement);
+          const lineEl = tEl && tEl.closest ? tEl.closest('.cm-content > .cm-line') : null;
+          if (!lineEl || isSpecialVeLine(lineEl)) {
+            structuralChange = true;
+            break;
+          }
+          continue;
+        }
+        if (rec.type === 'characterData') {
+          const p = rec.target && rec.target.parentElement;
+          const lineEl = p && p.closest ? p.closest('.cm-content > .cm-line') : null;
+          if (!lineEl || isSpecialVeLine(lineEl)) {
+            structuralChange = true;
+            break;
+          }
+        }
+      }
+      if (!structuralChange) return;
+      contentDirtyGen++;
+      scheduleScan();
+    });
     function ensureObserved() {
       const content = document.querySelector('.cm-editor.ol-cm-parsed .cm-content');
       if (content && content !== observedContent) {
         contentObserver.disconnect();
         observedContent = content;
+        contentDirtyGen++;
         // Safe to observe subtree because scan() NEVER mutates .cm-content (zero feedback loop!)
         contentObserver.observe(content, { childList: true, subtree: true, characterData: true });
-        const scroller = content.closest('.cm-scroller');
-        if (scroller && !scroller.__xinVeScroll) {
-          scroller.__xinVeScroll = true;
-          scroller.addEventListener('scroll', scheduleScan, { passive: true });
-        }
         scheduleScan();
       } else if (!content && observedContent) {
         contentObserver.disconnect();
         observedContent = null;
+        contentDirtyGen++;
         scheduleScan();
       }
     }
 
-    const rootObserver = new MutationObserver(ensureObserved);
-    rootObserver.observe(document.body, { childList: true, subtree: true });
-    document.addEventListener('selectionchange', scheduleScan);
-    window.addEventListener('xin-ve-refresh', scheduleScan);
+    // O(1) selectionchange filter: skip scheduling rAF scan when cursor moves between ordinary prose lines!
+    function onSelectionChangeFast() {
+      if (!observedContent || !lastScanSig || lastScanSig.gen !== contentDirtyGen) {
+        scheduleScan();
+        return;
+      }
+      const sel = document.getSelection && document.getSelection();
+      let newA = null;
+      let newB = null;
+      if (sel && sel.rangeCount > 0 && sel.anchorNode && observedContent.contains(sel.anchorNode)) {
+        const aBase = sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement;
+        newA = aBase && aBase.closest ? aBase.closest('.cm-content > .cm-line') : null;
+        if (sel.focusNode && sel.focusNode !== sel.anchorNode && observedContent.contains(sel.focusNode)) {
+          const fBase = sel.focusNode.nodeType === 1 ? sel.focusNode : sel.focusNode.parentElement;
+          newB = fBase && fBase.closest ? fBase.closest('.cm-content > .cm-line') : null;
+        }
+      }
+      if (newA === lastScanSig.actA && newB === lastScanSig.actB) return;
+      if (
+        !isSpecialVeLine(lastScanSig.actA) &&
+        !isSpecialVeLine(lastScanSig.actB) &&
+        !isSpecialVeLine(newA) &&
+        !isSpecialVeLine(newB)
+      ) {
+        lastScanSig.actA = newA;
+        lastScanSig.actB = newB;
+        return;
+      }
+      scheduleScan();
+    }
+
+    __xinDomBus.onOutsideEditor(ensureObserved);
+    document.addEventListener('selectionchange', onSelectionChangeFast);
+    window.addEventListener('xin-ve-refresh', () => { contentDirtyGen++; scheduleScan(); });
     ensureObserved();
     setTimeout(scheduleScan, 500);
   }
 
   function mountAdminI18n() {
+    if (/^\/project\/[a-f0-9]{24}/i.test(location.pathname)) return;
     const isZh = () => {
       const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
       const lang = ((m && m.getAttribute('content')) || document.documentElement.lang || '').toLowerCase();
@@ -399,8 +614,7 @@
       }
     };
     run();
-    const mo = new MutationObserver(run);
-    mo.observe(document.body, { childList: true, subtree: true });
+    __xinDomBus.onOutsideEditor(run);
   }
 
   function mountFigureLightbox() {
@@ -756,16 +970,10 @@
 
     enhanceFileView();
     enhanceVisualFigures();
-    let figRaf = 0;
-    const mo = new MutationObserver(() => {
-      if (figRaf) return;
-      figRaf = requestAnimationFrame(() => {
-        figRaf = 0;
-        enhanceFileView();
-        enhanceVisualFigures();
-      });
+    __xinDomBus.onMathOrFig(() => {
+      enhanceFileView();
+      enhanceVisualFigures();
     });
-    mo.observe(document.body, { childList: true, subtree: true });
   }
 
   function mountZenFullscreen() {
@@ -976,8 +1184,7 @@
       }
     }
     injectZenBtn();
-    const mo = new MutationObserver(() => injectZenBtn());
-    mo.observe(document.body, { childList: true, subtree: true });
+    __xinDomBus.onOutsideEditor(injectZenBtn);
   }
 
   function mountVisualReviewMarginNotes() {
@@ -1159,15 +1366,108 @@
       }
     }
 
-    function injectAiButtons(miniPanel, editorEl) {
+    function updatePillFlip(entryEl, scrollerEl) {
+      if (!entryEl || !scrollerEl) return;
+      const sRect = scrollerEl.getBoundingClientRect();
+      const eRect = entryEl.getBoundingClientRect();
+      if (!sRect.height || !eRect.height) return;
+      const contentEl = entryEl.querySelector('.review-panel-entry-content');
+      const cardH = (contentEl && contentEl.offsetHeight) ? contentEl.offsetHeight : 162;
+      const needH = Math.max(176, cardH + 22);
+      const spaceBelow = sRect.bottom - eRect.bottom;
+      const spaceAbove = eRect.top - sRect.top;
+      if (spaceBelow < needH && spaceAbove > spaceBelow) {
+        if (entryEl.getAttribute('data-xin-flip-up') !== '1') entryEl.setAttribute('data-xin-flip-up', '1');
+      } else if (entryEl.hasAttribute('data-xin-flip-up')) {
+        entryEl.removeAttribute('data-xin-flip-up');
+      }
+    }
+
+    function ensureAboveReviewFooter(entryEl, rpContainer, scrollerEl) {
+      if (!entryEl || !rpContainer || !scrollerEl || rpContainer.classList.contains('review-panel-mini')) return;
+      const footer = rpContainer.querySelector('.review-panel-footer');
+      if (!footer) return;
+      const fRect = footer.getBoundingClientRect();
+      const eRect = entryEl.getBoundingClientRect();
+      if (fRect.height > 0 && eRect.bottom > fRect.top - 10) {
+        const delta = eRect.bottom - fRect.top + 18;
+        if (delta > 1) scrollerEl.scrollBy({ top: delta, behavior: 'smooth' });
+      }
+    }
+
+    function closePillEntry(entry) {
+      if (!entry) return;
+      const wasPillOpen = entry.getAttribute('data-xin-pill-open') === '1';
+      entry.removeAttribute('data-xin-pill-open');
+      if (wasPillOpen) {
+        try {
+          entry.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, cancelable: true }));
+        } catch (_) {}
+      }
+    }
+
+    function openPillEntry(entry, editorEl) {
+      if (!entry || !editorEl) return;
+      editorEl.querySelectorAll('.review-panel-mini .review-panel-entry[data-xin-pill-open="1"]').forEach(sib => {
+        if (sib !== entry) closePillEntry(sib);
+      });
+      setEntryFolded(entry, false);
+      entry.removeAttribute('data-xin-dismissed');
+      entry.setAttribute('data-xin-pill-open', '1');
+      // Wake Overleaf React's lazy-rendered .review-panel-entry-content if not yet populated
+      if (!entry.querySelector('.review-panel-entry-header')) {
+        try {
+          entry.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, cancelable: true }));
+        } catch (_) {}
+      }
+      const curScroller = editorEl.querySelector('.cm-scroller');
+      if (curScroller) updatePillFlip(entry, curScroller);
+      scheduleSync();
+      requestAnimationFrame(() => {
+        const sc = editorEl.querySelector('.cm-scroller');
+        if (sc) updatePillFlip(entry, sc);
+        scheduleSync();
+      });
+    }
+
+    function injectAiButtons(panelEl, editorEl) {
       const zh = isZh();
-      const entries = miniPanel.querySelectorAll('.review-panel-entry');
+      const scroller = editorEl && editorEl.querySelector('.cm-scroller');
+      const entries = panelEl.querySelectorAll('.review-panel-entry');
       entries.forEach(entry => {
         const key = getEntryStableKey(entry);
         if (key && foldedEntryKeys.has(key)) {
           if (entry.getAttribute('data-xin-folded') !== '1') entry.setAttribute('data-xin-folded', '1');
         } else if (entry.hasAttribute('data-xin-folded')) {
           entry.removeAttribute('data-xin-folded');
+        }
+
+        if (!entry.__xinBoundViewportGuards) {
+          entry.__xinBoundViewportGuards = true;
+          const refreshPos = () => {
+            const curScroller = editorEl && editorEl.querySelector('.cm-scroller');
+            if (!curScroller) return;
+            if (editorEl.getAttribute('data-xin-rm') === 'pill') {
+              updatePillFlip(entry, curScroller);
+            }
+          };
+          entry.addEventListener('pointerenter', () => {
+            if (entry.hasAttribute('data-xin-dismissed')) entry.removeAttribute('data-xin-dismissed');
+            refreshPos();
+          }, { passive: true });
+          entry.addEventListener('focusin', () => {
+            refreshPos();
+            const curScroller = editorEl && editorEl.querySelector('.cm-scroller');
+            const curPanel = entry.closest('.review-panel-container');
+            if (curPanel && curScroller) ensureAboveReviewFooter(entry, curPanel, curScroller);
+          }, { passive: true });
+          entry.addEventListener('click', () => {
+            const curScroller = editorEl && editorEl.querySelector('.cm-scroller');
+            const curPanel = entry.closest('.review-panel-container');
+            if (curPanel && curScroller) {
+              requestAnimationFrame(() => ensureAboveReviewFooter(entry, curPanel, curScroller));
+            }
+          }, { passive: true });
         }
 
         const host =
@@ -1204,7 +1504,15 @@
           foldBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopPropagation();
+            closePillEntry(entry);
             setEntryFolded(entry, true);
+            const hostEd = entry.closest('.cm-editor') || editorEl;
+            if (hostEd && hostEd.getAttribute('data-xin-rm') === 'pill') {
+              entry.setAttribute('data-xin-dismissed', '1');
+              try {
+                entry.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, cancelable: true }));
+              } catch (_) {}
+            }
             scheduleSync();
           });
           host.appendChild(foldBtn);
@@ -1223,9 +1531,14 @@
             e.preventDefault();
             e.stopPropagation();
             setEntryFolded(entry, false);
+            entry.removeAttribute('data-xin-dismissed');
             scheduleSync();
           });
           entry.appendChild(pin);
+        }
+
+        if (scroller && editorEl.getAttribute('data-xin-rm') === 'pill') {
+          updatePillFlip(entry, scroller);
         }
       });
     }
@@ -1318,11 +1631,36 @@
     }
 
     let lastModeSig = '';
+    let pillScrollRaf = 0;
+    let lastAutoRevealedEntry = null;
+    function getMainEditorEl() {
+      const list = document.querySelectorAll('[data-panel-id="ide-redesign-editor-panel"] .ide-redesign-editor-content .cm-editor, .cm-editor');
+      for (let i = 0; i < list.length; i++) {
+        if (!list[i].closest('.review-panel-container, [data-assistant-panel], [id^="ide-rail-tabs-tabpane-"]')) {
+          return list[i];
+        }
+      }
+      return list[0] || null;
+    }
     function syncLayout() {
       rafId = 0;
       const pill = ensureNavPill();
-      const editor = document.querySelector('.cm-editor');
+      const editor = getMainEditorEl();
       const isVisual = !!(editor && editor.classList.contains('ol-cm-parsed'));
+      const fullReviewPanel = editor ? editor.querySelector('.review-panel-container:not(.review-panel-mini)') : null;
+      if (fullReviewPanel) {
+        injectAiButtons(fullReviewPanel, editor);
+        const selEntry = fullReviewPanel.querySelector('.review-panel-entry-selected, .review-panel-entry-textarea-focused');
+        if (selEntry && selEntry !== lastAutoRevealedEntry) {
+          lastAutoRevealedEntry = selEntry;
+          const sc = editor.querySelector('.cm-scroller');
+          if (sc) ensureAboveReviewFooter(selEntry, fullReviewPanel, sc);
+        } else if (!selEntry) {
+          lastAutoRevealedEntry = null;
+        }
+      } else {
+        lastAutoRevealedEntry = null;
+      }
       const miniPanel = isVisual ? editor.querySelector('.review-panel-container.review-panel-mini') : null;
       const entries = miniPanel ? miniPanel.querySelectorAll('.review-panel-entry') : [];
       const count = entries.length;
@@ -1410,6 +1748,8 @@
       if (mode === 'full') {
         editor.style.setProperty('--xin-rm-width', cardW + 'px');
         editor.style.setProperty('--xin-rm-right', rightPx + 'px');
+      } else {
+        entries.forEach(entry => updatePillFlip(entry, scroller));
       }
 
       // Ask Overleaf's native positionItems() to prevent vertical card overlap once cards expand
@@ -1431,6 +1771,19 @@
           ro = new ResizeObserver(() => scheduleSync());
           ro.observe(scroller);
         }
+        if (!scroller.__xinPillScrollBound) {
+          scroller.__xinPillScrollBound = true;
+          scroller.addEventListener('scroll', () => {
+            if (pillScrollRaf || editor.getAttribute('data-xin-rm') !== 'pill') return;
+            pillScrollRaf = requestAnimationFrame(() => {
+              pillScrollRaf = 0;
+              const activeEntries = editor.querySelectorAll(
+                '.review-panel-mini .review-panel-entry-selected, .review-panel-mini .review-panel-entry[data-xin-pill-open="1"], .review-panel-mini .review-panel-entry-hover, .review-panel-mini .review-panel-entry:hover'
+              );
+              activeEntries.forEach(el => updatePillFlip(el, scroller));
+            });
+          }, { passive: true });
+        }
       }
     }
 
@@ -1439,13 +1792,84 @@
       rafId = requestAnimationFrame(syncLayout);
     }
 
-    const mo = new MutationObserver(scheduleSync);
-    mo.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class']
+    let observedEditor = null;
+    let editorClassMo = null;
+    function bindEditorModeAttr() {
+      const ed = getMainEditorEl();
+      if (ed && ed !== observedEditor) {
+        if (editorClassMo) editorClassMo.disconnect();
+        observedEditor = ed;
+        ed.setAttribute('data-xin-main-cm', '1');
+        // Watch ONLY the root .cm-editor element's own class (Code <-> Visual mode switch), NEVER subtree!
+        editorClassMo = new MutationObserver(scheduleSync);
+        editorClassMo.observe(ed, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+    bindEditorModeAttr();
+    __xinDomBus.onOutsideEditor(() => {
+      bindEditorModeAttr();
+      scheduleSync();
     });
+    // Top-of-capture window delegation for pill-mode 💬 pin (intercept pointerdown/mousedown/mouseup/click so Overleaf never switches away AI Assistant to Left Review Panel!)
+    const swallowPillIndicatorPress = (e) => {
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      const ind = t.closest('.review-panel-mini .review-panel-entry-indicator');
+      if (!ind) return;
+      const editorEl = ind.closest('.cm-editor') || getMainEditorEl();
+      if (!editorEl || editorEl.getAttribute('data-xin-rm') !== 'pill') return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    window.addEventListener('pointerdown', swallowPillIndicatorPress, true);
+    window.addEventListener('mousedown', swallowPillIndicatorPress, true);
+    window.addEventListener('mouseup', swallowPillIndicatorPress, true);
+
+    window.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      const ind = t.closest('.review-panel-mini .review-panel-entry-indicator');
+      if (!ind) return;
+      const editorEl = ind.closest('.cm-editor') || getMainEditorEl();
+      if (!editorEl || editorEl.getAttribute('data-xin-rm') !== 'pill') return;
+      const entry = ind.closest('.review-panel-entry');
+      if (!entry) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const isPinnedOpen =
+        !entry.hasAttribute('data-xin-dismissed') &&
+        (entry.getAttribute('data-xin-pill-open') === '1' ||
+          (entry.classList.contains('review-panel-entry-selected') &&
+            entry.getAttribute('data-xin-folded') !== '1'));
+      if (isPinnedOpen) {
+        closePillEntry(entry);
+        setEntryFolded(entry, true);
+        entry.setAttribute('data-xin-dismissed', '1');
+      } else {
+        openPillEntry(entry, editorEl);
+      }
+    }, true);
+
+    window.addEventListener('mouseout', (e) => {
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      const entry = t.closest('.review-panel-mini .review-panel-entry[data-xin-pill-open="1"]');
+      if (!entry) return;
+      const rel = e.relatedTarget;
+      if (!rel || !(rel instanceof Node) || !entry.contains(rel)) {
+        // Keep Overleaf React's hover-mounted card content alive while explicitly pinned open via 💬 click/tap
+        e.stopPropagation();
+      }
+    }, true);
+
+    document.addEventListener('pointerdown', (e) => {
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      if (t.closest('.review-panel-entry')) return;
+      document.querySelectorAll('.review-panel-mini .review-panel-entry[data-xin-pill-open="1"]').forEach(el => {
+        closePillEntry(el);
+      });
+    }, { passive: true });
     window.addEventListener('resize', scheduleSync);
     scheduleSync();
   }

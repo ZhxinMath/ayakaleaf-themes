@@ -135,8 +135,11 @@
     const bootTime = Date.now();
     let wasDisconnected = false;
     let recoverTimer = 0;
+    let wsLostSince = 0;
+    let wsGraceTimer = 0;
 
     function evaluateNetStatus() {
+      if (document.hidden) return;
       ensureMountedInDOM();
       const saverOn = document.documentElement.getAttribute('data-xin-datasaver') === 'true';
       saverBar.classList.toggle('visible', saverOn);
@@ -157,6 +160,7 @@
       // When Overleaf's own topbar offline pill (.ide-redesign-toolbar-offline-indicator) is already visible,
       // avoid rendering a duplicate #xin-net-pill right next to it!
       if (nativeOffline) {
+        window.__xinIsOffline = true;
         wasDisconnected = true;
         clearTimeout(recoverTimer);
         pill.hidden = true;
@@ -166,8 +170,24 @@
         return;
       }
 
+      if (!wsLost) {
+        wsLostSince = 0;
+        if (wsGraceTimer) { clearTimeout(wsGraceTimer); wsGraceTimer = 0; }
+      } else if (!wsLostSince) {
+        wsLostSince = Date.now();
+      }
+      // 2.5s grace period for sub-second cross-network WebSocket reconnects when browser Wi-Fi is still online
+      const wsConfirmedLost = wsLost && (Date.now() - wsLostSince >= 2500);
+      window.__xinIsOffline = Boolean(offline || olReconnectingBanner || wsConfirmedLost);
+      if (wsLost && !wsConfirmedLost && !offline && !olReconnectingBanner) {
+        if (!wsGraceTimer) {
+          wsGraceTimer = setTimeout(() => { wsGraceTimer = 0; evaluateNetStatus(); }, 2550);
+        }
+        return;
+      }
+
       const compactPhone = window.innerWidth < 520;
-      if (offline || olReconnectingBanner || wsLost) {
+      if (offline || olReconnectingBanner || wsConfirmedLost) {
         wasDisconnected = true;
         clearTimeout(recoverTimer);
         pill.hidden = false;
@@ -210,8 +230,8 @@
       txtEl.textContent = '';
     }
 
-    window.addEventListener('online', evaluateNetStatus);
-    window.addEventListener('offline', evaluateNetStatus);
+    window.addEventListener('online', () => { window.__xinIsOffline = false; evaluateNetStatus(); });
+    window.addEventListener('offline', () => { window.__xinIsOffline = true; evaluateNetStatus(); });
     window.addEventListener('xin-net-check', evaluateNetStatus);
     window.addEventListener('xin-datasaver-changed', evaluateNetStatus);
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
@@ -361,28 +381,245 @@
     });
     bar.addEventListener('mousedown', (e) => { e.preventDefault(); });
 
-    function updateViewportDock() {
-      const vv = window.visualViewport;
-      const vvh = Math.round(vv ? vv.height : window.innerHeight);
-      if (vvh > 100) {
-        document.documentElement.style.setProperty('--xin-vvh', `${vvh}px`);
+    let prevSoftKbVisible = false;
+    let vvRafId = 0;
+    let lastAppliedVvh = -1;
+    let lastAppliedVvTop = -1;
+    let lastAppliedVvLeft = -1;
+
+    // iOS / iPadOS WebKit Top-Anchored Keyboard Focus Relay:
+    // Tapping a bottom-of-screen <textarea> (y ~ 750px) directly causes UIKit's UIKeyboardWillShow to pan
+    // visualViewport.offsetTop upward (+260px) BEFORE visualViewport.resize shrinks .ide-redesign-main,
+    // creating an upward jump followed by a downward snap-back. Relaying initial focus through a top-left (y=4px)
+    // hidden <textarea> makes UIKit open the soft keyboard with 0.00px viewport pan, then hands focus cleanly to
+    // the real <textarea> once .ide-redesign-main has shrunk it above the keyboard!
+    const kbRelay = document.createElement('textarea');
+    kbRelay.id = 'xin-ios-kb-relay';
+    kbRelay.tabIndex = -1;
+    document.body.appendChild(kbRelay);
+
+    let pendingRelay = null; // { ta, box, scrollBox, savedScrollTop, wasNearBottom, settleTimer, timer }
+    let relayTouchStart = null;
+    let relayComposing = false;
+
+    function syncRelayInputTraits(ta) {
+      if (!ta) return;
+      const copyAttr = (attr) => {
+        const v = ta.getAttribute(attr);
+        if (v !== null) kbRelay.setAttribute(attr, v);
+        else kbRelay.removeAttribute(attr);
+      };
+      copyAttr('autocapitalize');
+      copyAttr('autocorrect');
+      copyAttr('autocomplete');
+      copyAttr('enterkeyhint');
+      copyAttr('inputmode');
+      kbRelay.spellcheck = !!ta.spellcheck;
+    }
+
+    function flushRelayTextToTarget(ta) {
+      if (!ta || relayComposing || !kbRelay.value) return;
+      const val = kbRelay.value;
+      kbRelay.value = '';
+      const cur = ta.value || '';
+      const next = cur + val;
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set;
+      if (setter) setter.call(ta, next);
+      else ta.value = next;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      try { ta.setSelectionRange(next.length, next.length); } catch (_) {}
+    }
+
+    function completeRelayHandoff() {
+      if (!pendingRelay) return;
+      if (relayComposing) {
+        clearTimeout(pendingRelay.settleTimer);
+        pendingRelay.settleTimer = setTimeout(completeRelayHandoff, 80);
+        return;
       }
-      const isTouch = (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) || window.innerWidth <= 1024;
-      const isTouchSinglePane = window.innerWidth <= 900;
-      const isTabletPortrait = window.innerWidth >= 768 && window.innerWidth <= 900;
-      let kbOffset = 0;
-      let softKbVisible = false;
-      if (vv) {
-        kbOffset = Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop));
-        softKbVisible = kbOffset > 110;
+      const { ta, box, scrollBox, savedScrollTop, wasNearBottom, timer, settleTimer } = pendingRelay;
+      pendingRelay = null;
+      clearTimeout(timer);
+      clearTimeout(settleTimer);
+      if (box) box.removeAttribute('data-xin-relay-focus');
+      if (!ta || !ta.isConnected) return;
+      flushRelayTextToTarget(ta);
+      try {
+        ta.focus({ preventScroll: true });
+      } catch (_) {
+        ta.focus();
+      }
+      if (scrollBox) {
+        scrollBox.scrollTop = wasNearBottom
+          ? (scrollBox.scrollHeight - scrollBox.clientHeight)
+          : savedScrollTop;
+      }
+    }
+
+    kbRelay.addEventListener('compositionstart', () => { relayComposing = true; });
+    kbRelay.addEventListener('compositionend', () => {
+      relayComposing = false;
+      if (pendingRelay && pendingRelay.ta) {
+        flushRelayTextToTarget(pendingRelay.ta);
+      }
+    });
+    kbRelay.addEventListener('input', () => {
+      if (!relayComposing && pendingRelay && pendingRelay.ta) {
+        flushRelayTextToTarget(pendingRelay.ta);
+      }
+    });
+
+    const isIosOrIpadWebKit = () => {
+      if (typeof window !== 'undefined' && window.CSS && typeof window.CSS.supports === 'function' && window.CSS.supports('-webkit-touch-callout', 'none')) {
+        return true;
+      }
+      if (typeof navigator === 'undefined') return false;
+      const ua = navigator.userAgent || '';
+      return /iPad|iPhone|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    };
+
+    function findTappedAiTextarea(target) {
+      if (!target || typeof target.closest !== 'function') return null;
+      const directTa = target.closest('[data-assistant-panel] textarea');
+      if (directTa) return directTa;
+      if (target.closest('button, a, input, label, [role="button"], #xin-ai-ctx-ring')) return null;
+      const box = target.closest('[data-assistant-panel] [data-chat-input] > .rounded');
+      return box ? box.querySelector('textarea') : null;
+    }
+
+    document.addEventListener('touchstart', (e) => {
+      relayTouchStart = null;
+      if (!isIosOrIpadWebKit() || prevSoftKbVisible || e.touches.length !== 1) return;
+      const ta = findTappedAiTextarea(e.target);
+      if (!ta || ta.disabled || ta.readOnly || document.activeElement === ta) return;
+      const t = e.touches[0];
+      relayTouchStart = { ta, x: t.clientX, y: t.clientY, ts: Date.now() };
+    }, { capture: true, passive: true });
+
+    document.addEventListener('touchend', (e) => {
+      if (!relayTouchStart) return;
+      const { ta, x, y, ts } = relayTouchStart;
+      relayTouchStart = null;
+      if (prevSoftKbVisible || !ta.isConnected || document.activeElement === ta) return;
+      if (e.changedTouches.length !== 1 || Date.now() - ts > 480) return;
+      const t = e.changedTouches[0];
+      if (Math.hypot(t.clientX - x, t.clientY - y) > 12) return;
+
+      // Only intercept when textarea is in the lower portion of the viewport where UIKit would otherwise pan visualViewport!
+      const rect = ta.getBoundingClientRect();
+      const vh = (window.visualViewport && window.visualViewport.height) || window.innerHeight || 800;
+      if (rect.bottom < vh * 0.48) return;
+
+      const panel = ta.closest('[data-assistant-panel]');
+      const scrollBox = panel ? panel.querySelector('.overflow-auto') : null;
+      const savedScrollTop = scrollBox ? scrollBox.scrollTop : 0;
+      const distFromBottom = scrollBox
+        ? (scrollBox.scrollHeight - savedScrollTop - scrollBox.clientHeight)
+        : 999;
+      const box = ta.closest('.rounded');
+
+      e.preventDefault();
+      if (pendingRelay) {
+        clearTimeout(pendingRelay.timer);
+        clearTimeout(pendingRelay.settleTimer);
+        if (pendingRelay.box) pendingRelay.box.removeAttribute('data-xin-relay-focus');
+      }
+      relayComposing = false;
+      kbRelay.value = '';
+      syncRelayInputTraits(ta);
+      if (box) box.setAttribute('data-xin-relay-focus', '1');
+      pendingRelay = {
+        ta,
+        box,
+        scrollBox,
+        savedScrollTop,
+        wasNearBottom: distFromBottom < 80,
+        settleTimer: 0,
+        timer: setTimeout(completeRelayHandoff, 460)
+      };
+      try {
+        kbRelay.focus({ preventScroll: true });
+      } catch (_) {
+        kbRelay.focus();
+      }
+    }, { capture: true, passive: false });
+
+    function computeViewportMetrics() {
+      const root = document.documentElement;
+      if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+      }
+      const vv = window.visualViewport;
+      const layoutH = window.innerHeight || root.clientHeight || 800;
+      const vvh = Math.round(vv ? vv.height : layoutH);
+      const rawVvTop = Math.max(0, Math.round(vv ? vv.offsetTop : 0));
+      const vvLeft = Math.max(0, Math.round(vv ? vv.offsetLeft : 0));
+      const isTouch =
+        (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+        window.innerWidth <= 1194;
+      const rawKbHeight = vv ? Math.max(0, Math.round(layoutH - vv.height)) : 0;
+      const softKbVisible = isTouch && rawKbHeight > 110;
+      const vvTop = softKbVisible ? rawVvTop : 0;
+      return { root, vvh, vvTop, vvLeft, isTouch, softKbVisible };
+    }
+
+    function syncViewportCssVarsImmediate() {
+      const { root, vvh, vvTop, vvLeft, softKbVisible } = computeViewportMetrics();
+      // 0-frame phase lag: update CSS vars synchronously before upcoming paint whenever rounded integer values change!
+      if (vvh > 100 && vvh !== lastAppliedVvh) {
+        lastAppliedVvh = vvh;
+        root.style.setProperty('--xin-vvh', `${vvh}px`);
+      }
+      if (vvTop !== lastAppliedVvTop) {
+        lastAppliedVvTop = vvTop;
+        root.style.setProperty('--xin-vv-top', `${vvTop}px`);
+      }
+      if (vvLeft !== lastAppliedVvLeft) {
+        lastAppliedVvLeft = vvLeft;
+        root.style.setProperty('--xin-vv-left', `${vvLeft}px`);
       }
       if (softKbVisible) {
-        bar.style.bottom = `${kbOffset}px`;
-      } else if (isTouchSinglePane && !document.documentElement.hasAttribute('data-xin-zen')) {
+        if (root.getAttribute('data-xin-kb-soft') !== 'true') root.setAttribute('data-xin-kb-soft', 'true');
+      } else if (root.hasAttribute('data-xin-kb-soft')) {
+        root.removeAttribute('data-xin-kb-soft');
+        root.removeAttribute('data-xin-kb-tools');
+      }
+      if (pendingRelay && pendingRelay.scrollBox) {
+        const sb = pendingRelay.scrollBox;
+        sb.scrollTop = pendingRelay.wasNearBottom
+          ? (sb.scrollHeight - sb.clientHeight)
+          : pendingRelay.savedScrollTop;
+      }
+      if (pendingRelay && softKbVisible && pendingRelay.ta && pendingRelay.ta.isConnected) {
+        clearTimeout(pendingRelay.settleTimer);
+        pendingRelay.settleTimer = setTimeout(() => {
+          completeRelayHandoff();
+        }, 140);
+      }
+      return { root, vvh, vvTop, vvLeft, softKbVisible };
+    }
+
+    function applyViewportDockNow() {
+      vvRafId = 0;
+      const { root, vvh, vvTop, softKbVisible } = syncViewportCssVarsImmediate();
+      const isTouch =
+        (window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse)').matches) ||
+        (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0) ||
+        window.innerWidth <= 1194;
+      const isTouchSinglePane = window.innerWidth <= 900;
+      const isTabletPortrait = window.innerWidth >= 768 && window.innerWidth <= 900;
+
+      if (softKbVisible) {
+        bar.style.top = `${vvTop + vvh - 42}px`;
+        bar.style.bottom = 'auto';
+      } else if (isTouchSinglePane && !root.hasAttribute('data-xin-zen')) {
+        bar.style.top = '';
         bar.style.bottom = isTabletPortrait
           ? 'calc(68px + env(safe-area-inset-bottom, 0px))'
           : 'calc(52px + env(safe-area-inset-bottom, 0px))';
       } else {
+        bar.style.top = '';
         bar.style.bottom = '';
       }
 
@@ -392,11 +629,25 @@
 
       const shouldShow = manualPinned || (!manualHidden && isTouch && softKbVisible && editorFocused);
       bar.classList.toggle('open', shouldShow);
-      if (shouldShow) document.documentElement.setAttribute('data-xin-kb-open', 'true');
-      else document.documentElement.removeAttribute('data-xin-kb-open');
-      if (shouldShow && softKbVisible) document.documentElement.setAttribute('data-xin-kb-soft', 'true');
-      else document.documentElement.removeAttribute('data-xin-kb-soft');
+      if (shouldShow) root.setAttribute('data-xin-kb-open', 'true');
+      else root.removeAttribute('data-xin-kb-open');
+
+      if (softKbVisible && !prevSoftKbVisible && editorFocused) {
+        const view = getCmView();
+        if (view) {
+          requestAnimationFrame(() => {
+            try { view.dispatch({ scrollIntoView: true }); } catch (_) {}
+          });
+        }
+      }
+      prevSoftKbVisible = softKbVisible;
       syncToggleBtn();
+    }
+
+    function updateViewportDock() {
+      syncViewportCssVarsImmediate();
+      if (vvRafId) return;
+      vvRafId = requestAnimationFrame(applyViewportDockNow);
     }
 
     function syncToggleBtn() {
@@ -418,7 +669,7 @@
         e.stopPropagation();
         manualPinned = !bar.classList.contains('open');
         manualHidden = !manualPinned;
-        updateViewportDock();
+        applyViewportDockNow();
         const view = getCmView();
         if (manualPinned && view) view.focus();
       });
@@ -432,12 +683,18 @@
       window.visualViewport.addEventListener('scroll', updateViewportDock);
     }
     window.addEventListener('resize', updateViewportDock);
-    updateViewportDock();
-    document.addEventListener('focusin', () => setTimeout(updateViewportDock, 60));
-    document.addEventListener('focusout', () => setTimeout(updateViewportDock, 120));
+    applyViewportDockNow();
+    let focusSettleTimer = 0;
+    document.addEventListener('focusin', () => {
+      clearTimeout(focusSettleTimer);
+      focusSettleTimer = setTimeout(updateViewportDock, 320);
+    });
+    document.addEventListener('focusout', () => {
+      clearTimeout(focusSettleTimer);
+      focusSettleTimer = setTimeout(updateViewportDock, 260);
+    });
     injectMathBarToggleBtn();
-    const mo = new MutationObserver(() => injectMathBarToggleBtn());
-    mo.observe(document.body, { childList: true, subtree: true });
+    __xinDomBus.onOutsideEditor(injectMathBarToggleBtn);
   }
 
   function mountMobileResponsiveNav() {
@@ -490,11 +747,15 @@
 
     function scrollActiveEditorTabIntoView() {
       setTimeout(() => {
+        if (typeof window.__xinCenterActiveEditorTab === 'function') {
+          window.__xinCenterActiveEditorTab(false);
+          return;
+        }
         const sel = document.querySelector('.editor-tabs-container .editor-file-tab.tab-selected, .editor-tabs-container [aria-selected="true"]');
         if (sel && typeof sel.scrollIntoView === 'function') {
-          try { sel.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (_) {}
+          try { sel.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (_) {}
         }
-      }, 80);
+      }, 60);
     }
 
     function ensureRailPanelOpen(kind) {
@@ -560,9 +821,16 @@
         }
       }
       if (currentTab !== 'files') return;
+      if (e.target && e.target.closest && e.target.closest('.outline-item-link')) {
+        setTimeout(() => setMobileTab('editor'), 80);
+        return;
+      }
       const li = e.target && e.target.closest ? e.target.closest('ul.file-tree-list li') : null;
       if (!li || li.hasAttribute('aria-expanded')) return;
-      if (e.target.closest('button, [role="menuitem"], .dropdown, .context-menu, input')) return;
+      if (e.target.closest('button:not(.item-name), [role="menuitem"], .dropdown, .context-menu, input, .xin-ft-open-pill')) return;
+      if (typeof window.__xinHandleMobileFilesTap === 'function') {
+        if (window.__xinHandleMobileFilesTap(li, e) === false) return;
+      }
       setTimeout(() => setMobileTab('editor'), 120);
     }, true);
 
