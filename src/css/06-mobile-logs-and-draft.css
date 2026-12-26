@@ -1064,9 +1064,11 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [role="separator"] {
     display: none !important;
   }
-  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"],
+  html[data-xin-skin][data-xin-mobile="1"][data-xin-mtab="editor"] [data-panel-id="ide-redesign-pdf-panel"] {
     display: flex !important;
     flex-direction: column !important;
+    flex: 0 0 0px !important;
     position: absolute !important;
     top: 0 !important;
     left: 0 !important;
@@ -1144,9 +1146,11 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-and-pdf-panel"] > [role="separator"] {
     display: none !important;
   }
-  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"] {
+  html[data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"],
+  html[data-xin-skin][data-xin-mobile="1"][data-xin-mtab="pdf"] [data-panel-id="ide-redesign-editor-panel"] {
     display: flex !important;
     flex-direction: column !important;
+    flex: 0 0 0px !important;
     position: absolute !important;
     inset: 0 !important;
     width: 100% !important;

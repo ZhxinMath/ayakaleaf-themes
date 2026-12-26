@@ -1,6 +1,6 @@
 /* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker (v12 Hash Cache-First) */
 const STATIC_CACHE = 'xin-ol-static-v1';
-const THEME_CACHE = 'xin-ol-theme-v12';
+const THEME_CACHE = 'xin-ol-theme-v13';
 const SHELL_CACHE = 'xin-ol-shell-v1';
 const KEEP_CACHES = new Set([STATIC_CACHE, THEME_CACHE, SHELL_CACHE]);
 
@@ -114,13 +114,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1b. Patched Visual Editor bundle (/js/9719-*): Stale-While-Revalidate (0ms weak-net startup!)
+  // 1b. Patched Visual Editor bundle (/js/9719-*): Stale-While-Revalidate (0ms weak-net startup + HTTP disk-cache bypass!)
   if (url.pathname.startsWith('/js/9719-')) {
     event.respondWith((async () => {
       const cache = await caches.open(THEME_CACHE);
+      const netReq = new Request(req, { cache: 'no-cache' });
       if (forceReload) {
         try {
-          const fresh = await fetch(req);
+          const fresh = await fetch(netReq);
           if (fresh && fresh.ok) cache.put(req, fresh.clone());
           return fresh;
         } catch (err) {
@@ -130,7 +131,7 @@ self.addEventListener('fetch', (event) => {
         }
       }
       const cached = await cache.match(req);
-      const netPromise = fetch(req).then((fresh) => {
+      const netPromise = fetch(netReq).then((fresh) => {
         if (fresh && fresh.ok) cache.put(req, fresh.clone());
         return fresh;
       }).catch(() => null);

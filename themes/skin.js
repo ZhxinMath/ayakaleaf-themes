@@ -1,7 +1,7 @@
 (function () {
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
-  const VE_CHUNK_VER = 'v=xin5';
+  const VE_CHUNK_VER = 'v=xin6';
   // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
   // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
   try {
@@ -8829,6 +8829,211 @@
     }, 300);
   }
 
+  // --- Visual Editor Bidirectional Resident Viewport & Idle Full-File Syntax Pre-Parser ---
+  let __xinEnsureCmWideVp = null;
+  function installVisualEditorViewportEngine() {
+    if (window.__xinVeWideVpInstalled) return;
+    window.__xinVeWideVpInstalled = true;
+
+    const stats = (window.__xinVeViewportStats = {
+      patchedProto: false,
+      warmExpansions: 0,
+      syntaxPreparsedDocs: 0,
+      lastViewportFrom: 0,
+      lastViewportTo: 0,
+      lastDocLen: 0
+    });
+
+    function getVpParams(mode, docLen) {
+      if (mode === 1) return { sideMargin: 2400, minKeep: 800, maxKeep: 4800 };
+      if (docLen <= 55000) return { sideMargin: 15000, minKeep: 4800, maxKeep: 30000 };
+      return { sideMargin: 5400, minKeep: 1900, maxKeep: 10800 };
+    }
+
+    let preparseTimer = 0;
+    function scheduleFullSyntaxPreparse(view) {
+      if (!view || !view.state || !view.state.doc) return;
+      const doc = view.state.doc;
+      const docLen = doc.length;
+      if (docLen <= 0 || docLen > 200000) return;
+      if (view.__xinPreparsedDoc === doc) return;
+      if (document.documentElement.getAttribute('data-xin-datasaver') === 'true') return;
+
+      clearTimeout(preparseTimer);
+      const step = () => {
+        preparseTimer = 0;
+        const curView = getMainCmView();
+        if (!curView || !curView.state || curView.composing) return;
+        const curDoc = curView.state.doc;
+        const curLen = curDoc ? curDoc.length : 0;
+        if (curLen <= 0 || curLen > 200000 || curView.__xinPreparsedDoc === curDoc) return;
+
+        const vals = Array.isArray(curView.state.values) ? curView.state.values : [];
+        let ls = null;
+        for (let i = 0; i < vals.length; i++) {
+          const v = vals[i];
+          if (
+            v &&
+            v.context &&
+            typeof v.context.work === 'function' &&
+            typeof v.context.isDone === 'function' &&
+            typeof v.context.updateViewport === 'function'
+          ) {
+            ls = v;
+            break;
+          }
+        }
+        if (!ls) return;
+
+        try {
+          if (ls.context.isDone(curLen)) {
+            curView.__xinPreparsedDoc = curDoc;
+            return;
+          }
+          const prevVp = ls.context.viewport;
+          ls.context.updateViewport({ from: 0, to: curLen });
+          const finished = ls.context.work(16, curLen);
+          ls.context.updateViewport(prevVp);
+          if (finished || ls.context.isDone(curLen)) {
+            curView.__xinPreparsedDoc = curDoc;
+            stats.syntaxPreparsedDocs++;
+            if (ls.context.tree && ls.context.tree !== ls.tree && !curView.composing) {
+              curView.dispatch({});
+            }
+          } else {
+            if (typeof window.requestIdleCallback === 'function') {
+              window.requestIdleCallback(step, { timeout: 400 });
+            } else {
+              preparseTimer = setTimeout(step, 45);
+            }
+          }
+        } catch (_) {}
+      };
+
+      if (typeof window.requestIdleCallback === 'function') {
+        window.requestIdleCallback(step, { timeout: 500 });
+      } else {
+        preparseTimer = setTimeout(step, 140);
+      }
+    }
+
+    function ensureCmViewportUpgraded() {
+      const view = getMainCmView();
+      if (!view || !view.viewState || !view.viewState.viewport) return false;
+      const vs = view.viewState;
+      const vsProto = Object.getPrototypeOf(vs);
+      const ViewportCtor = vs.viewport.constructor;
+      if (!vsProto || typeof ViewportCtor !== 'function') return false;
+
+      if (!vsProto.__xinWideVpPatched && typeof vsProto.getViewport === 'function' && typeof vsProto.viewportIsAppropriate === 'function') {
+        const origGetVp = vsProto.getViewport;
+        const origVpOk = vsProto.viewportIsAppropriate;
+        vsProto.__xinWideVpPatched = true;
+        stats.patchedProto = true;
+
+        vsProto.getViewport = function (bias, scrollTarget) {
+          const docLen = this.state && this.state.doc ? this.state.doc.length : 0;
+          if (!this.__xinWideVpMode || docLen <= 0 || docLen > 200000) {
+            return origGetVp.apply(this, arguments);
+          }
+          try {
+            const { sideMargin } = getVpParams(this.__xinWideVpMode, docLen);
+            const hm = this.heightMap;
+            const ho = this.heightOracle;
+            const r = this.visibleTop;
+            const o = this.visibleBottom;
+            let vp = new ViewportCtor(
+              hm.lineAt(r - sideMargin, 1, ho, 0, 0).from,
+              hm.lineAt(o + sideMargin, 1, ho, 0, 0).to
+            );
+            if (scrollTarget && scrollTarget.range) {
+              const head = scrollTarget.range.head;
+              if (head < vp.from || head > vp.to) {
+                const eh = Math.min(this.editorHeight, this.pixelViewport.bottom - this.pixelViewport.top);
+                const ln = hm.lineAt(head, 0, ho, 0, 0);
+                const topRef =
+                  scrollTarget.y === 'center'
+                    ? (ln.top + ln.bottom) / 2 - eh / 2
+                    : scrollTarget.y === 'start' || (scrollTarget.y === 'nearest' && head < vp.from)
+                      ? ln.top
+                      : ln.bottom - eh;
+                vp = new ViewportCtor(
+                  hm.lineAt(topRef - sideMargin, 1, ho, 0, 0).from,
+                  hm.lineAt(topRef + eh + sideMargin, 1, ho, 0, 0).to
+                );
+              }
+            }
+            stats.lastViewportFrom = vp.from;
+            stats.lastViewportTo = vp.to;
+            stats.lastDocLen = docLen;
+            return vp;
+          } catch (_) {
+            return origGetVp.apply(this, arguments);
+          }
+        };
+
+        vsProto.viewportIsAppropriate = function (vp, bias) {
+          const docLen = this.state && this.state.doc ? this.state.doc.length : 0;
+          if (!this.__xinWideVpMode || !vp || docLen <= 0 || docLen > 200000) {
+            return origVpOk.apply(this, arguments);
+          }
+          if (!this.inView) return true;
+          try {
+            const { sideMargin, minKeep, maxKeep } = getVpParams(this.__xinWideVpMode, docLen);
+            const hm = this.heightMap;
+            const ho = this.heightOracle;
+            const topLine = hm.lineAt(vp.from, 0, ho, 0, 0);
+            const botLine = hm.lineAt(vp.to, 0, ho, 0, 0);
+            const r = this.visibleTop;
+            const o = this.visibleBottom;
+            const b = bias || 0;
+            const minTop = Math.max(minKeep, Math.min(-b, sideMargin * 0.55));
+            const minBot = Math.max(minKeep, Math.min(b, sideMargin * 0.55));
+            return (
+              (vp.from === 0 || topLine.top <= r - minTop) &&
+              (vp.to === docLen || botLine.bottom >= o + minBot) &&
+              topLine.top >= r - maxKeep &&
+              botLine.bottom <= o + maxKeep
+            );
+          } catch (_) {
+            return origVpOk.apply(this, arguments);
+          }
+        };
+      }
+
+      if (!vs.__xinWideVpMode) {
+        vs.__xinWideVpMode = 1;
+        vs.__xinBoundTab = getActiveTabName();
+        try { view.requestMeasure(); } catch (_) {}
+        setTimeout(() => {
+          const curView = getMainCmView();
+          if (!curView || !curView.viewState) return;
+          curView.viewState.__xinWideVpMode = 2;
+          stats.warmExpansions++;
+          scheduleFullSyntaxPreparse(curView);
+          try { curView.requestMeasure(); } catch (_) {}
+        }, 200);
+      } else {
+        const curTab = getActiveTabName();
+        if (curTab && curTab !== vs.__xinBoundTab) {
+          vs.__xinBoundTab = curTab;
+          vs.__xinWideVpMode = 2;
+          scheduleFullSyntaxPreparse(view);
+          try { view.requestMeasure(); } catch (_) {}
+        }
+      }
+      return true;
+    }
+
+    __xinEnsureCmWideVp = ensureCmViewportUpgraded;
+    ensureCmViewportUpgraded();
+    let tries = 0;
+    const poll = setInterval(() => {
+      const ok = ensureCmViewportUpgraded();
+      if (ok || ++tries > 35) clearInterval(poll);
+    }, 300);
+  }
+
 
   function checkEditorTabAutoCenter() {
     const tabName = getActiveTabName();
@@ -8840,6 +9045,7 @@
 
   function boot() {
     installPdfInstantRetentionEngine();
+    installVisualEditorViewportEngine();
     installTouchAppScrollChoreography();
     installEditorTabsEnhancer();
 
@@ -8861,6 +9067,7 @@
       enhanceFileTreeEntities();
       enhanceSearchModifierTooltips();
       enhanceMobileDualModeKeyboard();
+      if (typeof __xinEnsureCmWideVp === 'function') __xinEnsureCmWideVp();
       refreshAcademicOutlinePro(false);
     };
 

@@ -1816,7 +1816,7 @@ html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin
 }
 
 /* Right PDF Overlaid Row 2 (top: 36px) + Constant-Height Scroller (padding-top: 74px) */
-html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] {
+html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]):not([data-xin-mtab="editor"]):not([data-xin-mtab="files"]):not([data-xin-mtab="ai"]) [data-panel-id="ide-redesign-pdf-panel"] {
   position: relative !important;
 }
 html[data-xin-skin][data-xin-touch-choreo="1"]:not([data-xin-zen]):not([data-xin-history="1"]) [data-panel-id="ide-redesign-pdf-panel"] .toolbar-pdf,

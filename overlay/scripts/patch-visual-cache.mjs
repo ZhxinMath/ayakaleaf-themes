@@ -2,17 +2,13 @@
 /**
  * Version-Resilient Build-Time Overlay Patcher for Ayakaleaf / Overleaf 6.x Visual Editor
  *
- * Instead of fragile exact-minified-bundle string matching, this patcher locates the CodeMirror 6
- * MathJax Widget (`ol-cm-math`) and Figure Preview Widget (`ol-cm-environment-figure`) via
- * brace-balanced structural scanning and dynamically binds whatever minified identifiers Webpack
- * generated in the target Overleaf release.
- *
- * Injects:
+ * Dynamically locates CodeMirror 6 Visual Mode widget classes via brace-balanced structural scanning:
  *   1. L1 Memory MathJax SVG DOM node LRU cache (4,000 entries, 0ms synchronous cloneNode)
  *   2. L2 Cross-session IndexedDB persistence (`xin_ve_idb_v1`: `math` SVG + `pdf` figure ImageBitmap)
  *   3. Background `requestIdleCallback` formula pre-warmer (paused automatically in Data-Saver mode)
  *   4. Global `window.__xinRenderMathSvg(latex, displayMode, preamble)` bridge for Hover/Tap Peek
- *   5. Non-destructive display-only LaTeX escape cleanup inside Visual Mode table cells
+ *   5. 0ms synchronous Table Cell HTML cache (`__XIN_HTMLC`) + Table Widget DOM Snapshot Ghost (`__XIN_TBL_SNAP`)
+ *   6. 0ms synchronous Theorem Header (`\begin{theorem}[...]`), `\maketitle`, and Beamer Frame title MathJax cache
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -20,10 +16,6 @@ import vm from 'node:vm';
 
 const JS_DIR = process.env.OVERLEAF_PUBLIC_JS_DIR || '/overleaf/services/web/public/js';
 
-/**
- * Scan forward from `openBraceIdx` (`src[openBraceIdx] === '{'`) to find its matching `}`,
- * safely skipping JS single-quoted, double-quoted, template-literal strings, comments, and regexes.
- */
 function findMatchingBrace(src, openBraceIdx) {
   let depth = 0;
   let i = openBraceIdx;
@@ -68,9 +60,6 @@ function findMatchingBrace(src, openBraceIdx) {
   return -1;
 }
 
-/**
- * Locate enclosing `class <Name> extends <Base>{ ... }` containing `marker`.
- */
 function locateWidgetClass(src, marker) {
   const mIdx = src.indexOf(marker);
   if (mIdx === -1) return null;
@@ -98,8 +87,8 @@ function locateWidgetClass(src, marker) {
 
 function buildRuntimeAndMathClass({ className, baseExpr, dispatchExpr, mjLoaderExpr }) {
   return `
-const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,idbMathHydrated:0,idbPdfHydrated:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0});
-const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null],__XIN_PDFC=new Map(),__XIN_SVGC=new Map(),__XIN_IMGC=new Map();
+const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,idbMathHydrated:0,idbPdfHydrated:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0,tableCellHits:0,tableCellMisses:0,tableSnapHits:0,headerMathHits:0,headerMathMisses:0});
+const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null],__XIN_PDFC=new Map(),__XIN_SVGC=new Map(),__XIN_IMGC=new Map(),__XIN_HTMLC=new Map(),__XIN_TBL_SNAP=new Map();
 let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1,__XIN_LAST_PRE="",__XIN_DB=null;
 const __XIN_IDB_DIRTY_M=new Map();
 let __XIN_IDB_FT=0;
@@ -233,6 +222,52 @@ function __xinCleanTableText(root){
       if(nv!==v)nd.nodeValue=nv;
     }
   }
+}
+function __xinTypesetCell(cellEl,ck,mjLoader,view){
+  if(!cellEl)return;
+  mjLoader().then(async mj=>{
+    if(!cellEl.isConnected)return;
+    __xinPatchMjOpts(mj);
+    await mj.typesetPromise([cellEl]);
+    __xinCleanTableText(cellEl);
+    if(!__xinHasMathErr(cellEl)){
+      __xinPutLRU(__XIN_HTMLC,2500,ck,cellEl.innerHTML);
+      __XIN_STATS.tableCellMisses++;
+    }
+    view.requestMeasure();
+    mj.typesetClear([cellEl]);
+  }).catch(()=>{});
+}
+function __xinTypesetBlock(el,widget,mjLoader,view,onErr){
+  if(!el)return;
+  const subs=(el.classList.contains("ol-cm-maketitle")||el.classList.contains("ol-cm-frame-widget"))
+    ?Array.from(el.querySelectorAll(".ol-cm-title,.ol-cm-author,.ol-cm-frame-title,.ol-cm-frame-subtitle"))
+    :[el];
+  if(!subs.length)return;
+  const keys=subs.map(s=>"H\\0"+(__XIN_LAST_PRE||"")+"\\0"+s.innerHTML);
+  let allHit=!0;
+  const hits=[];
+  for(let i=0;i<keys.length;i++){
+    const h=__xinTouchLRU(__XIN_HTMLC,keys[i]);
+    if(!h){allHit=!1;break}
+    hits.push(h);
+  }
+  if(allHit){
+    for(let i=0;i<subs.length;i++)subs[i].innerHTML=hits[i];
+    __XIN_STATS.headerMathHits++;
+    return;
+  }
+  mjLoader().then(async mj=>{
+    if(widget&&widget.destroyed)return;
+    __xinPatchMjOpts(mj);
+    await mj.typesetPromise([el]);
+    if(!__xinHasMathErr(el)){
+      for(let i=0;i<subs.length;i++)__xinPutLRU(__XIN_HTMLC,2500,keys[i],subs[i].innerHTML);
+      __XIN_STATS.headerMathMisses++;
+    }
+    view.requestMeasure();
+    mj.typesetClear([el]);
+  }).catch(onErr||(()=>{}));
 }
 window.__xinRenderMathSvg=async function(latex,displayMode,customPreamble){
   const math=String(latex||"").trim();
@@ -593,6 +628,82 @@ class ${className} extends ${baseExpr}{
 }`;
 }
 
+function buildTabularClass({ className, baseExpr, createRootExpr, jsxExpr, vtCompName }) {
+  return `
+class ${className} extends ${baseExpr}{
+  static roots=(()=>new WeakMap)();
+  constructor(e,t,n,o,r){
+    super();
+    this.parsedTableData=e;
+    this.tabularNode=t;
+    this.content=n;
+    this.tableNode=o;
+    this.isDirectChildOfTableEnvironment=r;
+    this._tk=(o?"1\\0":"0\\0")+(r?"1\\0":"0\\0")+n;
+  }
+  renderInDOMContainer(e,t){
+    const n=${className}.roots.get(t)||${createRootExpr}(t);
+    ${className}.roots.has(t)||${className}.roots.set(t,n);
+    n.render(e);
+  }
+  _saveSnap(outerEl){
+    if(!outerEl)return;
+    const host=outerEl.querySelector(".xin-tbl-live-host")||outerEl;
+    if(host.querySelector("table")&&!host.querySelector(".table-generator-cell-input")){
+      const h=outerEl.offsetHeight||host.offsetHeight||0;
+      __xinPutLRU(__XIN_TBL_SNAP,80,this._tk,{html:host.innerHTML,h});
+    }
+  }
+  toDOM(e){
+    const t=document.createElement("div");
+    t.classList.add("ol-cm-tabular");
+    if(this.tableNode)t.classList.add("ol-cm-environment-table");
+    const host=document.createElement("div");
+    host.className="xin-tbl-live-host";
+    t.appendChild(host);
+    const snap=__xinTouchLRU(__XIN_TBL_SNAP,this._tk);
+    if(snap&&snap.html){
+      __XIN_STATS.tableSnapHits++;
+      const ghost=document.createElement("div");
+      ghost.className="xin-tbl-snap-ghost";
+      ghost.innerHTML=snap.html;
+      if(snap.h>0)t.style.minHeight=snap.h+"px";
+      host.style.display="none";
+      t.appendChild(ghost);
+      let swapped=!1;
+      const finishSwap=()=>{
+        if(swapped)return;
+        if(!host.querySelector("table,.notification"))return;
+        swapped=!0;
+        mo.disconnect();
+        ghost.remove();
+        host.style.display="";
+        t.style.minHeight="";
+      };
+      const mo=new MutationObserver(finishSwap);
+      mo.observe(host,{childList:!0,subtree:!0});
+      window.setTimeout(()=>{if(!swapped){swapped=!0;mo.disconnect();ghost.remove();host.style.display="";t.style.minHeight=""}},180);
+    }
+    this.renderInDOMContainer(${jsxExpr}(${vtCompName},{view:e,tabularNode:this.tabularNode,parsedTableData:this.parsedTableData,tableNode:this.tableNode,directTableChild:this.isDirectChildOfTableEnvironment}),host);
+    return t;
+  }
+  eq(e){return this.tabularNode.from===e.tabularNode.from&&this.tableNode?.from===e.tableNode?.from&&this.tableNode?.to===e.tableNode?.to&&this.content===e.content&&this.isDirectChildOfTableEnvironment===e.isDirectChildOfTableEnvironment}
+  updateDOM(e,t){
+    const host=e.querySelector(".xin-tbl-live-host")||e;
+    this.renderInDOMContainer(${jsxExpr}(${vtCompName},{view:t,tabularNode:this.tabularNode,parsedTableData:this.parsedTableData,tableNode:this.tableNode,directTableChild:this.isDirectChildOfTableEnvironment}),host);
+    return!0;
+  }
+  coordsAt(e){return e.getBoundingClientRect()}
+  get estimatedHeight(){return __XIN_TBL_SNAP.get(this._tk)?.h||50*this.parsedTableData.table.rows.length}
+  destroy(e){
+    this._saveSnap(e);
+    const host=e.querySelector(".xin-tbl-live-host")||e;
+    const t=${className}.roots.get(host);
+    t&&(${className}.roots.delete(host),t.unmount());
+  }
+}`;
+}
+
 const files = fs.readdirSync(JS_DIR).filter((f) => f.endsWith('.js'));
 let patchedCount = 0;
 
@@ -600,8 +711,8 @@ for (const f of files) {
   const full = path.join(JS_DIR, f);
   const src = fs.readFileSync(full, 'utf8');
   if (!src.includes('ol-cm-math') || !src.includes('ol-cm-environment-figure') || !src.includes('renderPDF(')) continue;
-  if (src.includes('__xinVisualCacheStats')) {
-    console.log(`[patch-visual-cache] ${f} is already patched, skipping.`);
+  if (src.includes('__XIN_TBL_SNAP')) {
+    console.log(`[patch-visual-cache] ${f} is already patched (v2), skipping.`);
     patchedCount++;
     continue;
   }
@@ -633,6 +744,15 @@ for (const f of files) {
   const pdfPrelude = pdfPreludeMatch[2].replace(new RegExp(`\\b${pdfUrlArg}\\b`, 'g'), 'o');
   const pdfLoaderVar = pdfPreludeMatch[3];
 
+  // 3. Dynamically locate & extract Tabular Widget class (.ol-cm-tabular)
+  const tabCls = locateWidgetClass(src, 'classList.add("ol-cm-tabular")');
+  if (!tabCls) throw new Error(`[patch-visual-cache] Could not locate Tabular widget class in ${f}`);
+  const rootFnMatch = tabCls.code.match(/\|\|(\([^)]+\)|[A-Za-z_$][\w$.]*)\([A-Za-z_$][\w$]*\);/);
+  const jsxVtMatch = tabCls.code.match(/this\.renderInDOMContainer\((\([^)]+\)|[A-Za-z_$][\w$.]*)\(([A-Za-z_$][\w$]*),\{view:/);
+  if (!rootFnMatch || !jsxVtMatch) {
+    throw new Error(`[patch-visual-cache] Failed to extract Tabular widget helpers in ${f}`);
+  }
+
   const newMathCode = buildRuntimeAndMathClass({
     className: mathCls.className,
     baseExpr: mathCls.baseExpr,
@@ -650,11 +770,19 @@ for (const f of files) {
     pdfPrelude,
     pdfLoaderVar,
   });
+  const newTabCode = buildTabularClass({
+    className: tabCls.className,
+    baseExpr: tabCls.baseExpr,
+    createRootExpr: rootFnMatch[1],
+    jsxExpr: jsxVtMatch[1],
+    vtCompName: jsxVtMatch[2],
+  });
 
   // Replace back-to-front so string offsets stay valid
   const patches = [
     { start: mathCls.start, end: mathCls.end, text: newMathCode },
     { start: figCls.start, end: figCls.end, text: newFigCode },
+    { start: tabCls.start, end: tabCls.end, text: newTabCode },
   ].sort((a, b) => b.start - a.start);
 
   let next = src;
@@ -662,19 +790,33 @@ for (const f of files) {
     next = next.slice(0, p.start) + p.text + next.slice(p.end);
   }
 
-  // 3. Dynamically patch Visual Mode table cell escape cleanup
-  const tableRe = /([A-Za-z_$][\w$]*)&&\(await\s+([A-Za-z_$][\w$]*)\.typesetPromise\(\[\1\]\),([A-Za-z_$][\w$]*\.requestMeasure\(\)),\2\.typesetClear\(\[\1\]\)\)/;
-  if (!tableRe.test(next)) {
-    throw new Error(`[patch-visual-cache] Could not locate table typesetPromise pattern in ${f}`);
+  // 4. Patch Visual Mode Table Cell useEffect for 0ms synchronous __XIN_HTMLC hit
+  const cellEffectRe = /const\s+([A-Za-z_$][\w$]*)=([A-Za-z_$][\w$]*\.content\.trim\(\));if\(([A-Za-z_$][\w$]*\.current)&&!([A-Za-z_$][\w$]*)\)\{([\s\S]{1,180}?)(\([^)]+\)|[A-Za-z_$][\w$.]*)\(\)\.then\(async\s+([A-Za-z_$][\w$]*)=>\{const\s+([A-Za-z_$][\w$]*)=\3;\8&&\(await\s+\7\.typesetPromise\(\[\8\]\),([A-Za-z_$][\w$]*)\.requestMeasure\(\),\7\.typesetClear\(\[\8\]\)\)\}\)\.catch\(\(\)=>\{\}\)\}/;
+  if (!cellEffectRe.test(next)) {
+    throw new Error(`[patch-visual-cache] Could not locate table cell typesetPromise pattern in ${f}`);
   }
-  next = next.replace(tableRe, '$1&&(await $2.typesetPromise([$1]),__xinCleanTableText($1),$3,$2.typesetClear([$1]))');
+  next = next.replace(
+    cellEffectRe,
+    'const $1=$2;if($3&&!$4){const __ck="C\\0"+(__XIN_LAST_PRE||"")+"\\0"+$1,__hit=__xinTouchLRU(__XIN_HTMLC,__ck);if(__hit){__XIN_STATS.tableCellHits++;$3.innerHTML=__hit}else{$5__xinTypesetCell($3,__ck,()=>$6(),$9)}}'
+  );
+
+  // 5. Patch \maketitle, Beamer frame title, and Theorem [argument] header typesetPromise for 0ms synchronous __XIN_HTMLC hit
+  const headerTypesetRe = /(\([^)]+\)|[A-Za-z_$][\w$.]*)\(\)\.then\(async\s+([A-Za-z_$][\w$]*)=>\{this\.destroyed\|\|\(await\s+\2\.typesetPromise\(\[([A-Za-z_$][\w$]*)\]\),([A-Za-z_$][\w$]*)\.requestMeasure\(\),\2\.typesetClear\(\[\3\]\)\)\}\)\.catch\((\(\)=>\{\3\.classList\.add\("ol-cm-error"\)\})\)/g;
+  let hdrMatches = 0;
+  next = next.replace(headerTypesetRe, (_m, loader, _mj, elVar, viewVar, catchFn) => {
+    hdrMatches++;
+    return `__xinTypesetBlock(${elVar},this,()=>${loader}(),${viewVar},${catchFn})`;
+  });
+  if (hdrMatches < 2) {
+    throw new Error(`[patch-visual-cache] Expected >=2 header typesetPromise sites in ${f}, got ${hdrMatches}`);
+  }
 
   // Compile-check resulting bundle with V8 vm.Script before writing
   new vm.Script(next, { filename: f });
 
   fs.writeFileSync(full, next, 'utf8');
   fs.writeFileSync(path.join(JS_DIR, 'patched-visual-chunk.txt'), f + '\n', 'utf8');
-  console.log(`[patch-visual-cache] Resiliently patched & syntax-verified ${f} (${src.length} -> ${next.length} bytes)`);
+  console.log(`[patch-visual-cache] Resiliently patched & syntax-verified ${f} (${src.length} -> ${next.length} bytes, hdrSites=${hdrMatches})`);
   patchedCount++;
 }
 

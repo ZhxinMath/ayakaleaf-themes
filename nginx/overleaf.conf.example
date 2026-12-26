@@ -250,10 +250,10 @@ server {
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin5';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin6';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=ffda3be1"><script defer src="/__theme/skin.js?v=ffda3be1"></script><script defer src="/__theme/ai-history.js?v=ffda3be1"></script></head>';
+        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=b95762ae"><script defer src="/__theme/skin.js?v=b95762ae"></script><script defer src="/__theme/ai-history.js?v=b95762ae"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Connection "";
@@ -279,10 +279,10 @@ server {
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin5';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin6';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=ffda3be1"><script defer src="/__theme/skin.js?v=ffda3be1"></script><script defer src="/__theme/ai-history.js?v=ffda3be1"></script></head>';
+        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=b95762ae"><script defer src="/__theme/skin.js?v=b95762ae"></script><script defer src="/__theme/ai-history.js?v=b95762ae"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Upgrade $http_upgrade;

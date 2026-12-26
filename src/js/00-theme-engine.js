@@ -1,7 +1,7 @@
 (function () {
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
-  const VE_CHUNK_VER = 'v=xin5';
+  const VE_CHUNK_VER = 'v=xin6';
   // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
   // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
   try {
