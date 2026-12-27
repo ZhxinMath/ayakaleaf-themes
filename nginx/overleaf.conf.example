@@ -250,10 +250,10 @@ server {
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin6';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin7';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=13780219"><script defer src="/__theme/skin.js?v=13780219"></script><script defer src="/__theme/ai-history.js?v=13780219"></script></head>';
+        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=5f542eba"><script defer src="/__theme/skin.js?v=5f542eba"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Connection "";
@@ -261,7 +261,37 @@ server {
         proxy_send_timeout 1m;
     }
 
-    # 其余 HTML 与 API 路由（复用 keepalive 实时长连接池 + 零入侵注入 PWA 与皮肤引擎）
+    # 项目 IDE 编辑器页：按需完整加载核心皮肤引擎与 AI 历史持久化扩展
+    location ~ "^/project/[a-f0-9]{24}/?$" {
+        proxy_pass http://overleaf_realtime;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_set_header Authorization "";
+        proxy_set_header Accept-Encoding "";
+
+        proxy_hide_header Content-Security-Policy;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+        add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
+
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin7';
+        sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"';
+        sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
+        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=5f542eba"><script defer src="/__theme/skin.js?v=5f542eba"></script><script defer src="/__theme/ai-history.js?v=5f542eba"></script></head>';
+        sub_filter_once off;
+
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_read_timeout 5m;
+        proxy_send_timeout 5m;
+    }
+
+    # 其余 HTML（项目列表页 /project、管理后台等）与通用 API：仅按需注入轻量核心皮肤与模板库
     location / {
         proxy_pass http://overleaf_realtime;
         proxy_http_version 1.1;
@@ -279,10 +309,10 @@ server {
         add_header Referrer-Policy "strict-origin-when-cross-origin" always;
         add_header Content-Security-Policy "script-src 'self' 'unsafe-inline' 'unsafe-eval' https:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none';" always;
 
-        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin6';
+        sub_filter '9719-e01cf8c059b9adf52e67.js' '9719-e01cf8c059b9adf52e67.js?v=xin7';
         sub_filter 'content="width=device-width, initial-scale=1.0, user-scalable=yes"' 'content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"';
         sub_filter 'href="/web.sitemanifest.json"' 'href="/__theme/manifest.json"';
-        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=13780219"><script defer src="/__theme/skin.js?v=13780219"></script><script defer src="/__theme/ai-history.js?v=13780219"></script></head>';
+        sub_filter '</head>' '<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Ayakaleaf"><link rel="stylesheet" href="/__theme/skin.css?v=5f542eba"><script defer src="/__theme/skin.js?v=5f542eba"></script></head>';
         sub_filter_once off;
 
         proxy_set_header Upgrade $http_upgrade;

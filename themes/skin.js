@@ -1,7 +1,7 @@
 (function () {
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
-  const VE_CHUNK_VER = 'v=xin6';
+  const VE_CHUNK_VER = 'v=xin7';
   // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
   // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
   try {
@@ -56,6 +56,26 @@
         if (root.getAttribute('data-xin-history') !== '1') root.setAttribute('data-xin-history', '1');
       } else if (root.hasAttribute('data-xin-history')) {
         root.removeAttribute('data-xin-history');
+      }
+      // Stamp O(1) layout host attributes on outer IDE columns so CSS avoids deep subtree :has() upward backtracking
+      const inner = document.querySelector('.ide-redesign-inner');
+      if (inner) {
+        const kids = inner.children;
+        for (let i = 0; i < kids.length; i++) {
+          const ch = kids[i];
+          if (ch.getAttribute('data-panel-id') === 'ide-redesign-editor-and-pdf-panel') continue;
+          const hasFt = !!ch.querySelector('#ide-rail-tabs-tabpane-file-tree, .file-tree');
+          const hasAi = !!ch.querySelector('#ide-rail-tabs-tabpane-workbench, [data-assistant-panel]');
+          if (hasFt) { if (ch.getAttribute('data-xin-ft-host') !== '1') ch.setAttribute('data-xin-ft-host', '1'); }
+          else if (ch.hasAttribute('data-xin-ft-host')) ch.removeAttribute('data-xin-ft-host');
+          if (hasAi) { if (ch.getAttribute('data-xin-ai-host') !== '1') ch.setAttribute('data-xin-ai-host', '1'); }
+          else if (ch.hasAttribute('data-xin-ai-host')) ch.removeAttribute('data-xin-ai-host');
+        }
+      }
+      const railTabBtn = document.querySelector('[id^="ide-rail-tabs-tab-"]');
+      if (railTabBtn) {
+        const nav = railTabBtn.closest('nav');
+        if (nav && nav.getAttribute('data-xin-rail-nav') !== '1') nav.setAttribute('data-xin-rail-nav', '1');
       }
     }
 
@@ -494,7 +514,12 @@
     function purgePoisonedIdbCache() {
       if (typeof indexedDB === 'undefined') return;
       try {
-        const req = indexedDB.open('xin_ve_idb_v1', 1);
+        const req = indexedDB.open('xin_ve_idb_v1', 2);
+        req.onupgradeneeded = () => {
+          const d = req.result;
+          if (!d.objectStoreNames.contains('math')) d.createObjectStore('math', { keyPath: 'k' });
+          if (!d.objectStoreNames.contains('html')) d.createObjectStore('html', { keyPath: 'k' });
+        };
         req.onsuccess = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains('math')) return;
@@ -653,7 +678,17 @@
       };
       if (!tryDock()) {
         document.body.appendChild(btn);
-        const t = setInterval(() => { if (tryDock()) clearInterval(t); }, 400);
+        let docked = false;
+        const attempt = () => {
+          if (!docked && tryDock()) {
+            docked = true;
+            clearInterval(t);
+            __xinDomBus.triggerAll();
+          }
+          return docked;
+        };
+        __xinDomBus.onOutsideEditor(attempt);
+        const t = setInterval(attempt, 400);
         setTimeout(() => clearInterval(t), 12000);
       }
     }
@@ -4118,7 +4153,15 @@
     window.addEventListener('xin-datasaver-changed', evaluateNetStatus);
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn && conn.addEventListener) conn.addEventListener('change', evaluateNetStatus);
-    setInterval(evaluateNetStatus, 3500);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) evaluateNetStatus();
+    });
+    if (window.__xinDomBus && typeof window.__xinDomBus.onOutsideEditor === 'function') {
+      window.__xinDomBus.onOutsideEditor(evaluateNetStatus);
+    }
+    setInterval(() => {
+      if (!document.hidden) evaluateNetStatus();
+    }, 15000);
     setTimeout(evaluateNetStatus, 900);
   }
 
@@ -5680,6 +5723,7 @@
     window.addEventListener('beforeunload', flushOfflineDraftNow);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushOfflineDraftNow();
+      else evaluateDraftState();
     });
     window.addEventListener('online', () => setTimeout(evaluateDraftState, 400));
     window.addEventListener('offline', () => {
@@ -5691,8 +5735,13 @@
       }
       evaluateDraftState();
     });
+    if (window.__xinDomBus && typeof window.__xinDomBus.onOutsideEditor === 'function') {
+      window.__xinDomBus.onOutsideEditor(evaluateDraftState);
+    }
 
-    setInterval(evaluateDraftState, 1800);
+    setInterval(() => {
+      if (!document.hidden) evaluateDraftState();
+    }, 12000);
     setTimeout(evaluateDraftState, 1200);
   }
 
@@ -6123,6 +6172,21 @@
     }
     return `<code>${esc(cleanTex)}</code>`;
   }
+
+  window.__xinCoreKit = {
+    esc,
+    getCsrfToken,
+    showToast,
+    getFiber,
+    getMainCmView,
+    getActiveTabName,
+    isMarkdownFile,
+    invalidateProjectTreeCache,
+    getProjectTreeContext,
+    getActiveDocInfo,
+    normalizeRelPath,
+    renderTexToHtml
+  };
 
 
   // --- Multi-File Editor Tab Bar Wheel Horizontal Scroll, Overflow Edge Mask & Smooth Auto-Center ---
@@ -9881,10 +9945,9 @@
       },
       true
     );
-    setInterval(() => {
-      if (document.hidden) return;
-      syncDash();
-    }, 3000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDash();
+    });
   } else if (editorMatch) {
     const pid = editorMatch[1];
     mountEditorSaveAsTemplateButton(pid);

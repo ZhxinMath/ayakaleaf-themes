@@ -423,6 +423,21 @@
     return `<code>${esc(cleanTex)}</code>`;
   }
 
+  window.__xinCoreKit = {
+    esc,
+    getCsrfToken,
+    showToast,
+    getFiber,
+    getMainCmView,
+    getActiveTabName,
+    isMarkdownFile,
+    invalidateProjectTreeCache,
+    getProjectTreeContext,
+    getActiveDocInfo,
+    normalizeRelPath,
+    renderTexToHtml
+  };
+
 
   // --- Multi-File Editor Tab Bar Wheel Horizontal Scroll, Overflow Edge Mask & Smooth Auto-Center ---
   function findEditorTabsScroller() {

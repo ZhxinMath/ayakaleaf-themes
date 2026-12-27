@@ -87,10 +87,10 @@ function locateWidgetClass(src, marker) {
 
 function buildRuntimeAndMathClass({ className, baseExpr, dispatchExpr, mjLoaderExpr }) {
   return `
-const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,idbMathHydrated:0,idbPdfHydrated:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0,tableCellHits:0,tableCellMisses:0,tableSnapHits:0,headerMathHits:0,headerMathMisses:0});
+const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{mathHits:0,mathMisses:0,mathPrewarmed:0,idbMathHydrated:0,idbPdfHydrated:0,idbHtmlHydrated:0,pdfHits:0,pdfMisses:0,svgHits:0,imgHits:0,peekRenders:0,tableCellHits:0,tableCellMisses:0,tableSnapHits:0,headerMathHits:0,headerMathMisses:0});
 const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null],__XIN_PDFC=new Map(),__XIN_SVGC=new Map(),__XIN_IMGC=new Map(),__XIN_HTMLC=new Map(),__XIN_TBL_SNAP=new Map();
 let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1,__XIN_LAST_PRE="",__XIN_DB=null;
-const __XIN_IDB_DIRTY_M=new Map();
+const __XIN_IDB_DIRTY_M=new Map(),__XIN_IDB_DIRTY_H=new Map();
 let __XIN_IDB_FT=0;
 
 function __xinPutLRU(map,max,k,v){if(map.has(k))map.delete(k);map.set(k,v);if(map.size>max){const fk=map.keys().next().value;if(void 0!==fk)map.delete(fk)}}
@@ -106,13 +106,32 @@ function __xinEnsureTpl(hit){
 }
 function __xinFlushMathIDB(){
   __XIN_IDB_FT=0;
-  if(!__XIN_DB||0===__XIN_IDB_DIRTY_M.size)return;
-  const batch=Array.from(__XIN_IDB_DIRTY_M.values());
+  if(!__XIN_DB||(0===__XIN_IDB_DIRTY_M.size&&0===__XIN_IDB_DIRTY_H.size))return;
+  const batchM=Array.from(__XIN_IDB_DIRTY_M.values());
+  const batchH=Array.from(__XIN_IDB_DIRTY_H.values());
   __XIN_IDB_DIRTY_M.clear();
+  __XIN_IDB_DIRTY_H.clear();
   try{
-    const tx=__XIN_DB.transaction("math","readwrite");
-    const st=tx.objectStore("math");
-    for(let i=0;i<batch.length;i++)st.put(batch[i]);
+    const stores=[];
+    if(batchM.length)stores.push("math");
+    if(batchH.length&&__XIN_DB.objectStoreNames.contains("html"))stores.push("html");
+    if(!stores.length)return;
+    const tx=__XIN_DB.transaction(stores,"readwrite");
+    if(batchM.length){
+      const st=tx.objectStore("math");
+      for(let i=0;i<batchM.length;i++)st.put(batchM[i]);
+    }
+    if(batchH.length&&stores.includes("html")){
+      const stH=tx.objectStore("html");
+      for(let i=0;i<batchH.length;i++)stH.put(batchH[i]);
+    }
+  }catch{}
+}
+function __xinQueueHtmlIDB(ck,htmlStr){
+  if(!__XIN_DB||!htmlStr||__xinHasMathErr(htmlStr))return;
+  try{
+    __XIN_IDB_DIRTY_H.set(ck,{k:ck,s:htmlStr,t:Date.now()});
+    if(!__XIN_IDB_FT)__XIN_IDB_FT=window.setTimeout(__xinFlushMathIDB,1500);
   }catch{}
 }
 function __xinHasMathErr(x){
@@ -153,16 +172,32 @@ function __xinSavePdfIDB(url,canvasEl,w,h,pw,ph){
 (function __xinInitIDB(){
   if("undefined"==typeof indexedDB)return;
   try{
-    const req=indexedDB.open("xin_ve_idb_v1",1);
+    const req=indexedDB.open("xin_ve_idb_v1",2);
     req.onupgradeneeded=()=>{
       const db=req.result;
       if(!db.objectStoreNames.contains("math"))db.createObjectStore("math",{keyPath:"k"});
       if(!db.objectStoreNames.contains("pdf"))db.createObjectStore("pdf",{keyPath:"u"});
+      if(!db.objectStoreNames.contains("html"))db.createObjectStore("html",{keyPath:"k"});
     };
     req.onsuccess=()=>{
       const db=(__XIN_DB=req.result);
       try{
-        const tx=db.transaction(["math","pdf"],"readonly");
+        const hasHtml=db.objectStoreNames.contains("html");
+        const tx=db.transaction(hasHtml?["math","pdf","html"]:["math","pdf"],"readonly");
+        if(hasHtml){
+          const hReq=tx.objectStore("html").getAll();
+          hReq.onsuccess=()=>{
+            const rows=hReq.result||[];
+            const start=rows.length>1800?rows.length-1800:0;
+            for(let i=start;i<rows.length;i++){
+              const r=rows[i];
+              if(r&&r.k&&r.s&&!__xinHasMathErr(r.s)&&!__XIN_HTMLC.has(r.k)){
+                __XIN_HTMLC.set(r.k,r.s);
+                __XIN_STATS.idbHtmlHydrated++;
+              }
+            }
+          };
+        }
         const mReq=tx.objectStore("math").getAll();
         mReq.onsuccess=()=>{
           const rows=mReq.result||[];
@@ -232,6 +267,7 @@ function __xinTypesetCell(cellEl,ck,mjLoader,view){
     __xinCleanTableText(cellEl);
     if(!__xinHasMathErr(cellEl)){
       __xinPutLRU(__XIN_HTMLC,2500,ck,cellEl.innerHTML);
+      __xinQueueHtmlIDB(ck,cellEl.innerHTML);
       __XIN_STATS.tableCellMisses++;
     }
     view.requestMeasure();
@@ -262,7 +298,10 @@ function __xinTypesetBlock(el,widget,mjLoader,view,onErr){
     __xinPatchMjOpts(mj);
     await mj.typesetPromise([el]);
     if(!__xinHasMathErr(el)){
-      for(let i=0;i<subs.length;i++)__xinPutLRU(__XIN_HTMLC,2500,keys[i],subs[i].innerHTML);
+      for(let i=0;i<subs.length;i++){
+        __xinPutLRU(__XIN_HTMLC,2500,keys[i],subs[i].innerHTML);
+        __xinQueueHtmlIDB(keys[i],subs[i].innerHTML);
+      }
       __XIN_STATS.headerMathMisses++;
     }
     view.requestMeasure();
@@ -711,8 +750,8 @@ for (const f of files) {
   const full = path.join(JS_DIR, f);
   const src = fs.readFileSync(full, 'utf8');
   if (!src.includes('ol-cm-math') || !src.includes('ol-cm-environment-figure') || !src.includes('renderPDF(')) continue;
-  if (src.includes('__XIN_TBL_SNAP')) {
-    console.log(`[patch-visual-cache] ${f} is already patched (v2), skipping.`);
+  if (src.includes('idbHtmlHydrated')) {
+    console.log(`[patch-visual-cache] ${f} is already patched (v3), skipping.`);
     patchedCount++;
     continue;
   }

@@ -247,7 +247,15 @@
     window.addEventListener('xin-datasaver-changed', evaluateNetStatus);
     const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (conn && conn.addEventListener) conn.addEventListener('change', evaluateNetStatus);
-    setInterval(evaluateNetStatus, 3500);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) evaluateNetStatus();
+    });
+    if (window.__xinDomBus && typeof window.__xinDomBus.onOutsideEditor === 'function') {
+      window.__xinDomBus.onOutsideEditor(evaluateNetStatus);
+    }
+    setInterval(() => {
+      if (!document.hidden) evaluateNetStatus();
+    }, 15000);
     setTimeout(evaluateNetStatus, 900);
   }
 

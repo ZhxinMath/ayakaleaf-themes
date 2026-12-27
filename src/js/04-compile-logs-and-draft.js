@@ -820,6 +820,7 @@
     window.addEventListener('beforeunload', flushOfflineDraftNow);
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') flushOfflineDraftNow();
+      else evaluateDraftState();
     });
     window.addEventListener('online', () => setTimeout(evaluateDraftState, 400));
     window.addEventListener('offline', () => {
@@ -831,8 +832,13 @@
       }
       evaluateDraftState();
     });
+    if (window.__xinDomBus && typeof window.__xinDomBus.onOutsideEditor === 'function') {
+      window.__xinDomBus.onOutsideEditor(evaluateDraftState);
+    }
 
-    setInterval(evaluateDraftState, 1800);
+    setInterval(() => {
+      if (!document.hidden) evaluateDraftState();
+    }, 12000);
     setTimeout(evaluateDraftState, 1200);
   }
 

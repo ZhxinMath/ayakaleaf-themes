@@ -320,18 +320,40 @@
   function onXinAssistantDom(fn) {
     if (window.__xinDomBus) {
       window.__xinDomBus.onAssistant(fn);
-    } else if (document.body) {
-      const mo = new MutationObserver(fn);
-      mo.observe(document.body, { childList: true, subtree: true });
+      return;
     }
+    let tries = 0;
+    const waitBus = setInterval(() => {
+      if (window.__xinDomBus) {
+        clearInterval(waitBus);
+        window.__xinDomBus.onAssistant(fn);
+      } else if (++tries > 20) {
+        clearInterval(waitBus);
+        if (document.body) {
+          const mo = new MutationObserver(fn);
+          mo.observe(document.body, { childList: true, subtree: true });
+        }
+      }
+    }, 100);
   }
   function onXinOutsideEditorDom(fn) {
     if (window.__xinDomBus) {
       window.__xinDomBus.onOutsideEditor(fn);
-    } else if (document.body) {
-      const mo = new MutationObserver(fn);
-      mo.observe(document.body, { childList: true, subtree: true });
+      return;
     }
+    let tries = 0;
+    const waitBus = setInterval(() => {
+      if (window.__xinDomBus) {
+        clearInterval(waitBus);
+        window.__xinDomBus.onOutsideEditor(fn);
+      } else if (++tries > 20) {
+        clearInterval(waitBus);
+        if (document.body) {
+          const mo = new MutationObserver(fn);
+          mo.observe(document.body, { childList: true, subtree: true });
+        }
+      }
+    }, 100);
   }
 
   function startAiI18nObserver() {

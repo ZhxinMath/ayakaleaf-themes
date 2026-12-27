@@ -1,6 +1,6 @@
 /* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker (v12 Hash Cache-First) */
 const STATIC_CACHE = 'xin-ol-static-v1';
-const THEME_CACHE = 'xin-ol-theme-v13';
+const THEME_CACHE = 'xin-ol-theme-v14';
 const SHELL_CACHE = 'xin-ol-shell-v1';
 const KEEP_CACHES = new Set([STATIC_CACHE, THEME_CACHE, SHELL_CACHE]);
 

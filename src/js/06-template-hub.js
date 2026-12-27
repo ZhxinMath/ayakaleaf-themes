@@ -626,10 +626,9 @@
       },
       true
     );
-    setInterval(() => {
-      if (document.hidden) return;
-      syncDash();
-    }, 3000);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) syncDash();
+    });
   } else if (editorMatch) {
     const pid = editorMatch[1];
     mountEditorSaveAsTemplateButton(pid);

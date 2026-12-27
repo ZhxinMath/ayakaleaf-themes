@@ -5385,17 +5385,11 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
     padding-right: 8px !important;
   }
   /* 防止 iPad 横屏下左侧文件树或 AI 侧栏被压缩至 200px 以内导致标题、对话卡或输入框右侧被裁切 */
-  .ide-redesign-inner > :first-child:has(ul.file-tree-list),
-  .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
-  [data-panel-id*="rail"]:has(ul.file-tree-list),
-  [data-panel-id*="side"]:has(ul.file-tree-list),
+  .ide-redesign-inner > [data-xin-ft-host="1"],
   #ide-rail-tabs-tabpane-file-tree {
     min-width: 236px !important;
   }
-  .ide-redesign-inner > :first-child:has([data-assistant-panel]),
-  .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-workbench),
-  [data-panel-id*="rail"]:has([data-assistant-panel]),
-  [data-panel-id*="side"]:has([data-assistant-panel]),
+  .ide-redesign-inner > [data-xin-ai-host="1"],
   #ide-rail-tabs-tabpane-workbench {
     min-width: 248px !important;
   }
@@ -6009,7 +6003,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   html[data-xin-mobile="1"] .ide-react-rail-tabs,
   html[data-xin-mobile="1"] nav[aria-label="侧边栏"],
   html[data-xin-mobile="1"] nav[aria-label*="Sidebar" i],
-  html[data-xin-mobile="1"] nav:has([id^="ide-rail-tabs-tab-"]),
+  html[data-xin-mobile="1"] nav[data-xin-rail-nav="1"],
   html[data-xin-mobile="1"] #xin-ai-dock-bottom-btn,
   html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="向右"],
   html[data-xin-mobile="1"] [data-assistant-panel] button[aria-label*="Move" i],
@@ -6301,8 +6295,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     }
   }
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner,
-  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > :has(#ide-rail-tabs-tabpane-file-tree),
-  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > :has(.file-tree),
+  html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-redesign-inner > [data-xin-ft-host="1"],
   html[data-xin-mobile="1"][data-xin-mtab="files"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="rail-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="files"] [data-panel-id="rail-panel"] > *,
@@ -6325,7 +6318,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     display: none !important;
   }
   html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner,
-  html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner > :has([data-assistant-panel]),
+  html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-redesign-inner > [data-xin-ai-host="1"],
   html[data-xin-mobile="1"][data-xin-mtab="ai"] .ide-react-rail,
   html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="rail-panel"],
   html[data-xin-mobile="1"][data-xin-mtab="ai"] [data-panel-id="rail-panel"] > *,
