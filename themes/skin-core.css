@@ -1,0 +1,2305 @@
+/* Overleaf / Ayakaleaf Pro 6.3.4 Curated Eye-Care Skin Engine (8 Themes: 4 Light + 4 Dark) */
+/* ==========================================================================
+   0. UNIFIED DESIGN TOKENS (Single Source of Truth: Surfaces, Text, Status)
+   ========================================================================== */
+:root {
+  /* Surfaces */
+  --xs-bg: #fbfaf6;
+  --xs-side: #f3efe6;
+  --xs-bar: #f4f1ea;
+  --xs-rail: #ebe5d8;
+  --xs-pdf: #e7e1d5;
+  --xs-elevated: color-mix(in srgb, var(--xs-bg) 52%, #ffffff 48%);
+  --xs-border: #e2dcd0;
+
+  /* Text Hierarchy (ALL visible text colors are governed by these 5 tokens) */
+  --xs-text: #1a1816;
+  --xs-muted: #6b6358;
+  --xs-faint: color-mix(in srgb, var(--xs-muted) 74%, transparent);
+  --xs-on-accent: #ffffff;
+
+  /* Brand Accent */
+  --xs-accent: #2d6a4f;
+  --xs-accent-hover: #24553f;
+  --xs-accent-soft: rgba(45, 106, 79, 0.12);
+  --xs-active-line: rgba(138, 114, 78, 0.10);
+
+  /* Semantic Status (Danger / Error) */
+  --xs-danger: #c0392b;
+  --xs-danger-soft: rgba(192, 57, 43, 0.08);
+  --xs-danger-border: rgba(192, 57, 43, 0.34);
+
+  /* Elevation & Focus */
+  --xs-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.05);
+  --xs-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --xs-shadow-lg: 0 22px 60px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08);
+  --xs-focus-ring: 0 0 0 3px var(--xs-accent-soft);
+
+  /* Overlays / Lightbox */
+  --xs-overlay-bg: rgba(16, 18, 22, 0.86);
+  --xs-overlay-bar: rgba(24, 27, 33, 0.92);
+  --xs-overlay-text: #eef1f6;
+
+  /* LaTeX Syntax Tokens */
+  --xs-tok-cmd: #1f5c73;
+  --xs-tok-env: #9a5b25;
+  --xs-tok-math: #7c3a67;
+  --xs-tok-str: #2d6a4f;
+  --xs-tok-com: #8a8175;
+}
+
+/* Automatic Dark-Mode Semantic Derivations */
+html[data-xin-mode="dark"] {
+  --xs-elevated: color-mix(in srgb, var(--xs-bg) 84%, #ffffff 16%);
+  --xs-danger: #f07178;
+  --xs-danger-soft: rgba(240, 113, 120, 0.14);
+  --xs-danger-border: rgba(240, 113, 120, 0.38);
+  --xs-shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.28);
+  --xs-shadow-md: 0 12px 32px rgba(0, 0, 0, 0.42);
+  --xs-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.56);
+}
+/* === END DESIGN TOKENS === */
+
+html[data-xin-skin], html[data-xin-skin] [data-theme] {
+  --bg-light-primary: var(--xs-bg) !important; --bg-light-secondary: var(--xs-side) !important; --bg-light-tertiary: var(--xs-bar) !important;
+  --bg-dark-primary: var(--xs-bg) !important; --bg-dark-secondary: var(--xs-side) !important; --bg-dark-tertiary: var(--xs-bar) !important;
+  --bg-primary-themed: var(--xs-bg) !important; --bg-secondary-themed: var(--xs-side) !important; --bg-tertiary-themed: var(--xs-bar) !important;
+  --ds-color-bg-default: var(--xs-bg) !important;
+  --content-primary: var(--xs-text) !important; --content-secondary: var(--xs-muted) !important;
+  --content-primary-dark: var(--xs-text) !important; --content-secondary-dark: var(--xs-muted) !important;
+  --content-primary-themed: var(--xs-text) !important; --content-secondary-themed: var(--xs-muted) !important;
+  --ds-color-text-primary: var(--xs-text) !important; --ds-color-text-secondary: var(--xs-muted) !important;
+  --border-primary: var(--xs-border) !important; --border-divider: var(--xs-border) !important;
+  --border-primary-dark: var(--xs-border) !important; --border-divider-dark: var(--xs-border) !important;
+  --border-primary-themed: var(--xs-border) !important; --border-divider-themed: var(--xs-border) !important;
+  --redesign-toolbar-background: var(--xs-bar) !important; --redesign-toolbar-border-divider: var(--xs-border) !important;
+  --redesign-toolbar-home-link-color: var(--xs-text) !important; --redesign-subdued-button-color: var(--xs-text) !important;
+  --ide-rail-background: var(--xs-rail) !important; --ide-rail-color: var(--xs-text) !important; --ide-rail-border-colour: var(--xs-border) !important;
+  --ide-rail-link-active-background: var(--xs-accent-soft) !important; --ide-rail-link-active-color: var(--xs-accent) !important;
+  --navbar-bg: var(--xs-bar) !important; --pdf-bg: var(--xs-pdf) !important;
+  --editor-toolbar-bg: var(--xs-bar) !important; --toolbar-header-bg-color: var(--xs-bar) !important; --toolbar-alt-bg-color: var(--xs-bar) !important;
+  --dropdown-background: var(--xs-elevated) !important; --dropdown-text-color: var(--xs-text) !important;
+  --dropdown-background-hover: var(--xs-accent-soft) !important; --dropdown-border-divider: var(--xs-border) !important;
+  --green-50: var(--xs-accent) !important; --green-60: var(--xs-accent-hover) !important; --green-70: var(--xs-accent) !important; --green-bright: var(--xs-accent) !important;
+  --bg-accent-01: var(--xs-accent) !important; --bg-accent-02: var(--xs-accent-hover) !important; --btn-primary-background: var(--xs-accent) !important;
+  --navbar-primary-bg: var(--xs-accent) !important; --navbar-primary-hover-bg: var(--xs-accent-hover) !important; --toolbar-btn-active-bg-color: var(--xs-accent) !important;
+}
+
+html[data-xin-mode="light"], html[data-xin-mode="light"] body, html[data-xin-mode="light"] .cm-scroller, html[data-xin-mode="light"] .pdfjs-viewer { color-scheme: light !important; scrollbar-color: var(--xs-border) transparent !important; scrollbar-width: thin !important; }
+html[data-xin-mode="dark"], html[data-xin-mode="dark"] body, html[data-xin-mode="dark"] .cm-scroller, html[data-xin-mode="dark"] .pdfjs-viewer { color-scheme: dark !important; scrollbar-color: rgba(255,255,255,0.22) transparent !important; scrollbar-width: thin !important; }
+html[data-xin-skin] *::-webkit-scrollbar { width: 7px !important; height: 7px !important; }
+html[data-xin-skin] *::-webkit-scrollbar-track { background: transparent !important; }
+html[data-xin-mode="light"] *::-webkit-scrollbar-thumb { background-color: var(--xs-border) !important; border-radius: 9999px !important; }
+html[data-xin-mode="dark"] *::-webkit-scrollbar-thumb { background-color: rgba(255,255,255,0.20) !important; border-radius: 9999px !important; }
+
+html[data-xin-skin] .modal-content, html[data-xin-skin] .modal-body, html[data-xin-skin] .dropdown-menu, html[data-xin-skin] .card { background-color: var(--xs-bg) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; }
+html[data-xin-skin] .modal-header, html[data-xin-skin] .modal-footer { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; }
+html[data-xin-mode="dark"] .modal-content .btn-close { filter: invert(1) brightness(1.8) !important; opacity: 0.85 !important; }
+html[data-xin-mode="dark"] .modal-content [aria-selected="true"], html[data-xin-mode="dark"] .modal-content [aria-current="page"], html[data-xin-mode="dark"] .modal-content .nav-link.active, html[data-xin-mode="dark"] .project-list-sidebar .nav-link.active { background-color: var(--xs-accent-soft) !important; color: var(--xs-text) !important; }
+html[data-xin-mode="dark"] .modal-content select, html[data-xin-mode="dark"] .modal-content input { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border-color: var(--xs-border) !important; white-space: nowrap !important; padding-right: 28px !important; }
+html[data-xin-mode="dark"] .modal-content .form-check-input:checked { background-color: var(--xs-accent) !important; border-color: var(--xs-accent) !important; }
+html[data-xin-skin] .hotkeys-modal .combination, html[data-xin-skin] kbd { background-color: var(--xs-side) !important; color: var(--xs-text) !important; border: 1px solid var(--xs-border) !important; box-shadow: 0 1px 0 var(--xs-border) !important; border-radius: 5px !important; padding: 2px 7px !important; font-family: "DM Mono", "Source Code Pro", monospace !important; font-size: 12px !important; font-weight: 500 !important; }
+html[data-xin-skin] .hotkeys-modal .description { color: var(--xs-text) !important; }
+
+html[data-xin-pdf="warm"] .pdfjs-viewer .page { filter: sepia(9%) brightness(98%) contrast(97%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.08) !important; }
+html[data-xin-pdf="sepia"] .pdfjs-viewer .page { filter: sepia(20%) brightness(95%) contrast(95%) !important; border-radius: 5px; box-shadow: 0 6px 24px rgba(45,38,28,0.11) !important; }
+html[data-xin-pdf="dark"] .pdfjs-viewer .page { filter: invert(84%) hue-rotate(180deg) sepia(10%) brightness(94%) contrast(90%) !important; border-radius: 5px; }
+
+#xin-skin-fab { position: fixed; right: 16px; bottom: 16px; z-index: 99999; display: flex; align-items: center; gap: 5px; padding: 6px 12px; border-radius: 9999px; border: 1px solid var(--xs-border); background: var(--xs-side); color: var(--xs-text); font-size: 12px; font-weight: 500; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,0.16); backdrop-filter: blur(10px); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; transition: transform 0.15s ease, opacity 0.15s ease; opacity: 0.86; }
+#xin-skin-fab:hover { opacity: 1; transform: translateY(-1px); }
+#xin-skin-panel { position: fixed; right: 16px; bottom: 54px; z-index: 99999; width: 320px; max-height: 78vh; overflow-y: auto; padding: 13px 14px; border-radius: 13px; border: 1px solid var(--xs-border); background: var(--xs-bg); color: var(--xs-text); box-shadow: 0 16px 40px rgba(0,0,0,0.24); backdrop-filter: blur(14px); font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; font-size: 12px; display: none; }
+#xin-skin-panel.open { display: block; }
+#xin-skin-panel .xs-title { font-weight: 600; font-size: 13px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+#xin-skin-panel .xs-label { font-size: 11px; color: var(--xs-muted); margin: 9px 0 5px; font-weight: 500; }
+#xin-skin-panel .xs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+#xin-skin-panel .xs-btn { padding: 6px 8px; border-radius: 7px; border: 1px solid var(--xs-border); background: var(--xs-side); color: var(--xs-text); font-size: 11.5px; cursor: pointer; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 4px; white-space: nowrap; }
+#xin-skin-panel .xs-btn:hover { border-color: var(--xs-accent); }
+#xin-skin-panel .xs-btn.active { border-color: var(--xs-accent); background: var(--xs-accent-soft); color: var(--xs-accent); font-weight: 600; }
+#xin-skin-panel .xs-swatches { display: inline-flex; gap: 2px; flex-shrink: 0; }
+#xin-skin-panel .xs-dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(128,128,128,0.28); }
+#xin-skin-panel .xs-row { display: flex; gap: 5px; flex-wrap: wrap; }
+#xin-skin-panel .xs-chip { padding: 4px 8px; border-radius: 6px; border: 1px solid var(--xs-border); background: var(--xs-side); color: var(--xs-text); font-size: 11px; cursor: pointer; }
+#xin-skin-panel .xs-chip.active { background: var(--xs-accent); color: var(--xs-on-accent); border-color: var(--xs-accent); }
+#xin-skin-panel .xs-slider-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+#xin-skin-panel .xs-slider-row input[type="range"] { flex: 1; cursor: pointer; accent-color: var(--xs-accent); }
+#xin-skin-panel .xs-size-val { font-family: monospace; font-size: 11px; min-width: 34px; text-align: right; }
+#xin-skin-panel .xs-switch { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--xs-border); }
+
+/* 右下角「🎨 皮肤」按钮略微上移，避开 PDF 底部横向滚动条 */
+#xin-skin-fab {
+  bottom: 24px !important;
+  right: 20px !important;
+}
+#xin-skin-panel {
+  bottom: 62px !important;
+  right: 20px !important;
+}
+
+/* === 全局中英文字体分开统一 + 全局字号控制 === */
+html[data-xin-font],
+html[data-xin-font] body,
+html[data-xin-font] .ide-redesign-toolbar,
+html[data-xin-font] .file-tree,
+html[data-xin-font] .editor-tabs-row,
+html[data-xin-font] .modal-content {
+  font-family: var(--xin-ui-font) !important;
+}
+html[data-xin-font] .cm-editor,
+html[data-xin-font] .cm-scroller,
+html[data-xin-font] .cm-content,
+html[data-xin-font] .cm-line {
+  font-family: var(--xin-code-font) !important;
+}
+html[data-xin-font] .cm-gutters {
+  font-family: var(--xin-en-font), monospace !important;
+}
+html[data-xin-fontsize] body,
+html[data-xin-fontsize] .file-tree,
+html[data-xin-fontsize] .editor-tabs-row,
+html[data-xin-fontsize] .ide-redesign-toolbar .menu-bar-toggle,
+html[data-xin-fontsize] .modal-body {
+  font-size: var(--xin-ui-size) !important;
+}
+html[data-xin-fontsize] .cm-editor,
+html[data-xin-fontsize] .cm-content,
+html[data-xin-fontsize] .cm-line,
+html[data-xin-fontsize] .cm-gutters {
+  font-size: var(--xin-code-size) !important;
+}
+#xin-skin-panel .xs-select-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+#xin-skin-panel .xs-select {
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--xs-border);
+  background: var(--xs-side);
+  color: var(--xs-text);
+  font-size: 11.5px;
+  cursor: pointer;
+}
+
+/* === 18. 方案 B 字体体系：UI 与正文英文=Inter，代码/文件名/数字/快捷键=DM Mono，中文统一微软雅黑/苹方 === */
+html[data-xin-skin] {
+  --xin-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --xin-mono: "DM Mono", "PingFang SC", "Microsoft YaHei", monospace;
+  -webkit-font-smoothing: antialiased !important;
+  -moz-osx-font-smoothing: grayscale !important;
+  text-rendering: optimizeLegibility !important;
+}
+html[data-xin-skin],
+html[data-xin-skin] body,
+html[data-xin-skin] button:not(.material-symbols),
+html[data-xin-skin] input,
+html[data-xin-skin] select,
+html[data-xin-skin] textarea,
+html[data-xin-skin] .ide-redesign-toolbar,
+html[data-xin-skin] .ide-redesign-toolbar button,
+html[data-xin-skin] .ide-redesign-toolbar a,
+html[data-xin-skin] .ide-redesign-toolbar span:not(.material-symbols),
+html[data-xin-skin] .compile-button-group .compile-button,
+html[data-xin-skin] .toggle-switch-label,
+html[data-xin-skin] .review-mode-switcher-toggle-button,
+html[data-xin-skin] .review-mode-switcher-toggle-label,
+html[data-xin-skin] .rail-panel-header,
+html[data-xin-skin] .outline-header,
+html[data-xin-skin] .outline-pane,
+html[data-xin-skin] .modal-content,
+html[data-xin-skin] .dropdown-menu,
+html[data-xin-skin] [data-assistant-panel],
+html[data-xin-skin] #settings-page-root,
+html[data-xin-skin] .project-ds-nav-main,
+html[data-xin-skin] .project-list-sidebar-wrapper-react,
+html[data-xin-skin] .navbar-main,
+html[data-xin-skin] .site-footer {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+}
+/* 代码、文件名、标签页、页码缩放、快捷键、行内代码统一 DM Mono */
+html[data-xin-skin] .cm-editor,
+html[data-xin-skin] .cm-scroller,
+html[data-xin-skin] .cm-content,
+html[data-xin-skin] .cm-line,
+html[data-xin-skin] .cm-gutters,
+html[data-xin-skin] .xbr-code,
+html[data-xin-skin] .xbr-ln,
+html[data-xin-skin] .xbr-txt,
+html[data-xin-skin] .file-tree .entity-name,
+html[data-xin-skin] .editor-tabs-container,
+html[data-xin-skin] .editor-tabs-row,
+html[data-xin-skin] .editor-tabs-row button,
+html[data-xin-skin] .editor-tabs-row span:not(.material-symbols),
+html[data-xin-skin] .pdf-toolbar,
+html[data-xin-skin] .pdf-toolbar button,
+html[data-xin-skin] .pdf-toolbar span:not(.material-symbols),
+html[data-xin-skin] code,
+html[data-xin-skin] pre,
+html[data-xin-skin] kbd,
+html[data-xin-skin] .hotkeys-modal .combination {
+  font-family: var(--xin-mono) !important;
+  font-size: 13px !important;
+}
+
+/* 皮肤面板细节：复选框跟随主题色 + 名称与色点间距 */
+#xin-skin-panel #xs-compact {
+  accent-color: var(--xs-accent) !important;
+}
+#xin-skin-panel .xs-swatches {
+  margin-left: 6px !important;
+}
+
+/* === 24. 将「🎨 皮肤」与「🕘 AI 历史」原生停靠至顶部栏右侧，彻底不遮挡 AI 发送键与 PDF === */
+.xin-topbar-tools {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-right: 4px !important;
+}
+.xin-topbar-tools #xin-skin-fab,
+.xin-topbar-tools #xin-ai-hist-fab {
+  position: static !important;
+  right: auto !important;
+  bottom: auto !important;
+  height: 26px !important;
+  padding: 0 9px !important;
+  border-radius: 7px !important;
+  box-shadow: none !important;
+  opacity: 0.92 !important;
+  background: transparent !important;
+  border: 1px solid var(--xs-border) !important;
+  transform: none !important;
+}
+.xin-topbar-tools #xin-skin-fab:hover,
+.xin-topbar-tools #xin-ai-hist-fab:hover {
+  background: var(--xs-accent-soft) !important;
+  border-color: var(--xs-accent) !important;
+  opacity: 1 !important;
+}
+.xin-outer-nav-tools {
+  margin-left: auto !important;
+  margin-right: 8px !important;
+}
+#xin-skin-panel.docked-top {
+  top: 42px !important;
+  bottom: auto !important;
+  right: 16px !important;
+}
+
+/* === 28. 顶部菜单栏下拉弹窗精修（左对齐 + 去白块 + 柔和高亮 + 8 套皮肤联动） === */
+html[data-xin-skin] .dropdown-menu,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu,
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu,
+html[data-xin-skin] [role="menu"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 5px !important;
+  min-width: 192px !important;
+  font-family: var(--xin-sans) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+}
+html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+  min-width: 184px !important;
+  margin-top: 5px !important;
+  z-index: 1080 !important;
+}
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .toolbar-pdf .dropdown-menu,
+  html[data-xin-skin] .pdf-toolbar .dropdown-menu {
+    max-height: calc(100dvh - 148px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+  }
+}
+html[data-xin-skin] .pdfjs-zoom-dropdown-menu.dropdown-menu {
+  min-width: 168px !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-header,
+html[data-xin-skin] [role="menu"] .dropdown-header {
+  padding: 6px 10px 3px !important;
+  margin: 0 !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.03em !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.86 !important;
+  text-transform: none !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item),
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu button,
+html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [role="menu"] button,
+html[data-xin-skin] [role="menu"] a {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  width: 100% !important;
+  height: auto !important;
+  min-height: 30px !important;
+  padding: 5px 10px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 7px !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 400 !important;
+  line-height: 1.4 !important;
+  gap: 8px !important;
+  transition: background-color 0.12s ease, color 0.12s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .subdued {
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.8 !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] [role="menu"] [role="menuitem"] > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu [class*="shortcut"],
+html[data-xin-skin] [role="menu"] [class*="shortcut"],
+html[data-xin-skin] .dropdown-menu .dropdown-item > span:last-child:has(kbd),
+html[data-xin-skin] .dropdown-menu button > span:last-child:has(kbd) {
+  margin-left: auto !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item > .material-symbols:last-child:not(:first-child),
+html[data-xin-skin] .dropdown-menu button > .material-symbols:last-child:not(:first-child) {
+  font-size: 16px !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):hover,
+html[data-xin-skin] .dropdown-menu .dropdown-item:not(.pdfjs-custom-zoom-menu-item):focus,
+html[data-xin-skin] .dropdown-menu button:hover:not(:disabled),
+html[data-xin-skin] .dropdown-menu a:hover,
+html[data-xin-skin] [role="menu"] [role="menuitem"]:hover,
+html[data-xin-skin] [role="menu"] button:hover:not(:disabled),
+html[data-xin-skin] [role="menu"] a:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .dropdown-menu button:disabled,
+html[data-xin-skin] .dropdown-menu .dropdown-item.disabled:not(.pdfjs-custom-zoom-menu-item),
+html[data-xin-skin] [role="menu"] [aria-disabled="true"]:not(.pdfjs-custom-zoom-menu-item) {
+  opacity: 0.42 !important;
+  color: var(--xs-muted) !important;
+}
+/* PDF 缩放下拉框顶部自定义比例输入栏：解除 .disabled 半透明遮罩并统一为 DM Mono 居中微输入框 */
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item.disabled {
+  opacity: 1 !important;
+  padding: 3px 5px 4px !important;
+  margin: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control {
+  width: 100% !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  padding: 2px 8px !important;
+  border-radius: 6px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-align: center !important;
+  box-shadow: none !important;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease !important;
+}
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item input:focus,
+html[data-xin-skin] .dropdown-menu .pdfjs-custom-zoom-menu-item .form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-divider,
+html[data-xin-skin] .dropdown-menu hr,
+html[data-xin-skin] [role="menu"] [role="separator"],
+html[data-xin-skin] [role="menu"] hr {
+  margin: 4px 6px !important;
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  opacity: 0.85 !important;
+}
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [role="menu"] kbd {
+  font-family: var(--xin-mono) !important;
+  font-size: 11px !important;
+  color: var(--xs-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin-left: auto !important;
+  opacity: 0.78 !important;
+}
+
+/* === 30. 设置弹窗极简学术美学重构（Apple / Linear 质感，全 8 套皮肤联动） === */
+html[data-xin-skin] .modal-content {
+  border-radius: 14px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  box-shadow: 0 22px 60px rgba(0, 0, 0, 0.24), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] .modal-header {
+  height: 50px !important;
+  padding: 0 18px !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .modal-header .modal-title {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  letter-spacing: 0.01em !important;
+}
+/* 去掉弹窗右上角关闭按钮刺眼的蓝色焦点框，改为极简 28x28 柔和高亮按钮 */
+html[data-xin-skin] .modal-header button[aria-label*="关闭"],
+html[data-xin-skin] .modal-header button[aria-label*="Close" i],
+html[data-xin-skin] .modal-header .btn-close {
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  box-shadow: none !important;
+  outline: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.15s ease, color 0.15s ease !important;
+}
+html[data-xin-skin] .modal-header button[aria-label*="关闭"]:hover,
+html[data-xin-skin] .modal-header button[aria-label*="Close" i]:hover,
+html[data-xin-skin] .modal-header .btn-close:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .modal-header button:focus,
+html[data-xin-skin] .modal-header button:focus-visible {
+  box-shadow: none !important;
+  outline: none !important;
+  border-color: var(--xs-border) !important;
+}
+
+/* 设置弹窗主内容双栏布局 */
+html[data-xin-skin] .ide-settings-modal-body {
+  padding: 0 !important;
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] .ide-settings-tab-nav {
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+  padding: 12px 10px !important;
+  gap: 3px !important;
+}
+html[data-xin-skin] .ide-settings-tab-link {
+  border-radius: 8px !important;
+  padding: 8px 11px !important;
+  font-size: 13px !important;
+  font-weight: 400 !important;
+  color: var(--xs-muted) !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .ide-settings-tab-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  box-shadow: inset 2.5px 0 0 var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-tab-link.active .ide-settings-tab-link-icon,
+html[data-xin-skin] .ide-settings-tab-link[aria-selected="true"] .ide-settings-tab-link-icon {
+  color: var(--xs-accent) !important;
+}
+
+/* 右侧设置项列表：清爽行分隔 + 优雅排版 + 细滚动条 */
+html[data-xin-skin] .ide-settings-tab-content {
+  padding: 16px 24px 24px !important;
+  background-color: var(--xs-bg) !important;
+  scrollbar-width: thin !important;
+  scrollbar-color: transparent transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover {
+  scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar {
+  width: 6px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content::-webkit-scrollbar-thumb {
+  background-color: transparent !important;
+  border-radius: 9999px !important;
+}
+html[data-xin-skin] .ide-settings-tab-content:hover::-webkit-scrollbar-thumb {
+  background-color: var(--xs-border) !important;
+}
+html[data-xin-skin] .ide-settings-section-title {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] .ide-setting {
+  padding: 13px 4px !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 16px !important;
+}
+html[data-xin-skin] .ide-setting:last-child {
+  border-bottom: none !important;
+}
+html[data-xin-skin] .ide-setting-title {
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  color: var(--xs-text) !important;
+  margin-bottom: 2px !important;
+}
+html[data-xin-skin] .ide-setting-description {
+  font-size: 12px !important;
+  color: var(--xs-muted) !important;
+  line-height: 1.5 !important;
+}
+
+/* 开关（Toggle Switch）：开启态统一使用当前皮肤主题色，关闭态清晰可见不融进背景 */
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"] {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 0.18s ease, border-color 0.18s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input[type="checkbox"]:checked,
+html[data-xin-skin] .ide-settings-modal-body [role="switch"][aria-checked="true"],
+html[data-xin-skin] .ide-settings-modal-body [role="switch"]:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .ide-settings-modal-body .form-check-input:focus {
+  box-shadow: var(--xs-focus-ring) !important;
+}
+
+/* 下拉框（Select）统一样式：禁用原生重复箭头，保持单行 32px 精致高度 */
+html[data-xin-skin] .ide-settings-modal-body select,
+html[data-xin-skin] .ide-settings-modal-body .form-select,
+html[data-xin-skin] .ide-settings-modal-body .ide-dropdown-setting {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  height: 32px !important;
+  line-height: 20px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12.5px !important;
+  padding: 5px 28px 5px 10px !important;
+  min-width: 148px !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .ide-settings-modal-body select:focus,
+html[data-xin-skin] .ide-settings-modal-body .form-select:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+
+/* === 31. 外部账户设置页 (/user/settings) 极简学术美学重构 === */
+html[data-xin-skin] main#main-content.content.content-alt {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  padding-bottom: 64px !important;
+}
+html[data-xin-skin] #settings-page-root {
+  max-width: 960px !important;
+  margin: 0 auto !important;
+  padding: 28px 24px 48px !important;
+  color: var(--xs-text) !important;
+}
+/* 顶部导航栏统一配色与按钮风格 */
+html[data-xin-skin] nav.navbar,
+html[data-xin-skin] header.navbar,
+html[data-xin-skin] .navbar-main {
+  background-color: var(--xs-bar) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .navbar-main .navbar-brand {
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  font-size: 14px !important;
+}
+html[data-xin-skin] .navbar-main .nav-link,
+html[data-xin-skin] .navbar-main .dropdown-toggle {
+  border-radius: 7px !important;
+  border: 1px solid transparent !important;
+  padding: 5px 11px !important;
+  font-size: 12.5px !important;
+  color: var(--xs-text) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+}
+html[data-xin-skin] .navbar-main .nav-link:hover,
+html[data-xin-skin] .navbar-main .dropdown-toggle:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  border-color: var(--xs-border) !important;
+}
+
+/* 标题层级精修 */
+html[data-xin-skin] #settings-page-root h1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 22px !important;
+  padding-bottom: 14px !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  letter-spacing: 0.01em !important;
+}
+html[data-xin-skin] #settings-page-root h2 {
+  font-size: 15.5px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 14px !important;
+}
+html[data-xin-skin] #settings-page-root h3 {
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 0 8px !important;
+}
+html[data-xin-skin] #settings-page-root hr {
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 26px 0 !important;
+  opacity: 0.9 !important;
+}
+
+/* 顶部两栏表单（更新账户信息 / 更换密码）卡片化 */
+html[data-xin-skin] #settings-page-root form {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  padding: 20px 22px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  height: 100% !important;
+}
+html[data-xin-skin] #settings-page-root label,
+html[data-xin-skin] #settings-page-root .form-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 5px !important;
+}
+
+/* 彻底统一所有输入框（email / password / text / select）配色与聚焦光晕 */
+html[data-xin-skin] #settings-page-root input[type="email"],
+html[data-xin-skin] #settings-page-root input[type="password"],
+html[data-xin-skin] #settings-page-root input[type="text"],
+html[data-xin-skin] #settings-page-root input.form-control,
+html[data-xin-skin] #settings-page-root select.form-select {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 6px 11px !important;
+  font-size: 13px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] #settings-page-root input[type="email"],
+html[data-xin-mode="light"] #settings-page-root input[type="password"],
+html[data-xin-mode="light"] #settings-page-root input[type="text"],
+html[data-xin-mode="light"] #settings-page-root input.form-control {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] #settings-page-root input:focus,
+html[data-xin-skin] #settings-page-root select:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+  outline: none !important;
+}
+
+/* 主按钮（更新 / 修改 / 生成令牌）：精致 8px 圆角 + 清晰的禁用态 */
+html[data-xin-skin] #settings-page-root .btn-primary,
+html[data-xin-skin] #settings-page-root button[type="submit"] {
+  border-radius: 8px !important;
+  padding: 6px 18px !important;
+  height: 34px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+}
+html[data-xin-skin] #settings-page-root .btn-primary:hover:not(:disabled),
+html[data-xin-skin] #settings-page-root button[type="submit"]:hover:not(:disabled) {
+  filter: brightness(1.06) !important;
+}
+html[data-xin-skin] #settings-page-root .btn-primary:disabled,
+html[data-xin-skin] #settings-page-root button[type="submit"]:disabled {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.72 !important;
+  box-shadow: none !important;
+}
+
+/* 项目同步卡片（GitHub / Git 集成 / 令牌列表） */
+html[data-xin-skin] #settings-page-root .card,
+html[data-xin-skin] #settings-page-root .settings-card,
+html[data-xin-skin] #settings-page-root .box {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  padding: 20px 22px !important;
+}
+html[data-xin-skin] #settings-page-root .card p,
+html[data-xin-skin] #settings-page-root .card li {
+  color: var(--xs-muted) !important;
+  font-size: 12.5px !important;
+  line-height: 1.65 !important;
+}
+/* 取消关联危险按钮 */
+html[data-xin-skin] #settings-page-root .btn-link.text-danger,
+html[data-xin-skin] #settings-page-root button.text-danger,
+html[data-xin-skin] #settings-page-root a.text-danger,
+html[data-xin-skin] #settings-page-root .btn-danger-outline {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 5px 12px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-danger-border) !important;
+  background-color: var(--xs-danger-soft) !important;
+  color: var(--xs-danger) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+}
+html[data-xin-skin] #settings-page-root .btn-link.text-danger:hover,
+html[data-xin-skin] #settings-page-root button.text-danger:hover,
+html[data-xin-skin] #settings-page-root a.text-danger:hover {
+  background-color: var(--xs-danger-soft) !important;
+  border-color: var(--xs-danger) !important;
+}
+/* 所有链接与链接型按钮（含「添加另外一个令牌」）统一为主题色，告别默认浏览器蓝 */
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger),
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger) {
+  color: var(--xs-accent) !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] #settings-page-root a:not(.btn):not(.text-danger):hover,
+html[data-xin-skin] #settings-page-root .btn-link:not(.text-danger):hover {
+  text-decoration: underline !important;
+}
+
+/* 令牌表格精修 */
+html[data-xin-skin] #settings-page-root table {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
+  margin-top: 12px !important;
+}
+html[data-xin-skin] #settings-page-root table th {
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: var(--xs-muted) !important;
+  background-color: var(--xs-side) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 8px 12px !important;
+}
+html[data-xin-skin] #settings-page-root table td {
+  font-size: 12.5px !important;
+  color: var(--xs-text) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 9px 12px !important;
+  vertical-align: middle !important;
+  white-space: nowrap !important;
+}
+
+/* 页脚与右下角「皮肤」悬浮按钮防遮挡 */
+html[data-xin-skin] footer,
+html[data-xin-skin] .site-footer {
+  background-color: var(--xs-bar) !important;
+  border-top: 1px solid var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  padding-right: 112px !important;
+}
+html[data-xin-skin] footer a,
+html[data-xin-skin] .site-footer a {
+  color: var(--xs-accent) !important;
+}
+
+/* === 32. 项目列表页 (/project) 极简学术美学重构 === */
+/* 修复单项目页面被撑出多余竖向滚动条、顶部左侧白缝及多余大圆角边框的问题 */
+html[data-xin-skin] .project-list-wrapper {
+  background-color: var(--xs-bg) !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react {
+  margin-top: 0 !important;
+  min-height: 0 !important;
+  background-color: var(--xs-side) !important;
+  border-right: 1px solid var(--xs-border) !important;
+}
+html[data-xin-skin] .project-ds-nav-content-and-messages > *,
+html[data-xin-skin] .project-ds-nav-content {
+  border-radius: 0 !important;
+  border-top: none !important;
+  border-left: none !important;
+  background-color: var(--xs-bg) !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-content {
+  display: flex !important;
+  flex-direction: column !important;
+}
+html[data-xin-skin] .project-ds-nav-main {
+  flex: 1 0 auto !important;
+  min-height: 0 !important;
+  height: auto !important;
+  background-color: var(--xs-bg) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-content > footer,
+html[data-xin-skin] .project-ds-nav-content > .site-footer {
+  flex-shrink: 0 !important;
+}
+/* 隐藏左下角多余且拥挤的 DIGITAL SCIENCE 标识 */
+html[data-xin-skin] .ds-nav-ds-name {
+  display: none !important;
+}
+
+/* 左侧导航栏链接精修（悬停柔底 + 激活态左竖条） */
+html[data-xin-skin] .project-list-sidebar-wrapper-react a,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button,
+html[data-xin-skin] .project-list-sidebar .nav-link {
+  border-radius: 8px !important;
+  color: var(--xs-muted) !important;
+  transition: background-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react a:hover,
+html[data-xin-skin] .project-list-sidebar-wrapper-react button:hover,
+html[data-xin-skin] .project-list-sidebar .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react .active,
+html[data-xin-skin] .project-list-sidebar-wrapper-react [aria-current="page"],
+html[data-xin-skin] .project-list-sidebar .nav-link.active {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+  font-weight: 600 !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+}
+
+/* 顶部搜索栏 + 「创建新项目」按钮统一 8px 现代圆角 */
+html[data-xin-skin] .project-ds-nav-main input.form-control,
+html[data-xin-skin] .project-ds-nav-main input[type="search"],
+html[data-xin-skin] .project-ds-nav-main .form-control-offset-start {
+  height: 36px !important;
+  border-radius: 8px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-mode="light"] .project-ds-nav-main input.form-control,
+html[data-xin-mode="light"] .project-ds-nav-main input[type="search"] {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] .project-ds-nav-main input.form-control:focus,
+html[data-xin-skin] .project-ds-nav-main input[type="search"]:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+}
+html[data-xin-skin] .new-project-button,
+html[data-xin-skin] .project-ds-nav-main .btn-primary:not(.btn-transparent):not(.dropdown-table-button-toggle):not(.icon-button):not(.action-btn) {
+  height: 36px !important;
+  border-radius: 8px !important;
+  padding: 0 16px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] .new-project-button:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-primary:not(.btn-transparent):not(.dropdown-table-button-toggle):not(.icon-button):not(.action-btn):hover {
+  filter: brightness(1.06) !important;
+}
+
+/* 项目列表表格卡片精修 */
+html[data-xin-skin] .table-container-bordered {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 12px !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04) !important;
+}
+html[data-xin-skin] table.project-dash-table {
+  margin-bottom: 0 !important;
+  background-color: transparent !important;
+}
+html[data-xin-skin] table.project-dash-table thead th {
+  background-color: var(--xs-bar) !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  padding: 10px 12px !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr {
+  background-color: var(--xs-bg) !important;
+  border-bottom: 1px solid var(--xs-border) !important;
+  transition: background-color 0.12s ease !important;
+}
+html[data-xin-skin] table.project-dash-table tbody tr:hover {
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td {
+  color: var(--xs-text) !important;
+  border-color: var(--xs-border) !important;
+  padding: 11px 12px !important;
+  vertical-align: middle !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a {
+  color: var(--xs-text) !important;
+  font-weight: 600 !important;
+  font-size: 13.5px !important;
+  text-decoration: none !important;
+}
+html[data-xin-skin] table.project-dash-table tbody td a:hover {
+  color: var(--xs-accent) !important;
+}
+
+/* 清晰可见的复选框（解决未勾选时边框几乎隐形的问题） */
+html[data-xin-skin] table.project-dash-table input.form-check-input {
+  width: 15px !important;
+  height: 15px !important;
+  border: 1.5px solid var(--xs-muted) !important;
+  border-radius: 4px !important;
+  background-color: var(--xs-bg) !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] table.project-dash-table input.form-check-input:checked {
+  background-color: var(--xs-accent) !important;
+  border-color: var(--xs-accent) !important;
+}
+
+/* 行内右侧操作图标 & 勾选后的批量操作栏统一柔和质感 */
+html[data-xin-skin] table.project-dash-table button.action-btn,
+html[data-xin-skin] table.project-dash-table .icon-button {
+  width: 28px !important;
+  height: 28px !important;
+  border-radius: 6px !important;
+  border: 1px solid transparent !important;
+  background-color: transparent !important;
+  color: var(--xs-muted) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease, transform 0.14s ease !important;
+}
+html[data-xin-skin] table.project-dash-table button.action-btn:hover,
+html[data-xin-skin] table.project-dash-table .icon-button:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-accent) !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button,
+html[data-xin-skin] .project-ds-nav-main .project-list-actions button {
+  height: 30px !important;
+  border-radius: 7px !important;
+  border: 1px solid var(--xs-border) !important;
+  background-color: var(--xs-side) !important;
+  color: var(--xs-text) !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+html[data-xin-skin] .project-ds-nav-main .btn-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .btn-outline-secondary:hover,
+html[data-xin-skin] .project-ds-nav-main .toolbar-actions button:hover {
+  border-color: var(--xs-accent) !important;
+  color: var(--xs-accent) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+
+/* 顶部导航栏按钮字体粗细统一 */
+html[data-xin-skin] .navbar-main .nav-link,
+html[data-xin-skin] .navbar-main .dropdown-toggle {
+  font-weight: 500 !important;
+}
+
+/* === 33. 方案 B 收尾：全站两档字号（13px 主体 / 11.5px 辅助）与 AI 长文阅读呼吸感 === */
+html[data-xin-skin] [data-assistant-panel] {
+  font-family: var(--xin-sans) !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+  line-height: 1.68 !important;
+}
+html[data-xin-skin] [data-assistant-panel] [style*="overflow-wrap"] code {
+  font-family: var(--xin-mono) !important;
+  font-size: 12px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .xin-steps-toggle,
+html[data-xin-skin] .xin-ai-copy-btn,
+html[data-xin-skin] .xah-item-meta,
+html[data-xin-skin] .ide-setting-description,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] [data-assistant-panel] [data-chat-input] > p,
+html[data-xin-skin] .site-footer {
+  font-size: 11.5px !important;
+}
+html[data-xin-skin] .xin-user-ctx-chip,
+html[data-xin-skin] .dropdown-menu .menu-bar-shortcut,
+html[data-xin-skin] .dropdown-menu kbd,
+html[data-xin-skin] #settings-page-root table td:first-child {
+  font-family: var(--xin-mono) !important;
+}
+html[data-xin-skin] .dropdown-menu .dropdown-item,
+html[data-xin-skin] .dropdown-menu button,
+html[data-xin-skin] .dropdown-menu a,
+html[data-xin-skin] [role="menu"] [role="menuitem"],
+html[data-xin-skin] [data-assistant-panel] .mt-auto .rounded.overflow-hidden button,
+html[data-xin-skin] #xin-ai-hist-drawer,
+html[data-xin-skin] .xah-msg {
+  font-family: var(--xin-sans) !important;
+  font-size: 13px !important;
+}
+
+/* === 34. 管理后台全套页面 (/admin, /admin/user, /admin/project) 极简美学重构 === */
+/* 修复 /admin 顶栏品牌名近乎不可见 + 统一所有后台页面顶栏按钮风格 */
+html[data-xin-skin] {
+  --navbar-title-color: var(--xs-text) !important;
+}
+html[data-xin-skin] .navbar-main .navbar-brand,
+html[data-xin-skin] .navbar-main .navbar-brand .navbar-title,
+html[data-xin-skin] .navbar-main .navbar-brand * {
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans) !important;
+  font-weight: 600 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn,
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn-primary,
+html[data-xin-skin] .navbar-main .nav-link {
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 7px !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  padding: 5px 11px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .navbar-main .dropdown-toggle.btn:hover,
+html[data-xin-skin] .navbar-main .nav-link:hover {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-accent) !important;
+}
+
+/* 兼容 /admin 的 <div id="main-content" class="content content-alt"> */
+html[data-xin-skin] #main-content.content.content-alt,
+html[data-xin-skin] .content.content-alt {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  min-height: calc(100vh - 102px) !important;
+  padding-bottom: 72px !important;
+}
+/* 营销/后台页右下角「皮肤」悬浮球与页脚右侧垂直居中对齐（页脚已留出 padding-right: 112px 绝不重叠） */
+body.thin-footer #xin-skin-fab {
+  bottom: 9px !important;
+  right: 18px !important;
+}
+body.thin-footer #xin-skin-panel {
+  bottom: 52px !important;
+  right: 18px !important;
+}
+
+/* 1. 传统 /admin 卡片、标题、选项卡与表单精修 */
+html[data-xin-skin] #main-content > .container {
+  max-width: 960px !important;
+  padding-top: 28px !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 14px !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06) !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] #main-content .card:has(.ol-tabs) > .card-body {
+  padding: 24px 28px 28px !important;
+}
+html[data-xin-skin] #main-content .page-header {
+  border-bottom: none !important;
+  margin: 0 0 10px !important;
+  padding: 0 !important;
+}
+html[data-xin-skin] #main-content .page-header h1 {
+  font-size: 22px !important;
+  font-weight: 600 !important;
+  color: var(--xs-text) !important;
+  margin: 0 !important;
+}
+
+/* 选项卡栏（System Messages / Open Sockets / Open/Close Editor） */
+html[data-xin-skin] .ol-tabs .nav-tabs,
+html[data-xin-skin] nav.admin-panel-tabs.nav {
+  border-bottom: 1px solid var(--xs-border) !important;
+  gap: 6px !important;
+  margin-bottom: 20px !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link {
+  border: none !important;
+  border-bottom: 2px solid transparent !important;
+  border-radius: 7px 7px 0 0 !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  padding: 8px 14px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  transition: color 0.14s ease, background-color 0.14s ease !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link:hover,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link:hover {
+  color: var(--xs-text) !important;
+  background-color: var(--xs-accent-soft) !important;
+}
+html[data-xin-skin] .ol-tabs .nav-tabs .nav-link.active,
+html[data-xin-skin] nav.admin-panel-tabs .admin-panel-tab.nav-link.active {
+  color: var(--xs-accent) !important;
+  border-bottom: 2px solid var(--xs-accent) !important;
+  font-weight: 600 !important;
+}
+
+/* 去掉 System Messages 顶部多余的第一条 <hr> 造成的双横线 */
+html[data-xin-skin] #system-messages > hr:first-child {
+  display: none !important;
+}
+html[data-xin-skin] #system-messages hr {
+  border: none !important;
+  border-top: 1px solid var(--xs-border) !important;
+  margin: 20px 0 !important;
+}
+html[data-xin-skin] #system-messages .form-group {
+  margin-bottom: 14px !important;
+}
+html[data-xin-skin] #system-messages .form-label {
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--xs-muted) !important;
+  margin-bottom: 6px !important;
+}
+html[data-xin-skin] #system-messages .form-control,
+html[data-xin-skin] .admin-panel-container input.form-control,
+html[data-xin-skin] .admin-panel-container input[type="search"] {
+  background-color: var(--xs-bg) !important;
+  color: var(--xs-text) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 8px !important;
+  height: 36px !important;
+  padding: 6px 12px !important;
+  box-shadow: none !important;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease !important;
+}
+html[data-xin-skin] .admin-panel-container input.form-control.form-control-offset-start,
+html[data-xin-skin] .project-ds-nav-main input.form-control.form-control-offset-start {
+  padding-left: 34px !important;
+}
+html[data-xin-mode="light"] #system-messages .form-control,
+html[data-xin-mode="light"] .admin-panel-container input.form-control {
+  background-color: var(--xs-on-accent) !important;
+}
+html[data-xin-skin] #system-messages .form-control:focus,
+html[data-xin-skin] .admin-panel-container input.form-control:focus {
+  border-color: var(--xs-accent) !important;
+  box-shadow: var(--xs-focus-ring) !important;
+}
+
+/* Open Sockets 空状态提示 */
+html[data-xin-skin] #open-sockets:empty::after {
+  content: "当前暂无活跃的实时编辑 Socket 连接。";
+  display: block;
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--xs-muted);
+  background: var(--xs-bg);
+  border: 1px dashed var(--xs-border);
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+/* Open/Close Editor 操作区块卡片化 + 区分危险/恢复按钮色 */
+html[data-xin-skin] #open-close-editor .row-spaced {
+  background-color: var(--xs-bg) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+}
+html[data-xin-skin] #open-close-editor .row-spaced p.small {
+  margin: 0 !important;
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+  line-height: 1.55 !important;
+}
+
+/* 后台所有按钮统一 8px 圆角（告别大胶囊） */
+html[data-xin-skin] #main-content .btn-primary,
+html[data-xin-skin] .admin-panel-container .btn-primary,
+html[data-xin-skin] #open-close-editor form[action="/admin/openEditor"] .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: var(--xs-accent) !important;
+  border: 1px solid var(--xs-accent) !important;
+  color: var(--xs-on-accent) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08) !important;
+}
+html[data-xin-skin] #main-content .btn-danger,
+html[data-xin-skin] .admin-panel-container .btn-danger {
+  border-radius: 8px !important;
+  padding: 6px 16px !important;
+  height: 34px !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  background-color: rgba(192, 57, 43, 0.08) !important;
+  border: 1px solid rgba(192, 57, 43, 0.36) !important;
+  color: var(--xs-danger) !important;
+  box-shadow: none !important;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease, transform 0.15s ease !important;
+}
+html[data-xin-skin] #main-content .btn-danger:hover,
+html[data-xin-skin] .admin-panel-container .btn-danger:hover {
+  background-color: var(--xs-danger) !important;
+  border-color: var(--xs-danger) !important;
+  color: var(--xs-on-accent) !important;
+}
+/* 弹窗禁用主按钮提高可读性（修复「创建账户」弹窗按钮对比度过低） */
+html[data-xin-skin] .modal-content .btn-primary:disabled {
+  background-color: var(--xs-border) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-muted) !important;
+  opacity: 0.78 !important;
+  box-shadow: none !important;
+}
+
+/* 2. React 后台页 (/admin/user, /admin/project) 分页底栏与链接统一 */
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link) {
+  color: var(--xs-accent) !important;
+  text-decoration: none !important;
+  font-weight: 500 !important;
+}
+html[data-xin-skin] .admin-panel-container a:not(.btn):not(.nav-link):hover {
+  text-decoration: underline !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper > div:last-child:has(.admin-panel-pagination) {
+  background-color: var(--xs-side) !important;
+  border: 1px solid var(--xs-border) !important;
+  border-radius: 10px !important;
+  padding: 8px 14px !important;
+  margin-top: 10px !important;
+}
+html[data-xin-skin] .admin-panel-table-wrapper .admin-panel-muted {
+  color: var(--xs-muted) !important;
+  font-size: 12px !important;
+}
+
+/* 外部页面（/project 项目列表 & /user/settings 账户设置）在平板与手机上的响应式优化 */
+html[data-xin-skin] table.project-dash-table thead th,
+html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
+  white-space: nowrap !important;
+}
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .project-ds-nav-main {
+    padding-top: 12px !important;
+  }
+  html[data-xin-skin] #settings-page-root {
+    padding: 16px 14px 40px !important;
+  }
+  html[data-xin-skin] #settings-page-root form {
+    height: auto !important;
+    margin-bottom: 18px !important;
+    padding: 16px 16px !important;
+  }
+  html[data-xin-skin] #settings-page-root h2,
+  html[data-xin-skin] #settings-page-root h3 {
+    margin-top: 8px !important;
+  }
+}
+
+@media (max-width: 767.98px) {
+  html[data-xin-skin] #xin-skin-panel,
+  html[data-xin-skin] #xin-skin-panel.docked-top,
+  #xin-skin-panel.docked-top {
+    left: 12px !important;
+    right: 12px !important;
+    top: 44px !important;
+    bottom: auto !important;
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - 112px - env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    box-sizing: border-box !important;
+  }
+}
+
+/* ==========================================================================
+   8. /project Dashboard Polish: Single-Line Tag Counts, Solo-User Columns & Footer
+   ========================================================================== */
+@media (min-width: 768px) {
+  html[data-xin-skin] .project-list-sidebar-wrapper-react {
+    flex: 0 0 228px !important;
+    min-width: 228px !important;
+  }
+}
+
+/* Fix tag items ("学术论文 (1)") wrapping onto 2 lines & misaligning tag icon */
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name,
+html[data-xin-skin] .project-ds-nav-page .project-list-wrapper .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name {
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  padding-top: 6px !important;
+  padding-bottom: 6px !important;
+  padding-left: 34px !important;
+  padding-right: 26px !important;
+  white-space: nowrap !important;
+  word-wrap: normal !important;
+  overflow-wrap: normal !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  line-height: 1.35 !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name .name,
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name > span:first-of-type {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+  min-width: 0 !important;
+}
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name .small,
+html[data-xin-skin] .project-list-sidebar-wrapper-react ul.project-list-filters > li.tag button.tag-name small {
+  margin-left: auto !important;
+  flex-shrink: 0 !important;
+  font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
+  opacity: 0.72 !important;
+}
+
+/* Single-user academic platform: hide redundant "拥有者: 你" column so project titles & tags breathe */
+html[data-xin-skin] table.project-dash-table th.dash-cell-owner,
+html[data-xin-skin] table.project-dash-table td.dash-cell-owner {
+  display: none !important;
+}
+
+/* React-safe trimmed modified date ("由 你 在 1 小时前" -> "1 小时前") on both Desktop & Mobile */
+html[data-xin-skin] table.project-dash-table td.dash-cell-date[data-xin-fmt],
+html[data-xin-skin] table.project-dash-table td.dash-cell-date-owner[data-xin-fmt] {
+  font-size: 0 !important;
+}
+html[data-xin-skin] table.project-dash-table td.dash-cell-date[data-xin-fmt] *,
+html[data-xin-skin] table.project-dash-table td.dash-cell-date-owner[data-xin-fmt] * {
+  font-size: 0 !important;
+}
+html[data-xin-skin] table.project-dash-table td.dash-cell-date[data-xin-fmt]::after,
+html[data-xin-skin] table.project-dash-table td.dash-cell-date-owner[data-xin-fmt]::after {
+  content: attr(data-xin-fmt);
+  font-family: var(--xin-sans, "Inter", "Noto Sans SC", system-ui, sans-serif);
+  font-size: 12.5px;
+  color: var(--xs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Folder / Tag Chips (.badge-tag) — Crisp High-Contrast Academic Pills in Both Light & Dark Modes (Fixes Dark-Mode White-on-White!) */
+html[data-xin-skin] {
+  --badge-tag-themed-content-color: var(--xs-text) !important;
+  --badge-tag-themed-btn-bg: color-mix(in srgb, var(--xs-side) 84%, var(--xs-text) 5%) !important;
+  --badge-tag-themed-hover-bg: color-mix(in srgb, var(--xs-accent) 14%, var(--xs-side)) !important;
+  --badge-tag-themed-btn-hover-bg: color-mix(in srgb, var(--xs-text) 12%, transparent) !important;
+}
+html[data-xin-skin][data-xin-mode="dark"] {
+  --badge-tag-themed-btn-bg: color-mix(in srgb, var(--xs-side) 58%, var(--xs-text) 12%) !important;
+  --badge-tag-themed-hover-bg: color-mix(in srgb, var(--xs-accent) 22%, var(--xs-side)) !important;
+  --badge-tag-themed-btn-hover-bg: color-mix(in srgb, var(--xs-text) 16%, transparent) !important;
+}
+html[data-xin-skin] .badge.badge-tag,
+html[data-xin-skin] .badge.badge-themed.badge-tag,
+html[data-xin-skin] .badge-tag.bg-light {
+  display: inline-flex !important;
+  align-items: center !important;
+  height: 23px !important;
+  min-height: 23px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+  background-color: var(--badge-tag-themed-btn-bg) !important;
+  border: 1px solid color-mix(in srgb, var(--xs-border) 88%, var(--xs-text) 10%) !important;
+  color: var(--xs-text) !important;
+  box-shadow: none !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease !important;
+}
+html[data-xin-skin] .badge.badge-tag:hover,
+html[data-xin-skin] .badge.badge-themed.badge-tag:hover,
+html[data-xin-skin] .badge-tag.bg-light:hover {
+  background-color: var(--badge-tag-themed-hover-bg) !important;
+  border-color: color-mix(in srgb, var(--xs-accent) 42%, var(--xs-border)) !important;
+}
+html[data-xin-skin] .badge-tag .badge-tag-content,
+html[data-xin-skin] .badge-tag .badge-tag-content-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  height: 100% !important;
+  padding: 0 7px 0 7.5px !important;
+  background: transparent !important;
+  color: var(--xs-text) !important;
+  max-width: 190px !important;
+}
+html[data-xin-skin] .badge-tag .badge-prepend {
+  margin-right: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+}
+html[data-xin-skin] .badge-tag .badge-tag-circle {
+  width: 7.5px !important;
+  height: 7.5px !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12) !important;
+  flex-shrink: 0 !important;
+}
+html[data-xin-skin][data-xin-mode="dark"] .badge-tag .badge-tag-circle {
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) !important;
+}
+html[data-xin-skin] .badge-tag .badge-content {
+  color: var(--xs-text) !important;
+  font-family: var(--xin-sans, "Inter", "Noto Sans SC", system-ui, sans-serif) !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  padding: 0 !important;
+  letter-spacing: 0.01em !important;
+}
+html[data-xin-skin] .badge-tag .badge-close {
+  height: 100% !important;
+  width: 21px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: var(--xs-muted) !important;
+  background: transparent !important;
+  border-left: 1px solid color-mix(in srgb, var(--xs-border) 65%, transparent) !important;
+  opacity: 0.82 !important;
+  transition: background-color 0.12s ease, color 0.12s ease, opacity 0.12s ease !important;
+}
+html[data-xin-skin] .badge-tag .badge-close:hover {
+  background-color: var(--badge-tag-themed-btn-hover-bg) !important;
+  color: var(--xs-text) !important;
+  opacity: 1 !important;
+}
+html[data-xin-skin] .badge-tag .badge-close .badge-close-icon {
+  font-size: 13px !important;
+  line-height: 1 !important;
+}
+
+/* Mobile & Tablet Row Action "⋮" Button & Folder Submenu Edit Icon Polish */
+html[data-xin-skin] table.project-dash-table .dropdown-table-button-toggle {
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  background-color: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--xs-muted) !important;
+  box-shadow: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+html[data-xin-skin] table.project-dash-table .dropdown-table-button-toggle::after {
+  display: none !important;
+}
+html[data-xin-skin] table.project-dash-table .dropdown-table-button-toggle:hover,
+html[data-xin-skin] table.project-dash-table .dropdown-table-button-toggle:active,
+html[data-xin-skin] table.project-dash-table .dropdown-table-button-toggle[aria-expanded="true"] {
+  background-color: var(--xs-accent-soft) !important;
+  border-color: var(--xs-border) !important;
+  color: var(--xs-text) !important;
+}
+html[data-xin-skin] .projects-dropdown-menu-library .project-menu-item-tag-name {
+  color: var(--xs-text) !important;
+  font-weight: 500 !important;
+  padding-right: 34px !important;
+}
+html[data-xin-skin] .dropdown-menu.projects-dropdown-menu-library button.project-menu-item-edit-btn.dropdown-item {
+  position: absolute !important;
+  right: 4px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  width: 26px !important;
+  max-width: 26px !important;
+  height: 26px !important;
+  min-width: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  color: var(--xs-muted) !important;
+  z-index: 2 !important;
+}
+html[data-xin-skin] .dropdown-menu.projects-dropdown-menu-library button.project-menu-item-edit-btn.dropdown-item .material-symbols {
+  font-size: 16px !important;
+  line-height: 1 !important;
+}
+html[data-xin-skin] .dropdown-menu.projects-dropdown-menu-library button.project-menu-item-edit-btn.dropdown-item:hover {
+  background-color: var(--xs-accent-soft) !important;
+  color: var(--xs-text) !important;
+}
+
+/* Mobile (< 768px) /project Dashboard Overhaul: Reclaim 50px Blank Header Gap, Clear Button Hierarchy & Compact Card Rows */
+@media (max-width: 767.98px) {
+  html[data-xin-skin] .project-ds-nav-page .navbar-default {
+    min-height: 54px !important;
+    padding: 6px 12px !important;
+  }
+  html[data-xin-skin] .project-ds-nav-page .navbar-default .navbar-brand {
+    font-size: 15px !important;
+    margin-right: 6px !important;
+    white-space: nowrap !important;
+  }
+  html[data-xin-skin] .project-ds-nav-page .project-list-wrapper .project-ds-nav-main,
+  html[data-xin-skin] .project-ds-nav-main {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 10px 12px 28px !important;
+    box-sizing: border-box !important;
+  }
+  /* Collapse empty desktop header row that caused a 50px dead blank gap below navbar on mobile */
+  html[data-xin-skin] .project-ds-nav-main .project-list-header-row {
+    display: none !important;
+  }
+  html[data-xin-skin] .project-ds-nav-project-list > .mt-1.d-md-none {
+    margin-top: 0 !important;
+    margin-bottom: 10px !important;
+  }
+  html[data-xin-skin] .projects-toolbar {
+    gap: 8px !important;
+    align-items: center !important;
+  }
+  /* Top-left Folder/View Switcher ("所有项目 ▾" / active folder name) & Top-right Sort Switcher ("最近一次修改 ▾") as crisp secondary pills */
+  html[data-xin-skin] #projects-types-dropdown-toggle-btn {
+    height: 33px !important;
+    padding: 0 11px !important;
+    border-radius: 8px !important;
+    background-color: var(--xs-side) !important;
+    border: 1px solid var(--xs-border) !important;
+    color: var(--xs-text) !important;
+    font-size: 13.5px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+  }
+  html[data-xin-skin] #projects-sort-dropdown {
+    height: 33px !important;
+    padding: 0 10px !important;
+    border-radius: 8px !important;
+    background-color: transparent !important;
+    border: 1px solid var(--xs-border) !important;
+    color: var(--xs-muted) !important;
+    font-size: 12.5px !important;
+    font-weight: 500 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+  html[data-xin-skin] #projects-types-dropdown-toggle-btn[aria-expanded="true"],
+  html[data-xin-skin] #projects-sort-dropdown[aria-expanded="true"] {
+    border-color: var(--xs-accent) !important;
+    color: var(--xs-text) !important;
+    background-color: var(--xs-accent-soft) !important;
+  }
+  /* Prevent iOS Safari auto-zoom when tapping project search input */
+  html[data-xin-skin] .project-ds-nav-main input[type="search"],
+  html[data-xin-skin] .project-ds-nav-main input.form-control {
+    font-size: 16px !important;
+    height: 36px !important;
+  }
+  html[data-xin-skin] .project-ds-nav-main .new-project-button,
+  html[data-xin-skin] .project-ds-nav-main .btn-primary:not(.btn-transparent):not(.dropdown-table-button-toggle) {
+    height: 36px !important;
+    padding: 0 13px !important;
+    font-size: 13px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  /* Tight, breathable mobile project rows (reduces bloated 157px height to ~78px while aligning tags flush left) */
+  html[data-xin-skin] table.project-dash-table tbody tr {
+    padding: 12px 14px !important;
+    gap: 3px !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td {
+    padding: 0 !important;
+    border: none !important;
+    white-space: normal !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-name {
+    padding-right: 38px !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-name a {
+    font-size: 14.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.38 !important;
+    display: inline-block !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-date-owner {
+    padding-right: 38px !important;
+    margin-top: 1px !important;
+    font-size: 12px !important;
+    line-height: 1.35 !important;
+    color: var(--xs-muted) !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-date-owner[data-xin-fmt]::after {
+    font-size: 12px !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-tag {
+    padding-right: 34px !important;
+    margin-top: 5px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 6px !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-tag:empty {
+    display: none !important;
+    margin-top: 0 !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-tag .badge-tag {
+    margin: 0 !important;
+  }
+  html[data-xin-skin] table.project-dash-table tbody tr td.dash-cell-actions {
+    position: absolute !important;
+    top: 10px !important;
+    right: 8px !important;
+    width: auto !important;
+    padding: 0 !important;
+  }
+}
+
+/* Hide commercial boilerplate footer ("Powered by Overleaf / Fork on GitHub!") on /project */
+html[data-xin-skin] .project-ds-nav-content > footer,
+html[data-xin-skin] .project-ds-nav-content > .site-footer,
+html[data-xin-skin] .project-ds-nav-page footer.site-footer {
+  display: none !important;
+}
+
+/* ==========================================================================
+   Shared Modal UI Primitives & Academic LaTeX Template Hub
+   ========================================================================== */
+
+.xbm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px 12px;
+  background: var(--xs-bar, #f4efe5);
+  border-bottom: 1px solid var(--xs-border, #dfd8c9);
+}
+.xbm-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.xbm-brand-title {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.xbm-online-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-muted, #686055);
+}
+.xbm-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--xs-muted, #686055);
+  font-size: 16px;
+  cursor: pointer;
+}
+.xbm-close:hover {
+  background: var(--xs-side, #f2ede2);
+  color: var(--xs-text, #28241e);
+}
+
+.xbm-field {
+  margin-bottom: 13px;
+}
+.xbm-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--xs-text, #28241e);
+}
+.xbm-counter {
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--xs-muted, #686055);
+}
+.xbm-counter.over {
+  color: #dc2626;
+  font-weight: 700;
+}
+.xbm-input,
+.xbm-textarea,
+.xbm-select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-side, #f2ede2);
+  color: var(--xs-text, #28241e);
+  font-size: 13px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.xbm-input:focus,
+.xbm-textarea:focus,
+.xbm-select:focus {
+  border-color: var(--xs-accent, #2d6a4f);
+  background: var(--xs-bg, #fbf8f1);
+}
+.xbm-textarea {
+  resize: vertical;
+  min-height: 62px;
+  line-height: 1.5;
+}
+
+.xbm-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-side, #f2ede2);
+  color: var(--xs-muted, #686055);
+  font-size: 12px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, transform 0.14s ease;
+}
+.xbm-chip:hover,
+.xbm-chip.active {
+  border-color: var(--xs-accent, #2d6a4f);
+  background: var(--xs-accent-soft, rgba(45, 106, 79, 0.14));
+  color: var(--xs-accent, #2d6a4f);
+  font-weight: 600;
+}
+html[data-xin-mode="dark"] .xbm-chip.active {
+  color: var(--xs-text, #e2e7f0);
+}
+
+.xbm-status {
+  margin-top: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+  display: none;
+}
+.xbm-status.show {
+  display: block;
+}
+.xbm-status.running {
+  background: color-mix(in srgb, var(--xs-accent, #2d6a4f) 10%, var(--xs-side, #f2ede2));
+  border: 1px solid color-mix(in srgb, var(--xs-accent, #2d6a4f) 35%, var(--xs-border, #dfd8c9));
+}
+.xbm-status.ok {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+}
+.xbm-status.err {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.38);
+  color: #dc2626;
+}
+html[data-xin-mode="dark"] .xbm-status.err {
+  color: #fca5a5;
+}
+
+.xbm-btn {
+  height: 34px;
+  padding: 0 16px;
+  border-radius: 9px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-text, #28241e);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
+}
+.xbm-btn:hover {
+  border-color: var(--xs-accent, #2d6a4f);
+}
+.xbm-btn.primary {
+  background: var(--xs-accent, #2d6a4f);
+  color: var(--xs-on-accent, #ffffff);
+  border-color: var(--xs-accent, #2d6a4f);
+}
+.xbm-btn.primary:hover {
+  background: var(--xs-accent-hover, #24553f);
+}
+.xbm-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.xbm-mini-btn {
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-text, #28241e);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.xbm-mini-btn:hover {
+  border-color: var(--xs-accent, #2d6a4f);
+  color: var(--xs-accent, #2d6a4f);
+}
+.xbm-mini-btn.danger:hover,
+.xbm-mini-btn.danger.confirming {
+  border-color: #dc2626;
+  background: #dc2626;
+  color: #ffffff;
+}
+
+/* Toast notification for paste upload / quick feedback */
+#xin-bp-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100050;
+  padding: 9px 15px;
+  border-radius: 10px;
+  background: var(--xs-bar, #232a2e);
+  color: var(--xs-text, #dce0e6);
+  border: 1px solid var(--xs-accent, #2d6a4f);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+  font-size: 12.5px;
+  font-weight: 600;
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+#xin-bp-toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.xbp-newmd-box {
+  width: 100%;
+  max-width: 400px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-text, #28241e);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.24);
+  font-family: "Inter", "Noto Sans SC", system-ui, sans-serif;
+}
+
+/* ==========================================================================
+   5. Academic LaTeX Template Hub (/project Dashboard & New Project Dropdown)
+   ========================================================================== */
+#xin-tpl-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-text, #28241e);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+html[data-xin-mode="dark"] #xin-tpl-nav-btn {
+  color: var(--xs-text, #dce0e6);
+  border-color: var(--xs-border, #414b50);
+  background: var(--xs-side, #272e33);
+}
+#xin-tpl-nav-btn:hover {
+  border-color: var(--xs-accent, #2d6a4f);
+  color: var(--xs-accent, #2d6a4f);
+  background: var(--xs-accent-soft, rgba(45, 106, 79, 0.1));
+}
+#xin-tpl-nav-btn svg {
+  width: 13px;
+  height: 13px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.xin-dd-tpl-item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  width: 100%;
+  text-align: left;
+}
+.xin-dd-tpl-badge {
+  font-size: 11px;
+  color: var(--xs-muted, #686055);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  flex-shrink: 0;
+}
+.xin-dd-tpl-more {
+  color: var(--xs-accent, #2d6a4f) !important;
+  font-weight: 600 !important;
+  border-top: 1px solid var(--xs-border, #dfd8c9) !important;
+  margin-top: 4px !important;
+  padding-top: 7px !important;
+}
+
+#xin-tpl-modal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 100025;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 18, 22, 0.5);
+  backdrop-filter: blur(4px);
+}
+#xin-tpl-modal-mask.open {
+  display: flex;
+}
+#xin-tpl-modal {
+  width: 100%;
+  max-width: 920px;
+  max-height: min(88vh, 780px);
+  max-height: min(88dvh, calc(var(--xin-vvh, 100dvh) - 24px), 780px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-text, #28241e);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  overflow: hidden;
+  font-family: "Inter", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+}
+.xtm-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 20px;
+  background: var(--xs-bar, #f4efe5);
+  border-bottom: 1px solid var(--xs-border, #dfd8c9);
+  flex-wrap: wrap;
+}
+.xtm-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.xtm-main {
+  flex: 1 1 0%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  overflow: hidden;
+}
+@media (max-width: 760px) {
+  .xtm-main {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+}
+.xtm-grid-pane {
+  overflow-y: auto;
+  padding: 16px 18px;
+  border-right: 1px solid var(--xs-border, #dfd8c9);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.xtm-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px 14px;
+  border-radius: 11px;
+  border: 1.5px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-side, #f2ede2);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease, transform 0.14s ease;
+}
+.xtm-card:hover {
+  border-color: color-mix(in srgb, var(--xs-accent, #2d6a4f) 55%, var(--xs-border, #dfd8c9));
+}
+.xtm-card.active {
+  border-color: var(--xs-accent, #2d6a4f);
+  background: color-mix(in srgb, var(--xs-accent, #2d6a4f) 10%, var(--xs-bg, #fbf8f1));
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+}
+.xtm-card-icon {
+  font-size: 22px;
+  line-height: 1.1;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.xtm-card-body {
+  flex: 1 1 0%;
+  min-width: 0;
+}
+.xtm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 3px;
+}
+.xtm-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--xs-text, #28241e);
+}
+.xtm-compiler-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  color: var(--xs-muted, #686055);
+  flex-shrink: 0;
+}
+.xtm-card-en {
+  font-size: 11.5px;
+  color: var(--xs-muted, #686055);
+  margin-bottom: 6px;
+}
+.xtm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.xtm-tag {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--xs-bg, #fbf8f1);
+  border: 1px solid var(--xs-border, #dfd8c9);
+  color: var(--xs-muted, #686055);
+}
+
+.xtm-detail-pane {
+  overflow-y: auto;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  background: color-mix(in srgb, var(--xs-side, #f2ede2) 45%, var(--xs-bg, #fbf8f1));
+}
+.xtm-files-box {
+  padding: 10px 12px;
+  border-radius: 9px;
+  border: 1px solid var(--xs-border, #dfd8c9);
+  background: var(--xs-bg, #fbf8f1);
+  font-family: "JetBrains Mono", Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--xs-muted, #686055);
+}
+#xin-ft-save-tpl-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--xs-muted, #686055);
+  cursor: pointer;
+}
+#xin-ft-save-tpl-btn svg {
+  width: 14px;
+  height: 14px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#xin-ft-save-tpl-btn:hover {
+  background: var(--xs-accent-soft, rgba(45, 106, 79, 0.12));
+  color: var(--xs-accent, #2d6a4f);
+}
+
+@font-face {
+  font-family: "XinCJKUI";
+  font-weight: 300 500;
+  src: local("PingFang SC"), local("Noto Sans CJK SC"), local("Noto Sans SC"), local("Microsoft YaHei UI"), local("Microsoft YaHei");
+  ascent-override: 92.5%;
+  descent-override: 21.5%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "XinCJKUI";
+  font-weight: 600 800;
+  src: local("PingFang SC Semibold"), local("PingFang SC"), local("Noto Sans CJK SC Bold"), local("Noto Sans SC"), local("Microsoft YaHei UI Bold"), local("Microsoft YaHei Bold"), local("Microsoft YaHei");
+  ascent-override: 92.5%;
+  descent-override: 21.5%;
+  line-gap-override: 0%;
+}
+
+html[data-xin-skin] {
+  --xin-sans: "Inter", "XinCJKUI", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
+}
+
+/* ==========================================================================
+   14. Login Page 365-Day Persistent Session Badge (#xin-login-persist-note)
+   ========================================================================== */
+#xin-login-persist-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 14px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--xs-accent, #2d6a4f) 24%, var(--xs-border, #dfd8c9));
+  background-color: color-mix(in srgb, var(--xs-accent-soft, rgba(45, 106, 79, 0.08)) 65%, var(--xs-bg, #fbf8f1));
+  color: var(--xs-muted, #686055);
+  font-family: "Inter", "XinCJKUI", var(--xin-sans, "Noto Sans SC", system-ui, sans-serif);
+  font-size: 12px;
+  line-height: 1.45;
+}
+#xin-login-persist-note svg {
+  width: 14.5px;
+  height: 14.5px;
+  stroke: var(--xs-accent, #2d6a4f);
+  fill: none;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+#xin-login-persist-note strong {
+  color: var(--xs-text, #22201c);
+  font-weight: 600;
+}

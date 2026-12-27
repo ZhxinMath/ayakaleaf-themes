@@ -1,16 +1,18 @@
-/* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker (v12 Hash Cache-First) */
+/* Ayakaleaf Pro — Weak-Network & iPad Offline-Resilient Service Worker (v17 Deduplicated Hash Cache-First + Bounded Static LRU) */
 const STATIC_CACHE = 'xin-ol-static-v1';
-const THEME_CACHE = 'xin-ol-theme-v16';
+const THEME_CACHE = 'xin-ol-theme-v17';
 const SHELL_CACHE = 'xin-ol-shell-v1';
 const KEEP_CACHES = new Set([STATIC_CACHE, THEME_CACHE, SHELL_CACHE]);
+const MAX_STATIC_ENTRIES = 140;
 
+// Only precache unversioned static PWA icons/manifest; versioned /__theme/*.{css,js}?v=<hash>
+// are cached on-demand by route (avoiding double 760KB downloads and skipping IDE bundles on /project)
 const PRECACHE_URLS = [
-  '/__theme/skin.css',
-  '/__theme/skin.js',
-  '/__theme/ai-history.js',
   '/__theme/manifest.json',
   '/__theme/icon.svg'
 ];
+
+let staticWriteCounter = 0;
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -68,6 +70,17 @@ async function pruneStaleThemeVersions(cache, pathname, currentHref) {
   } catch (_) {}
 }
 
+async function trimStaticCacheIfNeeded(cache) {
+  try {
+    const keys = await cache.keys();
+    const excess = keys.length - MAX_STATIC_ENTRIES;
+    if (excess <= 16) return;
+    for (let i = 0; i < excess; i++) {
+      await cache.delete(keys[i]);
+    }
+  } catch (_) {}
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
@@ -79,9 +92,6 @@ self.addEventListener('fetch', (event) => {
   const forceReload = req.cache === 'reload' || req.cache === 'no-store';
 
   // 1. Theme & Workbench assets (/__theme/*):
-  //    - Versioned (?v=<sha256_8>): 0ms Cache-First hit on weak-network iPad! When Nginx bumps ?v=<new_hash>,
-  //      cache misses automatically, fetches the new immutable build once, and prunes old ?v= entries.
-  //    - Unversioned (manifest.json / icon.svg): fast Network-First with 2s offline fallback.
   if (url.pathname.startsWith('/__theme/')) {
     event.respondWith((async () => {
       const cache = await caches.open(THEME_CACHE);
@@ -114,7 +124,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1b. Patched Visual Editor bundle (/js/9719-*): Stale-While-Revalidate (0ms weak-net startup + HTTP disk-cache bypass!)
+  // 1b. Patched Visual Editor bundle (/js/9719-*): Stale-While-Revalidate
   if (url.pathname.startsWith('/js/9719-')) {
     event.respondWith((async () => {
       const cache = await caches.open(THEME_CACHE);
@@ -122,17 +132,23 @@ self.addEventListener('fetch', (event) => {
       if (forceReload) {
         try {
           const fresh = await fetch(netReq);
-          if (fresh && fresh.ok) cache.put(req, fresh.clone());
+          if (fresh && fresh.ok) {
+            cache.put(req, fresh.clone());
+            pruneStaleThemeVersions(cache, url.pathname, req.url);
+          }
           return fresh;
         } catch (err) {
-          const fallback = await cache.match(req);
+          const fallback = (await cache.match(req)) || (await cache.match(req, { ignoreSearch: true }));
           if (fallback) return fallback;
           throw err;
         }
       }
       const cached = await cache.match(req);
       const netPromise = fetch(netReq).then((fresh) => {
-        if (fresh && fresh.ok) cache.put(req, fresh.clone());
+        if (fresh && fresh.ok) {
+          cache.put(req, fresh.clone());
+          pruneStaleThemeVersions(cache, url.pathname, req.url);
+        }
         return fresh;
       }).catch(() => null);
       return cached || (await netPromise) || new Response('', { status: 504 });
@@ -140,8 +156,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 2. Immutable hashed static bundles (/js/*, /stylesheets/*, /fonts/*, /img/*):
-  //    Cache-First so weak iPad Wi-Fi / cellular loads 15MB+ Overleaf engine in 0ms from local disk!
+  // 2. Immutable hashed static bundles (/js/*, /stylesheets/*, /fonts/*, /img/*) with bounded LRU cap:
   if (/^\/(js|stylesheets|fonts|img)\//.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(STATIC_CACHE);
@@ -150,14 +165,18 @@ self.addEventListener('fetch', (event) => {
         if (cached) return cached;
       }
       const fresh = await fetch(req);
-      if (fresh && fresh.ok) cache.put(req, fresh.clone());
+      if (fresh && fresh.ok) {
+        cache.put(req, fresh.clone());
+        if (++staticWriteCounter % 20 === 0) {
+          trimStaticCacheIfNeeded(cache);
+        }
+      }
       return fresh;
     })());
     return;
   }
 
   // 3. HTML Shell Navigation (/project and /project/<24-hex>):
-  //    Network-First with 4.5s weak-net timeout -> falls back to cached shell if completely offline
   if (req.mode === 'navigate' && /^\/project(\/[a-f0-9]{24})?\/?$/i.test(url.pathname)) {
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
@@ -167,7 +186,7 @@ self.addEventListener('fetch', (event) => {
           cache.put(url.pathname, fresh.clone());
         }
         return fresh;
-      } catch (err) {
+      } catch (_) {
         const cached = await cache.match(url.pathname);
         if (cached) return cached;
         return fetch(req);

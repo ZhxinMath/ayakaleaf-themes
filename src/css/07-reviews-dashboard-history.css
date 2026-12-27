@@ -301,6 +301,7 @@ html[data-xin-skin] .review-panel-entry-time[data-xin-fmt]::after {
   white-space: nowrap !important;
 }
 
+/* @xin-core-start */
 /* ==========================================================================
    8. /project Dashboard Polish: Single-Line Tag Counts, Solo-User Columns & Footer
    ========================================================================== */
@@ -669,6 +670,7 @@ html[data-xin-skin] .project-ds-nav-content > .site-footer,
 html[data-xin-skin] .project-ds-nav-page footer.site-footer {
   display: none !important;
 }
+/* @xin-core-end */
 
 /* ==========================================================================
    9. Solo-Workbench Decluttering, File-Tree Paper-and-Ink Micro-Badges & Mobile Safe Viewport
@@ -1161,6 +1163,7 @@ html[data-xin-skin][data-xin-mode="dark"][data-xin-pdf-paper="1"] .pdfViewer .pa
   mix-blend-mode: normal !important;
 }
 
+/* @xin-core-start */
 /* ==========================================================================
    Shared Modal UI Primitives & Academic LaTeX Template Hub
    ========================================================================== */
@@ -1635,3 +1638,4 @@ html[data-xin-mode="dark"] #xin-tpl-nav-btn {
   background: var(--xs-accent-soft, rgba(45, 106, 79, 0.12));
   color: var(--xs-accent, #2d6a4f);
 }
+/* @xin-core-end */

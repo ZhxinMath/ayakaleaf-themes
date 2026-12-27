@@ -42,9 +42,6 @@ html[data-xin-skin] [data-assistant-panel] .rail-panel-header-actions button[ari
   display: none !important;
 }
 html[data-xin-skin] [data-assistant-panel] .rail-panel-header {
-  height: 42px !important;
-  min-height: 42px !important;
-  padding: 0 12px !important;
   background-color: var(--xs-side) !important;
   border-bottom: 1px solid var(--xs-border) !important;
   display: flex !important;

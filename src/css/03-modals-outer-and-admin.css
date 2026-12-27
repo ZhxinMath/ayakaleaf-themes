@@ -1,3 +1,4 @@
+/* @xin-core-start */
 /* === 28. 顶部菜单栏下拉弹窗精修（左对齐 + 去白块 + 柔和高亮 + 8 套皮肤联动） === */
 html[data-xin-skin] .dropdown-menu,
 html[data-xin-skin] .ide-redesign-toolbar .dropdown-menu,
@@ -160,6 +161,7 @@ html[data-xin-skin] [role="menu"] kbd {
   margin-left: auto !important;
   opacity: 0.78 !important;
 }
+/* @xin-core-end */
 
 /* === 29. PDF / 图片文件预览交互缩放与全屏灯箱（Zoom / Pan / Lightbox） === */
 .file-view-pdf canvas.pdf-page,
@@ -304,6 +306,7 @@ html[data-xin-skin] [role="menu"] kbd {
   pointer-events: none !important;
 }
 
+/* @xin-core-start */
 /* === 30. 设置弹窗极简学术美学重构（Apple / Linear 质感，全 8 套皮肤联动） === */
 html[data-xin-skin] .modal-content {
   border-radius: 14px !important;
@@ -1219,3 +1222,4 @@ html[data-xin-skin] .admin-panel-table-wrapper .admin-panel-muted {
   color: var(--xs-muted) !important;
   font-size: 12px !important;
 }
+/* @xin-core-end */

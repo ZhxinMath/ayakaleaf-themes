@@ -12,66 +12,22 @@
     const JUMP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.8"/><line x1="8" y1="1.5" x2="8" y2="3.5"/><line x1="8" y1="12.5" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="3.5" y2="8"/><line x1="12.5" y1="8" x2="14.5" y2="8"/></svg>';
     const AIFIX_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.3 3.2L12.5 6.5 9.3 7.8 8 11 6.7 7.8 3.5 6.5 6.7 5.2 8 2z"/><path d="M12.8 11l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/></svg>';
 
-    function getFiber(el) {
-      if (!el) return null;
-      for (const k in el) {
-        if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) return el[k];
-      }
-      return null;
-    }
-
-    function getMainCmView() {
-      const cmContent = document.querySelector('[data-panel-id="ide-redesign-editor-panel"] .cm-editor .cm-content')
-        || document.querySelector('.ide-redesign-editor-content .cm-editor .cm-content')
-        || document.querySelector('.cm-editor .cm-content');
-      return cmContent && cmContent.cmView && cmContent.cmView.view ? cmContent.cmView.view : null;
-    }
+    const ck = () => window.__xinCoreKit;
+    const getFiber = (el) => (ck() && ck().getFiber ? ck().getFiber(el) : null);
+    const getMainCmView = () =>
+      ck() && ck().getMainCmView
+        ? ck().getMainCmView()
+        : (document.querySelector('.cm-editor .cm-content')?.cmView?.view || null);
 
     function findProjectDocByPath(filePath) {
       if (!filePath) return null;
       const normTarget = filePath.replace(/^\.?\//, '').trim();
       const baseTarget = normTarget.split('/').pop();
-      const flatten = (folder, prefix = '') => {
-        const out = [];
-        for (const d of (folder.docs || [])) {
-          if (d && d._id && d.name) out.push({ id: d._id, name: d.name, path: prefix + d.name });
-        }
-        for (const sub of (folder.folders || [])) {
-          if (sub && sub.name) out.push(...flatten(sub, `${prefix}${sub.name}/`));
-        }
-        return out;
-      };
-      const anchors = [
-        document.querySelector('.ide-redesign-editor-container'),
-        document.querySelector('.ide-redesign-main'),
-      ].filter(Boolean);
-      for (const el of anchors) {
-        let f = getFiber(el);
-        let depth = 0;
-        while (f && depth < 120) {
-          const mp = f.memoizedProps;
-          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
-            const docs = flatten(mp.value.fileTreeData);
-            return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
-          }
-          let h = f.memoizedState;
-          let s = 0;
-          while (h && s < 25) {
-            const v = h.memoizedState;
-            if (v && typeof v === 'object') {
-              const treeObj = (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) ? v.fileTreeData
-                : ((Array.isArray(v.docs) && Array.isArray(v.folders)) ? v : null);
-              if (treeObj) {
-                const docs = flatten(treeObj);
-                return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
-              }
-            }
-            h = h.next;
-            s++;
-          }
-          f = f.return;
-          depth++;
-        }
+      const kit = ck();
+      if (kit && typeof kit.getProjectTreeContext === 'function') {
+        const ctx = kit.getProjectTreeContext();
+        const docs = (ctx && ctx.docs) || [];
+        return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
       }
       return null;
     }
@@ -117,27 +73,14 @@
       if (!nativeBtn || nativeBtn.disabled) {
         const docHit = findProjectDocByPath(loc.file);
         if (docHit) {
-          const anchors = [
-            document.querySelector('.ide-redesign-editor-container'),
-            document.querySelector('.ide-redesign-main'),
-          ].filter(Boolean);
+          const kit = ck();
+          const ctx = kit && typeof kit.getProjectTreeContext === 'function' ? kit.getProjectTreeContext() : null;
           let opened = false;
-          for (const el of anchors) {
-            let f = getFiber(el);
-            let depth = 0;
-            while (f && depth < 120) {
-              const v = f.memoizedProps && f.memoizedProps.value;
-              if (v && typeof v.openDoc === 'function') {
-                try {
-                  v.openDoc({ _id: docHit.id, id: docHit.id, name: docHit.name });
-                  opened = true;
-                  break;
-                } catch (_) {}
-              }
-              f = f.return;
-              depth++;
-            }
-            if (opened) break;
+          if (ctx && typeof ctx.openDocFn === 'function') {
+            try {
+              ctx.openDocFn({ _id: docHit.id, id: docHit.id, name: docHit.name });
+              opened = true;
+            } catch (_) {}
           }
           if (opened) {
             setTimeout(scrollLine, 380);

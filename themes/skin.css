@@ -67,14 +67,9 @@ html[data-xin-mode="dark"] {
 .pdf-toolbar .btn { white-space: nowrap !important; }
 .review-mode-switcher-toggle-button { width: auto !important; min-width: max-content !important; padding-left: 10px !important; padding-right: 10px !important; gap: 5px !important; }
 .review-mode-switcher-toggle-label { max-width: none !important; overflow: visible !important; }
-.rail-panel-header { padding: 5px 6px !important; gap: 4px !important; }
-.rail-panel-header h2, .rail-panel-header .rail-panel-header-title { white-space: nowrap !important; flex-shrink: 0 !important; font-size: 13px !important; }
-.rail-panel-header-actions { gap: 0 !important; flex-shrink: 1 !important; }
-.rail-panel-header-actions button, .rail-panel-header-actions .btn { padding: 2px !important; min-width: 22px !important; width: 24px !important; }
 
 html[data-xin-compact="true"] .ide-redesign-toolbar { height: 36px !important; min-height: 36px !important; }
 html[data-xin-compact="true"] .toolbar-header, html[data-xin-compact="true"] .pdf-toolbar { min-height: 34px !important; }
-html[data-xin-fontsize] .cm-editor, html[data-xin-fontsize] .cm-content, html[data-xin-fontsize] .cm-line, html[data-xin-fontsize] .cm-gutters { font-size: var(--xin-code-size) !important; }
 
 html[data-xin-skin], html[data-xin-skin] [data-theme] {
   --bg-light-primary: var(--xs-bg) !important; --bg-light-secondary: var(--xs-side) !important; --bg-light-tertiary: var(--xs-bar) !important;
@@ -119,12 +114,8 @@ html[data-xin-skin] .rail-tabs, html[data-xin-skin] .ide-react-rail { background
 html[data-xin-skin] ul.file-tree-list .entity-icon, html[data-xin-skin] ul.file-tree-list .material-symbols, html[data-xin-skin] ul.file-tree-list svg { opacity: 0.55 !important; }
 html[data-xin-skin] ul.file-tree-list li.selected > .entity { background-color: var(--xs-accent-soft) !important; border-radius: 6px !important; margin-left: 4px !important; margin-right: 4px !important; }
 html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name { color: var(--xs-accent) !important; font-weight: 600 !important; }
-
-html[data-xin-skin] .horizontal-resize-handle { background-color: transparent !important; width: 5px !important; box-shadow: inset 1px 0 0 var(--xs-border) !important; }
-html[data-xin-skin] .horizontal-resize-handle:hover { box-shadow: inset 2px 0 0 var(--xs-accent) !important; }
-html[data-xin-skin] .horizontal-resize-handle::before, html[data-xin-skin] .horizontal-resize-handle::after,
-html[data-xin-skin] .vertical-resize-handle::before, html[data-xin-skin] .vertical-resize-handle::after { display: none !important; background-image: none !important; }
-html[data-xin-skin] .vertical-resize-handle { background-color: transparent !important; height: 5px !important; box-shadow: inset 0 1px 0 var(--xs-border) !important; }
+html[data-xin-skin] .horizontal-resize-handle::after,
+html[data-xin-skin] .vertical-resize-handle::after { display: none !important; background-image: none !important; }
 
 html[data-xin-skin] .cm-editor, html[data-xin-skin] .cm-scroller, html[data-xin-skin] .cm-content, html[data-xin-skin] .cm-line {
   background-color: var(--xs-bg) !important; color: var(--xs-text) !important;
@@ -880,9 +871,6 @@ html[data-xin-skin] [data-assistant-panel] .rail-panel-header-actions button[ari
   display: none !important;
 }
 html[data-xin-skin] [data-assistant-panel] .rail-panel-header {
-  height: 42px !important;
-  min-height: 42px !important;
-  padding: 0 12px !important;
   background-color: var(--xs-side) !important;
   border-bottom: 1px solid var(--xs-border) !important;
   display: flex !important;

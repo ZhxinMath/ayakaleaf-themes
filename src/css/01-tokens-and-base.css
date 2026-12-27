@@ -1,3 +1,4 @@
+/* @xin-core-start */
 /* Overleaf / Ayakaleaf Pro 6.3.4 Curated Eye-Care Skin Engine (8 Themes: 4 Light + 4 Dark) */
 /* ==========================================================================
    0. UNIFIED DESIGN TOKENS (Single Source of Truth: Surfaces, Text, Status)
@@ -59,6 +60,7 @@ html[data-xin-mode="dark"] {
   --xs-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.56);
 }
 /* === END DESIGN TOKENS === */
+/* @xin-core-end */
 .review-mode-switcher-toggle-button,
 .review-mode-switcher-toggle-label,
 .ide-redesign-toolbar .menu-bar-toggle,
@@ -67,15 +69,11 @@ html[data-xin-mode="dark"] {
 .pdf-toolbar .btn { white-space: nowrap !important; }
 .review-mode-switcher-toggle-button { width: auto !important; min-width: max-content !important; padding-left: 10px !important; padding-right: 10px !important; gap: 5px !important; }
 .review-mode-switcher-toggle-label { max-width: none !important; overflow: visible !important; }
-.rail-panel-header { padding: 5px 6px !important; gap: 4px !important; }
-.rail-panel-header h2, .rail-panel-header .rail-panel-header-title { white-space: nowrap !important; flex-shrink: 0 !important; font-size: 13px !important; }
-.rail-panel-header-actions { gap: 0 !important; flex-shrink: 1 !important; }
-.rail-panel-header-actions button, .rail-panel-header-actions .btn { padding: 2px !important; min-width: 22px !important; width: 24px !important; }
 
 html[data-xin-compact="true"] .ide-redesign-toolbar { height: 36px !important; min-height: 36px !important; }
 html[data-xin-compact="true"] .toolbar-header, html[data-xin-compact="true"] .pdf-toolbar { min-height: 34px !important; }
-html[data-xin-fontsize] .cm-editor, html[data-xin-fontsize] .cm-content, html[data-xin-fontsize] .cm-line, html[data-xin-fontsize] .cm-gutters { font-size: var(--xin-code-size) !important; }
 
+/* @xin-core-start */
 html[data-xin-skin], html[data-xin-skin] [data-theme] {
   --bg-light-primary: var(--xs-bg) !important; --bg-light-secondary: var(--xs-side) !important; --bg-light-tertiary: var(--xs-bar) !important;
   --bg-dark-primary: var(--xs-bg) !important; --bg-dark-secondary: var(--xs-side) !important; --bg-dark-tertiary: var(--xs-bar) !important;
@@ -100,6 +98,7 @@ html[data-xin-skin], html[data-xin-skin] [data-theme] {
   --bg-accent-01: var(--xs-accent) !important; --bg-accent-02: var(--xs-accent-hover) !important; --btn-primary-background: var(--xs-accent) !important;
   --navbar-primary-bg: var(--xs-accent) !important; --navbar-primary-hover-bg: var(--xs-accent-hover) !important; --toolbar-btn-active-bg-color: var(--xs-accent) !important;
 }
+/* @xin-core-end */
 
 html[data-xin-skin] .ide-redesign-toolbar, html[data-xin-skin] .editor-tabs-container, html[data-xin-skin] .editor-tabs-row,
 html[data-xin-skin] .ol-cm-toolbar, html[data-xin-skin] .toolbar-editor, html[data-xin-skin] .pdf-toolbar {
@@ -119,12 +118,8 @@ html[data-xin-skin] .rail-tabs, html[data-xin-skin] .ide-react-rail { background
 html[data-xin-skin] ul.file-tree-list .entity-icon, html[data-xin-skin] ul.file-tree-list .material-symbols, html[data-xin-skin] ul.file-tree-list svg { opacity: 0.55 !important; }
 html[data-xin-skin] ul.file-tree-list li.selected > .entity { background-color: var(--xs-accent-soft) !important; border-radius: 6px !important; margin-left: 4px !important; margin-right: 4px !important; }
 html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name { color: var(--xs-accent) !important; font-weight: 600 !important; }
-
-html[data-xin-skin] .horizontal-resize-handle { background-color: transparent !important; width: 5px !important; box-shadow: inset 1px 0 0 var(--xs-border) !important; }
-html[data-xin-skin] .horizontal-resize-handle:hover { box-shadow: inset 2px 0 0 var(--xs-accent) !important; }
-html[data-xin-skin] .horizontal-resize-handle::before, html[data-xin-skin] .horizontal-resize-handle::after,
-html[data-xin-skin] .vertical-resize-handle::before, html[data-xin-skin] .vertical-resize-handle::after { display: none !important; background-image: none !important; }
-html[data-xin-skin] .vertical-resize-handle { background-color: transparent !important; height: 5px !important; box-shadow: inset 0 1px 0 var(--xs-border) !important; }
+html[data-xin-skin] .horizontal-resize-handle::after,
+html[data-xin-skin] .vertical-resize-handle::after { display: none !important; background-image: none !important; }
 
 html[data-xin-skin] .cm-editor, html[data-xin-skin] .cm-scroller, html[data-xin-skin] .cm-content, html[data-xin-skin] .cm-line {
   background-color: var(--xs-bg) !important; color: var(--xs-text) !important;
@@ -145,6 +140,7 @@ html[data-xin-skin] .cm-editor .tok-string { color: var(--xs-tok-str) !important
 html[data-xin-skin] .cm-editor .tok-comment { color: var(--xs-tok-com) !important; }
 html[data-xin-skin] .cm-editor .tok-punctuation { color: var(--xs-muted) !important; }
 
+/* @xin-core-start */
 html[data-xin-mode="light"], html[data-xin-mode="light"] body, html[data-xin-mode="light"] .cm-scroller, html[data-xin-mode="light"] .pdfjs-viewer { color-scheme: light !important; scrollbar-color: var(--xs-border) transparent !important; scrollbar-width: thin !important; }
 html[data-xin-mode="dark"], html[data-xin-mode="dark"] body, html[data-xin-mode="dark"] .cm-scroller, html[data-xin-mode="dark"] .pdfjs-viewer { color-scheme: dark !important; scrollbar-color: rgba(255,255,255,0.22) transparent !important; scrollbar-width: thin !important; }
 html[data-xin-skin] *::-webkit-scrollbar { width: 7px !important; height: 7px !important; }
@@ -184,6 +180,7 @@ html[data-xin-pdf="dark"] .pdfjs-viewer .page { filter: invert(84%) hue-rotate(1
 #xin-skin-panel .xs-slider-row input[type="range"] { flex: 1; cursor: pointer; accent-color: var(--xs-accent); }
 #xin-skin-panel .xs-size-val { font-family: monospace; font-size: 11px; min-width: 34px; text-align: right; }
 #xin-skin-panel .xs-switch { display: flex; justify-content: space-between; align-items: center; margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--xs-border); }
+/* @xin-core-end */
 /* === 精致现代按钮精修（重新编译 / 共享 / 代码可视化开关 / 编辑胶囊） === */
 html[data-xin-skin] .compile-button-group {
   border-radius: 7px !important;
@@ -434,6 +431,7 @@ html[data-xin-skin] .file-tree-outline-panel-group [class*="outline"] button {
   box-shadow: none !important;
 }
 
+/* @xin-core-start */
 /* 右下角「🎨 皮肤」按钮略微上移，避开 PDF 底部横向滚动条 */
 #xin-skin-fab {
   bottom: 24px !important;
@@ -491,6 +489,7 @@ html[data-xin-fontsize] .cm-gutters {
   font-size: 11.5px;
   cursor: pointer;
 }
+/* @xin-core-end */
 /* === 16. 彻底消除分隔条白缝 + 自动隐藏 < 按钮 + 底部 ⚙ 与「文件大纲」水平对齐 === */
 html[data-xin-skin] .ide-redesign-main,
 html[data-xin-skin] .ide-react-main {
@@ -627,6 +626,7 @@ html[data-xin-skin] .editor-tabs-row .active,
 html[data-xin-skin] ul.file-tree-list li.selected > .entity .entity-name {
   font-weight: 500 !important;
 }
+/* @xin-core-start */
 /* === 18. 方案 B 字体体系：UI 与正文英文=Inter，代码/文件名/数字/快捷键=DM Mono，中文统一微软雅黑/苹方 === */
 html[data-xin-skin] {
   --xin-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -687,6 +687,7 @@ html[data-xin-skin] .hotkeys-modal .combination {
   font-family: var(--xin-mono) !important;
   font-size: 13px !important;
 }
+/* @xin-core-end */
 
 /* === 19. 精准复刻样机文件标签页 (.editor-file-tab.tab-selected .editor-file-tab-content) === */
 html[data-xin-skin] .editor-file-tab,
@@ -753,6 +754,7 @@ html[data-xin-skin] .compile-button-group .compile-dropdown-toggle svg {
 
 /* 多标签页右边缘柔和渐隐由 [data-xin-ov] 按实际溢出动态挂载，默认不常驻开启 alpha mask FBO 以避免移动端合成开销 */
 
+/* @xin-core-start */
 /* 皮肤面板细节：复选框跟随主题色 + 名称与色点间距 */
 #xin-skin-panel #xs-compact {
   accent-color: var(--xs-accent) !important;
@@ -760,6 +762,7 @@ html[data-xin-skin] .compile-button-group .compile-dropdown-toggle svg {
 #xin-skin-panel .xs-swatches {
   margin-left: 6px !important;
 }
+/* @xin-core-end */
 
 /* === 22. 短文件隐藏多余滚动条（收紧 scrollPastEnd 底部大空白 + 悬停柔和显现滚动条） === */
 html[data-xin-skin] .cm-content {
@@ -799,6 +802,7 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
   color: var(--xs-on-accent) !important;
   opacity: 0.92 !important;
 }
+/* @xin-core-start */
 /* === 24. 将「🎨 皮肤」与「🕘 AI 历史」原生停靠至顶部栏右侧，彻底不遮挡 AI 发送键与 PDF === */
 .xin-topbar-tools {
   display: inline-flex !important;
@@ -835,3 +839,4 @@ html[data-xin-mode="dark"] ul.file-tree-list li.selected > .entity svg {
   bottom: auto !important;
   right: 16px !important;
 }
+/* @xin-core-end */

@@ -11,80 +11,23 @@
     card.id = 'xin-hover-peek';
     document.body.appendChild(card);
 
-    function esc(s) {
-      return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function getFiberFromEl(el) {
-      if (!el) return null;
-      const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$') || x.startsWith('__reactInternalInstance$'));
-      return k ? el[k] : null;
-    }
+    const ck = () => window.__xinCoreKit;
+    const esc = (s) => (ck() && ck().esc ? ck().esc(s) : String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+    const getFiberFromEl = (el) => (ck() && ck().getFiber ? ck().getFiber(el) : null);
 
     function collectProjectTextDocs() {
-      const flatten = (folder, prefix = '', out = []) => {
-        if (!folder) return out;
-        (folder.docs || []).forEach((d) => {
-          const id = d._id || d.id;
-          const name = d.name || '';
-          if (id && name && /\.(tex|bib|bbl)$/i.test(name)) {
-            out.push({ id, name, path: prefix ? `${prefix}/${name}` : name });
-          }
-        });
-        (folder.folders || []).forEach((sub) => {
-          if (sub && sub.name) flatten(sub, prefix ? `${prefix}/${sub.name}` : sub.name, out);
-        });
-        return out;
-      };
-      const anchors = [
-        document.querySelector('.ide-redesign-editor-container'),
-        document.querySelector('.ide-redesign-main'),
-        document.querySelector('.file-tree'),
-      ].filter(Boolean);
-      for (const el of anchors) {
-        let f = getFiberFromEl(el);
-        let depth = 0;
-        while (f && depth < 130) {
-          const mp = f.memoizedProps;
-          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
-            return flatten(mp.value.fileTreeData);
-          }
-          let h = f.memoizedState;
-          let s = 0;
-          while (h && s < 25) {
-            const v = h.memoizedState;
-            if (v && typeof v === 'object') {
-              if (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) return flatten(v.fileTreeData);
-              if (Array.isArray(v.docs) && Array.isArray(v.folders)) return flatten(v);
-            }
-            h = h.next;
-            s++;
-          }
-          f = f.return;
-          depth++;
+      const kit = ck();
+      if (kit && typeof kit.getProjectTreeContext === 'function') {
+        const ctx = kit.getProjectTreeContext();
+        if (ctx && Array.isArray(ctx.docs) && ctx.docs.length) {
+          return ctx.docs.filter((d) => /\.(tex|bib|bbl)$/i.test(d.name || ''));
         }
       }
       return [];
     }
 
-    function readBalancedBraces(str, openBraceIdx) {
-      if (str[openBraceIdx] !== '{') return null;
-      let depth = 0;
-      for (let i = openBraceIdx; i < str.length; i++) {
-        const ch = str[i];
-        if (ch === '\\') { i++; continue; }
-        if (ch === '{') depth++;
-        else if (ch === '}') {
-          depth--;
-          if (depth === 0) return { content: str.slice(openBraceIdx + 1, i), endIdx: i };
-        }
-      }
-      return { content: str.slice(openBraceIdx + 1), endIdx: str.length - 1 };
-    }
+    const readBalancedBraces = (str, openBraceIdx) =>
+      ck() && ck().readBalancedBraces ? ck().readBalancedBraces(str, openBraceIdx) : null;
 
     function stripLineComments(raw) {
       return raw.split('\n').map((ln) => {

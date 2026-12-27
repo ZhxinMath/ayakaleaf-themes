@@ -368,6 +368,7 @@ html[data-xin-zen] #xin-tabs-mathbar-btn {
   }
 }
 
+/* @xin-core-start */
 /* 外部页面（/project 项目列表 & /user/settings 账户设置）在平板与手机上的响应式优化 */
 html[data-xin-skin] table.project-dash-table thead th,
 html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
@@ -390,6 +391,7 @@ html[data-xin-skin] table.project-dash-table tbody td:not(:first-child) {
     margin-top: 8px !important;
   }
 }
+/* @xin-core-end */
 
 /* 彻底隐藏未聚焦时的无障碍「跳到内容」链接与顶栏残余的 2px Overleaf 绿标残影 (.toolbar-ol-logo) */
 html[data-xin-skin] .toolbar-ol-logo {
@@ -1295,6 +1297,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
   }
 }
 
+/* @xin-core-start */
 @media (max-width: 767.98px) {
   html[data-xin-skin] #xin-skin-panel,
   html[data-xin-skin] #xin-skin-panel.docked-top,
@@ -1310,6 +1313,7 @@ html[data-xin-skin] #xin-latex-kb-bar div::-webkit-scrollbar {
     box-sizing: border-box !important;
   }
 }
+/* @xin-core-end */
 
 /* 5. Zen 专注全屏高优先级收尾覆盖（确保标签栏、格式化工具条与移动端底栏在 Zen 下 100% 隐藏） */
 html[data-xin-skin][data-xin-zen] .editor-tabs-container,

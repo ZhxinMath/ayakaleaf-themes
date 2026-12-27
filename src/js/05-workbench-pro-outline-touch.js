@@ -423,7 +423,7 @@
     return `<code>${esc(cleanTex)}</code>`;
   }
 
-  window.__xinCoreKit = {
+  window.__xinCoreKit = Object.assign(window.__xinCoreKit || {}, {
     esc,
     getCsrfToken,
     showToast,
@@ -436,7 +436,7 @@
     getActiveDocInfo,
     normalizeRelPath,
     renderTexToHtml
-  };
+  });
 
 
   // --- Multi-File Editor Tab Bar Wheel Horizontal Scroll, Overflow Edge Mask & Smooth Auto-Center ---
@@ -2685,7 +2685,7 @@
     }
     const box = document.getElementById('xin-outline-pro');
     const panel = box && box.parentElement;
-    return Boolean(panel && panel.offsetParent !== null && panel.offsetHeight > 42);
+    return Boolean(box && box.offsetParent !== null && panel && panel.offsetParent !== null && panel.offsetHeight > 42);
   }
 
   function syncActiveOutlineCursorHighlight(sections, mode = 'cursor') {
@@ -2747,20 +2747,20 @@
   let cachedParsedSections = [];
   let lastOutlineTrackMode = 'cursor';
   let lastSeenCursorHead = -1;
+  let outlineDeferredDirty = false;
 
   function refreshAcademicOutlinePro(force) {
     const box = ensureOutlineProContainer();
     if (!box) return;
 
-    const root = document.documentElement;
-    const isMobileFiles =
-      root.getAttribute('data-xin-mobile') === '1' &&
-      root.getAttribute('data-xin-mtab') === 'files';
-
-    // On desktop, skip work if the outline panel is collapsed
-    if (!isMobileFiles) {
-      const panel = box.parentElement;
-      if (!panel || panel.offsetHeight <= 42) return;
+    // Lazy skip full-document string allocation & regex tree parsing whenever outline is hidden/collapsed or on another mobile tab
+    if (!isOutlineProVisible()) {
+      outlineDeferredDirty = true;
+      return;
+    }
+    if (outlineDeferredDirty) {
+      outlineDeferredDirty = false;
+      force = true;
     }
 
     const activeDoc = getActiveDocInfo();
@@ -3556,6 +3556,13 @@
       },
       { capture: true, passive: true }
     );
+
+    const mtabMo = new MutationObserver(() => {
+      if (isOutlineProVisible()) {
+        requestAnimationFrame(() => refreshAcademicOutlinePro(false));
+      }
+    });
+    mtabMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xin-mtab', 'data-xin-mobile'] });
 
     setInterval(() => {
       if (document.hidden || performance.now() - lastEditorTypingTs < 3500) return;

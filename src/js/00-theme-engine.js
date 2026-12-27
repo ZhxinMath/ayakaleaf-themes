@@ -1,7 +1,7 @@
 (function () {
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
-  const VE_CHUNK_VER = 'v=xin7';
+  const VE_CHUNK_VER = 'v=xin8';
   // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
   // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
   try {
@@ -256,6 +256,48 @@
     };
   })();
   window.__xinDomBus = __xinDomBus;
+
+  // Shared Core Capability Bridge (initialized in Module 00 so all core & private modules share 1 Fiber/DOM toolkit)
+  const __baseEsc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  const __baseIsZh = () => {
+    const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+    const lang = ((m && m.getAttribute('content')) || document.documentElement.getAttribute('lang') || '').toLowerCase();
+    return lang.startsWith('zh');
+  };
+  const __baseGetCsrf = () => document.querySelector('meta[name="ol-csrfToken"]')?.getAttribute('content') || '';
+  const __baseGetFiber = (el) => {
+    if (!el) return null;
+    for (const k in el) {
+      if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) return el[k];
+    }
+    return null;
+  };
+  const __baseReadBalancedBraces = (str, openBraceIdx) => {
+    if (!str || str[openBraceIdx] !== '{') return null;
+    let depth = 0;
+    for (let i = openBraceIdx; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '\\') { i++; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) return { content: str.slice(openBraceIdx + 1, i), endIdx: i };
+      }
+    }
+    return { content: str.slice(openBraceIdx + 1), endIdx: str.length - 1 };
+  };
+  window.__xinCoreKit = Object.assign(window.__xinCoreKit || {}, {
+    esc: __baseEsc,
+    isZhLocale: __baseIsZh,
+    getCsrfToken: __baseGetCsrf,
+    getFiber: __baseGetFiber,
+    readBalancedBraces: __baseReadBalancedBraces
+  });
 
   const KEYS = {
     skin: 'xin_ol_skin',

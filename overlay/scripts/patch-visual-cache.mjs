@@ -91,7 +91,29 @@ const __XIN_STATS=(window.__xinVisualCacheStats=window.__xinVisualCacheStats||{m
 const __XIN_MC=new Map(),__XIN_MQ=new Map(),__XIN_MET=[null,null],__XIN_PDFC=new Map(),__XIN_SVGC=new Map(),__XIN_IMGC=new Map(),__XIN_HTMLC=new Map(),__XIN_TBL_SNAP=new Map();
 let __XIN_LIVE=0,__XIN_PWT=0,__XIN_PWR=!1,__XIN_LAST_PRE="",__XIN_DB=null;
 const __XIN_IDB_DIRTY_M=new Map(),__XIN_IDB_DIRTY_H=new Map();
-let __XIN_IDB_FT=0;
+let __XIN_IDB_FT=0,__XIN_IDB_WRITES=0;
+
+function __xinTrimIDBStore(db,storeName,maxKeep){
+  if(!db||!db.objectStoreNames.contains(storeName))return;
+  try{
+    const tx=db.transaction(storeName,"readwrite"),st=tx.objectStore(storeName);
+    const cReq=st.count();
+    cReq.onsuccess=()=>{
+      const excess=(cReq.result||0)-maxKeep;
+      if(excess<=200)return;
+      let left=excess;
+      const curReq=st.openKeyCursor();
+      curReq.onsuccess=()=>{
+        const cur=curReq.result;
+        if(cur&&left>0){
+          try{st.delete(cur.primaryKey)}catch{}
+          left--;
+          cur.continue();
+        }
+      };
+    };
+  }catch{}
+}
 
 function __xinPutLRU(map,max,k,v){if(map.has(k))map.delete(k);map.set(k,v);if(map.size>max){const fk=map.keys().next().value;if(void 0!==fk)map.delete(fk)}}
 function __xinTouchLRU(map,k){const v=map.get(k);return void 0!==v&&(map.delete(k),map.set(k,v)),v}
@@ -125,13 +147,33 @@ function __xinFlushMathIDB(){
       const stH=tx.objectStore("html");
       for(let i=0;i<batchH.length;i++)stH.put(batchH[i]);
     }
+    __XIN_IDB_WRITES+=batchM.length+batchH.length;
+    if(__XIN_IDB_WRITES>=80){
+      __XIN_IDB_WRITES=0;
+      const dbRef=__XIN_DB;
+      window.setTimeout(()=>{
+        __xinTrimIDBStore(dbRef,"math",3500);
+        __xinTrimIDBStore(dbRef,"html",2500);
+      },400);
+    }
   }catch{}
+}
+function __xinScheduleIDBFlush(){
+  if(__XIN_IDB_FT)window.clearTimeout(__XIN_IDB_FT);
+  __XIN_IDB_FT=window.setTimeout(()=>{
+    __XIN_IDB_FT=0;
+    if("function"==typeof window.requestIdleCallback)window.requestIdleCallback(__xinFlushMathIDB,{timeout:1500});
+    else __xinFlushMathIDB();
+  },2000);
+}
+if("undefined"!=typeof document){
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)__xinFlushMathIDB()});
 }
 function __xinQueueHtmlIDB(ck,htmlStr){
   if(!__XIN_DB||!htmlStr||__xinHasMathErr(htmlStr))return;
   try{
     __XIN_IDB_DIRTY_H.set(ck,{k:ck,s:htmlStr,t:Date.now()});
-    if(!__XIN_IDB_FT)__XIN_IDB_FT=window.setTimeout(__xinFlushMathIDB,1500);
+    __xinScheduleIDBFlush();
   }catch{}
 }
 function __xinHasMathErr(x){
@@ -154,7 +196,7 @@ function __xinQueueMathIDB(ck,svgNode,h){
   if(!__XIN_DB||!svgNode||__xinHasMathErr(svgNode))return;
   try{
     __XIN_IDB_DIRTY_M.set(ck,{k:ck,s:svgNode.outerHTML,h:h||0,t:Date.now()});
-    if(!__XIN_IDB_FT)__XIN_IDB_FT=window.setTimeout(__xinFlushMathIDB,1500);
+    __xinScheduleIDBFlush();
   }catch{}
 }
 function __xinSavePdfIDB(url,canvasEl,w,h,pw,ph){
@@ -239,6 +281,11 @@ function __xinSavePdfIDB(url,canvasEl,w,h,pw,ph){
             }
           };
         }
+        window.setTimeout(()=>{
+          __xinTrimIDBStore(db,"math",3500);
+          __xinTrimIDBStore(db,"html",2500);
+          __xinTrimIDBStore(db,"pdf",60);
+        },3500);
       }catch{}
     };
   }catch{}

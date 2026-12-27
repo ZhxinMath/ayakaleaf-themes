@@ -6,6 +6,7 @@
   const THREAD_KEY = `xin_ai_thread_${PROJECT_ID}`;
 
   function isZhLocale() {
+    if (window.__xinCoreKit && window.__xinCoreKit.isZhLocale) return window.__xinCoreKit.isZhLocale();
     const metaEl = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
     const lang = ((metaEl && metaEl.getAttribute('content')) || document.documentElement.getAttribute('lang') || '').toLowerCase();
     return lang.startsWith('zh');
@@ -139,6 +140,8 @@
       acceptNode(node) {
         const p = node.parentElement;
         if (!p) return NodeFilter.FILTER_REJECT;
+        // Skip historical turns already translated & frozen for the current thread (90%+ streaming CPU reduction!)
+        if (p.closest('[data-xin-turn-frozen="1"]')) return NodeFilter.FILTER_REJECT;
         // Never touch user/assistant markdown content, code blocks, or inputs
         if (p.closest('.streamdown, code, pre, textarea, input, .katex, .material-symbols-outlined, .material-icons')) {
           return NodeFilter.FILTER_REJECT;
@@ -152,7 +155,7 @@
       if (next && next !== n.nodeValue) n.nodeValue = next;
     }
     root.querySelectorAll('[title], [aria-label]').forEach(el => {
-      if (el.closest('.streamdown, code, pre')) return;
+      if (el.closest('[data-xin-turn-frozen="1"], .streamdown, code, pre')) return;
       for (const attr of ['title', 'aria-label']) {
         const v = el.getAttribute(attr);
         const next = translateAiText(v);
@@ -274,8 +277,9 @@
       return null;
     };
 
-    // Walk tool cards inside steps boxes and upgrade bare tool-name labels using React Fiber key (= toolCallId)
-    panel.querySelectorAll('.rounded.overflow-hidden > div:not(.xin-steps-toggle)').forEach(row => {
+    // Walk tool cards inside NON-FROZEN steps boxes only and upgrade bare tool-name labels using React Fiber key (= toolCallId)
+    panel.querySelectorAll(':not([data-xin-turn-frozen="1"]) > .rounded.overflow-hidden > div:not(.xin-steps-toggle)').forEach(row => {
+      if (row.closest('[data-xin-turn-frozen="1"]')) return;
       let callId = row.dataset.xinCallId || null;
       if (!callId) {
         let f = getFiberFromEl(row);
@@ -391,6 +395,7 @@
     return 'th_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
   }
   function getCsrf() {
+    if (window.__xinCoreKit && window.__xinCoreKit.getCsrfToken) return window.__xinCoreKit.getCsrfToken();
     const el = document.querySelector('meta[name="ol-csrfToken"]');
     return el ? el.getAttribute('content') || '' : '';
   }
@@ -402,6 +407,7 @@
   // Locate the live @ai-sdk/react Chat instance via React Fiber so we can
   // natively hydrate / clear the AI Assistant chat panel UI.
   function getFiberFromEl(el) {
+    if (window.__xinCoreKit && window.__xinCoreKit.getFiber) return window.__xinCoreKit.getFiber(el);
     if (!el) return null;
     for (const k in el) {
       if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) {
@@ -885,9 +891,18 @@
       const scrollBox = panel.querySelector('.overflow-auto');
       if (!scrollBox) return;
       const zh = isZhLocale();
-      Array.from(scrollBox.children).forEach(turnEl => {
+      const turns = Array.from(scrollBox.children);
+      turns.forEach((turnEl, turnIdx) => {
         if (!turnEl || turnEl.nodeType !== 1) return;
         if (turnEl.classList.contains('mt-auto')) return; // StarterPrompts
+        const isFrozenForCurrent =
+          turnEl.getAttribute('data-xin-turn-frozen') === '1' &&
+          turnEl.getAttribute('data-xin-frozen-tid') === currentThreadId;
+        if (isFrozenForCurrent && turnIdx < turns.length - 2) return;
+        if (turnEl.getAttribute('data-xin-frozen-tid') && turnEl.getAttribute('data-xin-frozen-tid') !== currentThreadId) {
+          turnEl.removeAttribute('data-xin-turn-frozen');
+          turnEl.removeAttribute('data-xin-frozen-tid');
+        }
 
         // 1. UserMessage: show attached selection file + line chip (click to preview selected text)
         const userBubble = turnEl.querySelector('.align-self-end');
@@ -976,6 +991,15 @@
         bar.appendChild(btn);
         turnEl.appendChild(bar);
       });
+      // Freeze settled historical turns (all turns before the active last 2 turns that have no running spinner or pending edit proposal)
+      for (let i = 0; i < turns.length - 2; i++) {
+        const tEl = turns[i];
+        if (!tEl || tEl.nodeType !== 1 || tEl.classList.contains('mt-auto')) continue;
+        if (tEl.getAttribute('data-xin-turn-frozen') === '1' && tEl.getAttribute('data-xin-frozen-tid') === currentThreadId) continue;
+        if (tEl.querySelector('.spinner-border, [data-tool-call="propose_edit"]')) continue;
+        tEl.setAttribute('data-xin-turn-frozen', '1');
+        tEl.setAttribute('data-xin-frozen-tid', currentThreadId);
+      }
     }
 
     function startCopyButtonObserver() {
@@ -1868,42 +1892,11 @@
 
     // --- 2. Bottom Reference File Split ---
     function collectDocsFromFiber() {
-      const flatten = (folder, prefix = '') => {
-        const out = [];
-        for (const d of (folder.docs || [])) {
-          if (d && d._id && d.name) out.push({ id: d._id, path: prefix + d.name });
-        }
-        for (const sub of (folder.folders || [])) {
-          if (sub && sub.name) out.push(...flatten(sub, `${prefix}${sub.name}/`));
-        }
-        return out;
-      };
-      const anchors = [
-        document.querySelector('.ide-redesign-editor-container'),
-        document.querySelector('.ide-redesign-main'),
-        document.querySelector('[data-assistant-panel]'),
-      ].filter(Boolean);
-      for (const el of anchors) {
-        let f = getFiberFromEl(el);
-        let depth = 0;
-        while (f && depth < 120) {
-          const mp = f.memoizedProps;
-          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
-            return flatten(mp.value.fileTreeData);
-          }
-          let h = f.memoizedState;
-          let s = 0;
-          while (h && s < 25) {
-            const v = h.memoizedState;
-            if (v && typeof v === 'object') {
-              if (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) return flatten(v.fileTreeData);
-              if (Array.isArray(v.docs) && Array.isArray(v.folders)) return flatten(v);
-            }
-            h = h.next;
-            s++;
-          }
-          f = f.return;
-          depth++;
+      const kit = window.__xinCoreKit;
+      if (kit && typeof kit.getProjectTreeContext === 'function') {
+        const ctx = kit.getProjectTreeContext();
+        if (ctx && Array.isArray(ctx.docs) && ctx.docs.length) {
+          return ctx.docs.map((d) => ({ id: d.id, path: d.path }));
         }
       }
       return [];

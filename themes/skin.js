@@ -1,7 +1,7 @@
 (function () {
   // Bust 1-year browser immutable disk cache ONLY on <head> dynamic script loads, and self-unhook once 9719-*.js is rewritten
   // so Element.prototype.appendChild / insertBefore remain 100% native C++ fast-path across CodeMirror, MathJax & React!
-  const VE_CHUNK_VER = 'v=xin7';
+  const VE_CHUNK_VER = 'v=xin8';
   // Lock mobile/iOS viewport scale at 1.0 immediately on script parse to prevent iPhone Safari
   // auto-zooming CodeMirror .cm-content[contenteditable="true"] (<16px font) on tap-to-edit!
   try {
@@ -256,6 +256,48 @@
     };
   })();
   window.__xinDomBus = __xinDomBus;
+
+  // Shared Core Capability Bridge (initialized in Module 00 so all core & private modules share 1 Fiber/DOM toolkit)
+  const __baseEsc = (s) =>
+    String(s ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  const __baseIsZh = () => {
+    const m = document.querySelector('meta[name="ol-i18nCurrentLangCode"]');
+    const lang = ((m && m.getAttribute('content')) || document.documentElement.getAttribute('lang') || '').toLowerCase();
+    return lang.startsWith('zh');
+  };
+  const __baseGetCsrf = () => document.querySelector('meta[name="ol-csrfToken"]')?.getAttribute('content') || '';
+  const __baseGetFiber = (el) => {
+    if (!el) return null;
+    for (const k in el) {
+      if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) return el[k];
+    }
+    return null;
+  };
+  const __baseReadBalancedBraces = (str, openBraceIdx) => {
+    if (!str || str[openBraceIdx] !== '{') return null;
+    let depth = 0;
+    for (let i = openBraceIdx; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '\\') { i++; continue; }
+      if (ch === '{') depth++;
+      else if (ch === '}') {
+        depth--;
+        if (depth === 0) return { content: str.slice(openBraceIdx + 1, i), endIdx: i };
+      }
+    }
+    return { content: str.slice(openBraceIdx + 1), endIdx: str.length - 1 };
+  };
+  window.__xinCoreKit = Object.assign(window.__xinCoreKit || {}, {
+    esc: __baseEsc,
+    isZhLocale: __baseIsZh,
+    getCsrfToken: __baseGetCsrf,
+    getFiber: __baseGetFiber,
+    readBalancedBraces: __baseReadBalancedBraces
+  });
 
   const KEYS = {
     skin: 'xin_ol_skin',
@@ -2672,80 +2714,23 @@
     card.id = 'xin-hover-peek';
     document.body.appendChild(card);
 
-    function esc(s) {
-      return String(s || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function getFiberFromEl(el) {
-      if (!el) return null;
-      const k = Object.keys(el).find((x) => x.startsWith('__reactFiber$') || x.startsWith('__reactInternalInstance$'));
-      return k ? el[k] : null;
-    }
+    const ck = () => window.__xinCoreKit;
+    const esc = (s) => (ck() && ck().esc ? ck().esc(s) : String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'));
+    const getFiberFromEl = (el) => (ck() && ck().getFiber ? ck().getFiber(el) : null);
 
     function collectProjectTextDocs() {
-      const flatten = (folder, prefix = '', out = []) => {
-        if (!folder) return out;
-        (folder.docs || []).forEach((d) => {
-          const id = d._id || d.id;
-          const name = d.name || '';
-          if (id && name && /\.(tex|bib|bbl)$/i.test(name)) {
-            out.push({ id, name, path: prefix ? `${prefix}/${name}` : name });
-          }
-        });
-        (folder.folders || []).forEach((sub) => {
-          if (sub && sub.name) flatten(sub, prefix ? `${prefix}/${sub.name}` : sub.name, out);
-        });
-        return out;
-      };
-      const anchors = [
-        document.querySelector('.ide-redesign-editor-container'),
-        document.querySelector('.ide-redesign-main'),
-        document.querySelector('.file-tree'),
-      ].filter(Boolean);
-      for (const el of anchors) {
-        let f = getFiberFromEl(el);
-        let depth = 0;
-        while (f && depth < 130) {
-          const mp = f.memoizedProps;
-          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
-            return flatten(mp.value.fileTreeData);
-          }
-          let h = f.memoizedState;
-          let s = 0;
-          while (h && s < 25) {
-            const v = h.memoizedState;
-            if (v && typeof v === 'object') {
-              if (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) return flatten(v.fileTreeData);
-              if (Array.isArray(v.docs) && Array.isArray(v.folders)) return flatten(v);
-            }
-            h = h.next;
-            s++;
-          }
-          f = f.return;
-          depth++;
+      const kit = ck();
+      if (kit && typeof kit.getProjectTreeContext === 'function') {
+        const ctx = kit.getProjectTreeContext();
+        if (ctx && Array.isArray(ctx.docs) && ctx.docs.length) {
+          return ctx.docs.filter((d) => /\.(tex|bib|bbl)$/i.test(d.name || ''));
         }
       }
       return [];
     }
 
-    function readBalancedBraces(str, openBraceIdx) {
-      if (str[openBraceIdx] !== '{') return null;
-      let depth = 0;
-      for (let i = openBraceIdx; i < str.length; i++) {
-        const ch = str[i];
-        if (ch === '\\') { i++; continue; }
-        if (ch === '{') depth++;
-        else if (ch === '}') {
-          depth--;
-          if (depth === 0) return { content: str.slice(openBraceIdx + 1, i), endIdx: i };
-        }
-      }
-      return { content: str.slice(openBraceIdx + 1), endIdx: str.length - 1 };
-    }
+    const readBalancedBraces = (str, openBraceIdx) =>
+      ck() && ck().readBalancedBraces ? ck().readBalancedBraces(str, openBraceIdx) : null;
 
     function stripLineComments(raw) {
       return raw.split('\n').map((ln) => {
@@ -4915,66 +4900,22 @@
     const JUMP_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.8"/><line x1="8" y1="1.5" x2="8" y2="3.5"/><line x1="8" y1="12.5" x2="8" y2="14.5"/><line x1="1.5" y1="8" x2="3.5" y2="8"/><line x1="12.5" y1="8" x2="14.5" y2="8"/></svg>';
     const AIFIX_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2l1.3 3.2L12.5 6.5 9.3 7.8 8 11 6.7 7.8 3.5 6.5 6.7 5.2 8 2z"/><path d="M12.8 11l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/></svg>';
 
-    function getFiber(el) {
-      if (!el) return null;
-      for (const k in el) {
-        if (k.startsWith('__reactFiber$') || k.startsWith('__reactInternalInstance$')) return el[k];
-      }
-      return null;
-    }
-
-    function getMainCmView() {
-      const cmContent = document.querySelector('[data-panel-id="ide-redesign-editor-panel"] .cm-editor .cm-content')
-        || document.querySelector('.ide-redesign-editor-content .cm-editor .cm-content')
-        || document.querySelector('.cm-editor .cm-content');
-      return cmContent && cmContent.cmView && cmContent.cmView.view ? cmContent.cmView.view : null;
-    }
+    const ck = () => window.__xinCoreKit;
+    const getFiber = (el) => (ck() && ck().getFiber ? ck().getFiber(el) : null);
+    const getMainCmView = () =>
+      ck() && ck().getMainCmView
+        ? ck().getMainCmView()
+        : (document.querySelector('.cm-editor .cm-content')?.cmView?.view || null);
 
     function findProjectDocByPath(filePath) {
       if (!filePath) return null;
       const normTarget = filePath.replace(/^\.?\//, '').trim();
       const baseTarget = normTarget.split('/').pop();
-      const flatten = (folder, prefix = '') => {
-        const out = [];
-        for (const d of (folder.docs || [])) {
-          if (d && d._id && d.name) out.push({ id: d._id, name: d.name, path: prefix + d.name });
-        }
-        for (const sub of (folder.folders || [])) {
-          if (sub && sub.name) out.push(...flatten(sub, `${prefix}${sub.name}/`));
-        }
-        return out;
-      };
-      const anchors = [
-        document.querySelector('.ide-redesign-editor-container'),
-        document.querySelector('.ide-redesign-main'),
-      ].filter(Boolean);
-      for (const el of anchors) {
-        let f = getFiber(el);
-        let depth = 0;
-        while (f && depth < 120) {
-          const mp = f.memoizedProps;
-          if (mp && mp.value && mp.value.fileTreeData && Array.isArray(mp.value.fileTreeData.docs)) {
-            const docs = flatten(mp.value.fileTreeData);
-            return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
-          }
-          let h = f.memoizedState;
-          let s = 0;
-          while (h && s < 25) {
-            const v = h.memoizedState;
-            if (v && typeof v === 'object') {
-              const treeObj = (v.fileTreeData && Array.isArray(v.fileTreeData.docs)) ? v.fileTreeData
-                : ((Array.isArray(v.docs) && Array.isArray(v.folders)) ? v : null);
-              if (treeObj) {
-                const docs = flatten(treeObj);
-                return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
-              }
-            }
-            h = h.next;
-            s++;
-          }
-          f = f.return;
-          depth++;
-        }
+      const kit = ck();
+      if (kit && typeof kit.getProjectTreeContext === 'function') {
+        const ctx = kit.getProjectTreeContext();
+        const docs = (ctx && ctx.docs) || [];
+        return docs.find((d) => d.path === normTarget) || docs.find((d) => d.name === baseTarget) || null;
       }
       return null;
     }
@@ -5020,27 +4961,14 @@
       if (!nativeBtn || nativeBtn.disabled) {
         const docHit = findProjectDocByPath(loc.file);
         if (docHit) {
-          const anchors = [
-            document.querySelector('.ide-redesign-editor-container'),
-            document.querySelector('.ide-redesign-main'),
-          ].filter(Boolean);
+          const kit = ck();
+          const ctx = kit && typeof kit.getProjectTreeContext === 'function' ? kit.getProjectTreeContext() : null;
           let opened = false;
-          for (const el of anchors) {
-            let f = getFiber(el);
-            let depth = 0;
-            while (f && depth < 120) {
-              const v = f.memoizedProps && f.memoizedProps.value;
-              if (v && typeof v.openDoc === 'function') {
-                try {
-                  v.openDoc({ _id: docHit.id, id: docHit.id, name: docHit.name });
-                  opened = true;
-                  break;
-                } catch (_) {}
-              }
-              f = f.return;
-              depth++;
-            }
-            if (opened) break;
+          if (ctx && typeof ctx.openDocFn === 'function') {
+            try {
+              ctx.openDocFn({ _id: docHit.id, id: docHit.id, name: docHit.name });
+              opened = true;
+            } catch (_) {}
           }
           if (opened) {
             setTimeout(scrollLine, 380);
@@ -6173,7 +6101,7 @@
     return `<code>${esc(cleanTex)}</code>`;
   }
 
-  window.__xinCoreKit = {
+  window.__xinCoreKit = Object.assign(window.__xinCoreKit || {}, {
     esc,
     getCsrfToken,
     showToast,
@@ -6186,7 +6114,7 @@
     getActiveDocInfo,
     normalizeRelPath,
     renderTexToHtml
-  };
+  });
 
 
   // --- Multi-File Editor Tab Bar Wheel Horizontal Scroll, Overflow Edge Mask & Smooth Auto-Center ---
@@ -8435,7 +8363,7 @@
     }
     const box = document.getElementById('xin-outline-pro');
     const panel = box && box.parentElement;
-    return Boolean(panel && panel.offsetParent !== null && panel.offsetHeight > 42);
+    return Boolean(box && box.offsetParent !== null && panel && panel.offsetParent !== null && panel.offsetHeight > 42);
   }
 
   function syncActiveOutlineCursorHighlight(sections, mode = 'cursor') {
@@ -8497,20 +8425,20 @@
   let cachedParsedSections = [];
   let lastOutlineTrackMode = 'cursor';
   let lastSeenCursorHead = -1;
+  let outlineDeferredDirty = false;
 
   function refreshAcademicOutlinePro(force) {
     const box = ensureOutlineProContainer();
     if (!box) return;
 
-    const root = document.documentElement;
-    const isMobileFiles =
-      root.getAttribute('data-xin-mobile') === '1' &&
-      root.getAttribute('data-xin-mtab') === 'files';
-
-    // On desktop, skip work if the outline panel is collapsed
-    if (!isMobileFiles) {
-      const panel = box.parentElement;
-      if (!panel || panel.offsetHeight <= 42) return;
+    // Lazy skip full-document string allocation & regex tree parsing whenever outline is hidden/collapsed or on another mobile tab
+    if (!isOutlineProVisible()) {
+      outlineDeferredDirty = true;
+      return;
+    }
+    if (outlineDeferredDirty) {
+      outlineDeferredDirty = false;
+      force = true;
     }
 
     const activeDoc = getActiveDocInfo();
@@ -9306,6 +9234,13 @@
       },
       { capture: true, passive: true }
     );
+
+    const mtabMo = new MutationObserver(() => {
+      if (isOutlineProVisible()) {
+        requestAnimationFrame(() => refreshAcademicOutlinePro(false));
+      }
+    });
+    mtabMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-xin-mtab', 'data-xin-mobile'] });
 
     setInterval(() => {
       if (document.hidden || performance.now() - lastEditorTypingTs < 3500) return;

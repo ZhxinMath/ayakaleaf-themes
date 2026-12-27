@@ -709,6 +709,7 @@ html[data-xin-kb-soft="true"][data-xin-kb-mini="1"] #xin-kb-restore-pill {
 /* 1) Metric-Calibrated Local CJK UI Font Alias:
    Eliminates Microsoft YaHei's native +1.5px upward CJK ascender bias (ascent=106%, descent=27%)
    so CJK ideographs (+84%..-13%, center +35.5%) align 1:1 with Inter/DM Mono cap-height centers! */
+/* @xin-core-start */
 @font-face {
   font-family: "XinCJKUI";
   font-weight: 300 500;
@@ -729,6 +730,7 @@ html[data-xin-kb-soft="true"][data-xin-kb-mini="1"] #xin-kb-restore-pill {
 html[data-xin-skin] {
   --xin-sans: "Inter", "XinCJKUI", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif !important;
 }
+/* @xin-core-end */
 
 html[data-xin-skin] .ide-redesign-toolbar,
 html[data-xin-skin] .ide-redesign-toolbar button:not(.material-symbols),
@@ -2006,6 +2008,7 @@ html[data-xin-skin] .pdfViewer .page {
   }
 }
 
+/* @xin-core-start */
 /* ==========================================================================
    14. Login Page 365-Day Persistent Session Badge (#xin-login-persist-note)
    ========================================================================== */
@@ -2037,6 +2040,7 @@ html[data-xin-skin] .pdfViewer .page {
   color: var(--xs-text, #22201c);
   font-weight: 600;
 }
+/* @xin-core-end */
 
 /* ==========================================================================
    15. Scheme B: Full-Height Restrained Academic Outline & Theorem/Equation Anchor Tree
