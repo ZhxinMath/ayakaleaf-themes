@@ -1,6 +1,19 @@
 /* === 25. AI 助手面板极简学术美化（对齐定稿样机，自动跟随 8 套皮肤） === */
 html[data-xin-skin] [data-panel-id="assistant-right-panel"] {
   min-width: 248px !important;
+  overflow: hidden !important;
+}
+html[data-xin-skin] [id="ide-redesign-sidebar-panel-workbench"],
+html[data-xin-skin] #ide-rail-tabs-tabpane-workbench,
+html[data-xin-skin] #ide-rail-tabs-tabpane-workbench > .h-100,
+html[data-xin-skin] #ide-rail-tabs-tabpane-workbench > .h-100 > .h-100,
+html[data-xin-skin] [data-panel-id="assistant-right-panel"] > .h-100,
+html[data-xin-skin] [data-panel-id="assistant-right-panel"] > .h-100 > .h-100,
+html[data-xin-skin] [data-assistant-panel] {
+  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: hidden !important;
+  max-height: 100% !important;
 }
 html[data-xin-skin] [id="ide-redesign-sidebar-panel-workbench"],
 html[data-xin-skin] [data-assistant-panel] {
@@ -9,10 +22,19 @@ html[data-xin-skin] [data-assistant-panel] {
   width: 100% !important;
   max-width: 100% !important;
   box-sizing: border-box !important;
-  overflow-x: hidden !important;
   background-color: var(--xs-bg) !important;
   color: var(--xs-text) !important;
   font-family: var(--xin-ui-font, "DM Mono", "PingFang SC", "Microsoft YaHei", sans-serif) !important;
+}
+html[data-xin-skin] [data-assistant-panel] > .rail-panel-header {
+  flex-shrink: 0 !important;
+}
+html[data-xin-skin] [data-assistant-panel] > .flex-grow-1,
+html[data-xin-skin] [data-assistant-panel] > .flex-grow-1 > .d-flex.flex-column.h-100 {
+  flex: 1 1 0% !important;
+  min-height: 0 !important;
+  max-height: 100% !important;
+  overflow: hidden !important;
 }
 /* 隐藏原生重复的新建图标键（已由标题栏「新对话」文字按钮替代） */
 html[data-xin-skin] [data-assistant-panel] .rail-panel-header-actions button[aria-label*="新聊天"],
@@ -56,14 +78,30 @@ html[data-xin-skin] [data-assistant-panel] .rail-panel-header-actions {
   gap: 2px !important;
 }
 
-/* 对话滚动区与悬停细滚动条 */
+/* 对话滚动区与悬停细滚动条（严格单纵向滚动轴：禁止横向撑出底栏滚动条，同时补齐 scrollbar-width: thin 消除 Windows 15px 原生宽滚动槽） */
 html[data-xin-skin] [data-assistant-panel] .overflow-auto {
   padding: 14px 14px !important;
   gap: 14px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  overscroll-behavior: contain !important;
+  scrollbar-width: thin !important;
   scrollbar-color: transparent transparent !important;
 }
 html[data-xin-skin] [data-assistant-panel] .overflow-auto:hover {
   scrollbar-color: var(--xs-border) transparent !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto > * {
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+html[data-xin-skin] [data-assistant-panel] .overflow-auto .katex-display,
+html[data-xin-skin] [data-assistant-panel] .overflow-auto mjx-container[display="true"],
+html[data-xin-skin] [data-assistant-panel] .overflow-auto table {
+  max-width: 100% !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  scrollbar-width: thin !important;
 }
 html[data-xin-skin] [data-assistant-panel] .overflow-auto::-webkit-scrollbar {
   width: 6px !important;
