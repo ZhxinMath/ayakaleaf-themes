@@ -10,7 +10,13 @@
 
 一套面向 **Overleaf 6.x / [Ayakaleaf Pro](https://github.com/ayaka-notes/ayakaleaf-pro)** 自建 LaTeX 平台的**非侵入式学术写作工作台、AI 深度增强与 iPad / 移动端原生级触屏套件**。
 
+<img width="3827" height="1889" alt="image" src="https://github.com/user-attachments/assets/8781b77e-b265-4935-ad85-f8dfd9fbc272" />
+
+
 无需 Fork 庞大的 Overleaf 上游仓库，也无需重新编译动辄数十分钟的 Webpack 前端工程——采用 **「`< 1 秒` 轻量 Docker Overlay + Nginx 边缘动态注入」** 双层解耦架构，即刻为自建 Overleaf 解锁 **8 套科学校准抗眩光护眼皮肤、内置 8 套标准模板与 MongoDB 个人模板持久化的学术模板库、带 MathJax 实时公式渲染的全高文件大纲、可视化模式定理轻卡片与 `booktabs` 学术三线表排版、跨文件公式/文献悬停预览与一键跳转、AI 助手 MongoDB 历史持久化与 1M 上下文压缩、iPad 120Hz 跟手沉浸式触屏体验与弱网离线草稿，以及双通道防队头阻塞与四层公网安全防护**。
+
+
+
 
 ---
 
